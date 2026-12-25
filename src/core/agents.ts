@@ -1,13 +1,19 @@
 // Bring your own agent. Every AI answer in this app goes through `ask` below: it checks the answer against a schema,
 // says what was wrong and asks again. How an agent is reached is somebody else's job, see Adapter.
 import { z } from 'zod';
-import type { AgentStatus } from '../shared/schema.ts';
+import type { AgentJob, AgentStatus, AgentUse } from '../shared/schema.ts';
 import type { DB } from './db.ts';
 import { HintError, type JobContext } from './jobs.ts';
 
+const DAY = 86_400_000;
+type Result = 'ok' | /** two answers that the app could not read */ 'unreadable' | 'failed' | 'cancelled';
+type LogRow = { at: number; job: AgentJob; agent: string; model: string; tries: number; seconds: number; tokens_in: number | null; tokens_out: number | null; result: Result };
+
 export type AgentRequest = { system: string; prompt: string; schema: object; model: string; signal: AbortSignal };
+/** Not every agent says which model answered, or how many tokens that took. */
+export type Answer = { answer: unknown; model?: string; tokens?: { in: number; out: number } };
 /** One way to reach an AI: a program on this computer, or a service that the learner connected on the website. */
-export type Adapter = { id: string; label: string; status: () => Promise<AgentStatus>; ask: (request: AgentRequest) => Promise<unknown> };
+export type Adapter = { id: string; label: string; status: () => Promise<AgentStatus>; ask: (request: AgentRequest) => Promise<Answer> };
 
 /** Always there, and free: the learner carries the request to any chatbot and brings the answer back. */
 export const MANUAL: AgentStatus = { id: 'manual', label: 'Any chatbot (copy and paste)', state: 'ready', detail: 'Copy the request, paste the answer back.' };
@@ -50,29 +56,53 @@ export function agents(db: DB, adapters: Adapter[]) {
     return all.find(a => a.id === wanted) ?? all.find(a => a.state === 'ready')!;
   };
 
-  const ask = async <T>(ctx: JobContext, schema: z.ZodType<T>, system: string, prompt: string): Promise<{ data: T; by: string }> => {
-    const chosen = await current(), json = agentSchema(schema);
+  const ask = async <T>(ctx: JobContext, job: AgentJob, schema: z.ZodType<T>, system: string, prompt: string): Promise<{ data: T; by: string }> => {
+    const chosen = await current(), json = agentSchema(schema), started = Date.now();
     ctx.agent(chosen.label);
     const adapter = adapters.find(a => a.id === chosen.id);
-    const once = async (extra: string) => parseAnswer(adapter
-      ? await adapter.ask({ system, prompt: prompt + extra, schema: json, model: db.settings.get().model, signal: ctx.signal })
-      : await ctx.paste(`${system}\n\n${prompt}${extra}\n\nAnswer with one JSON object that matches this JSON Schema, and nothing else:\n${JSON.stringify(json)}`,
-        extra ? 'The app could not read that answer. This new request tells your chatbot what to fix: copy it, send it in the same chat, and paste the next answer.' : undefined));
+    let tries = 0, model = db.settings.get().model, tokens: Answer['tokens'], problem = '';
+    const once = async () => {
+      tries++;
+      if (!adapter) return parseAnswer(await ctx.paste(`${system}\n\n${prompt}${problem}\n\nAnswer with one JSON object that matches this JSON Schema, and nothing else:\n${JSON.stringify(json)}`,
+        problem ? 'The app could not read that answer. This new request tells your chatbot what to fix: copy it, send it in the same chat, and paste the next answer.' : undefined));
+      const reply = await adapter.ask({ system, prompt: prompt + problem, schema: json, model, signal: ctx.signal });
+      model = reply.model ?? model;
+      if (reply.tokens) tokens = { in: (tokens?.in ?? 0) + reply.tokens.in, out: (tokens?.out ?? 0) + reply.tokens.out };
+      return parseAnswer(reply.answer);
+    };
+    const note = (result: Result) => {
+      if (!adapter) return; // with copy and paste, the time is the learner's own
+      db.run('INSERT INTO agent_log (at, job, agent, model, tries, seconds, tokens_in, tokens_out, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', started, job, chosen.label, model, tries, (Date.now() - started) / 1000, tokens?.in ?? null, tokens?.out ?? null, result);
+      db.run('DELETE FROM agent_log WHERE at < ?', started - 90 * DAY);
+    };
 
-    let problem = '';
-    for (let attempt = 0; attempt < (adapter ? 2 : 4); attempt++) { // a person can also paste the wrong thing by accident
+    while (tries < (adapter ? 2 : 4)) { // a person can also paste the wrong thing by accident
       try {
-        const parsed = schema.safeParse(await once(problem));
-        if (parsed.success) return { data: parsed.data, by: chosen.id };
+        const parsed = schema.safeParse(await once());
+        if (parsed.success) { note('ok'); return { data: parsed.data, by: chosen.id }; }
         problem = `\n\nYour last answer did not fit. Fix this and answer again:\n${z.prettifyError(parsed.error).slice(0, 1200)}`;
       } catch (e) {
-        if (ctx.signal.aborted || e instanceof HintError || !/JSON/.test((e as Error).message)) throw e;
+        if (ctx.signal.aborted || e instanceof HintError || !/JSON/.test((e as Error).message)) { note(ctx.signal.aborted ? 'cancelled' : 'failed'); throw e; }
         problem = '\n\nYour last answer was not valid JSON. Answer again with the JSON object only.';
       }
     }
+    note('unreadable');
     throw new HintError('Your agent answered in a shape the app could not read.', 'Try again, or pick another model in Settings.');
   };
 
-  return { list, current, ask };
+  /** What the agents did lately, one line for each kind of request. */
+  const used = (days = 30): AgentUse[] => {
+    const rows = db.all<LogRow>('SELECT * FROM agent_log WHERE at > ? AND result != ? ORDER BY at DESC', Date.now() - days * DAY, 'cancelled'), groups = Map.groupBy(rows, r => `${r.job}|${r.agent}`);
+    const middle = (numbers: number[]) => numbers.sort((a, b) => a - b)[numbers.length >> 1];
+    return [...groups.values()].map(all => {
+      const good = all.filter(r => r.result === 'ok'), counted = good.filter(r => r.tokens_in !== null);
+      return {
+        job: all[0].job, agent: all[0].agent, model: all[0].model, requests: all.length, good: good.length, first: good.filter(r => r.tries === 1).length,
+        seconds: middle((good.length ? good : all).map(r => r.seconds)), tokens: counted.length ? middle(counted.map(r => r.tokens_in! + r.tokens_out!)) : null,
+      };
+    });
+  };
+
+  return { list, current, ask, used };
 }
 export type Agents = ReturnType<typeof agents>;

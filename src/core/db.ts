@@ -42,6 +42,11 @@ CREATE TABLE sessions (
   id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, unit INTEGER NOT NULL, step INTEGER NOT NULL, drill TEXT NOT NULL, short INTEGER NOT NULL DEFAULT 0,
   minutes TEXT NOT NULL, done TEXT NOT NULL DEFAULT '{}', started_at INTEGER NOT NULL, finished_at INTEGER, updated_at INTEGER NOT NULL, deleted_at INTEGER
 );
+`, `
+CREATE TABLE agent_log (
+  at INTEGER NOT NULL, job TEXT NOT NULL, agent TEXT NOT NULL, model TEXT NOT NULL, tries INTEGER NOT NULL, seconds REAL NOT NULL,
+  tokens_in INTEGER, tokens_out INTEGER, result TEXT NOT NULL
+);
 `];
 
 export const SYNCED = ['kv', 'plans', 'topics', 'cards', 'reviews', 'talks', 'clips', 'sessions'] as const;

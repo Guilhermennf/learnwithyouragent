@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Settings as Values } from '../../shared/schema.ts';
+import { AGENT_JOBS, type AgentUse, type Settings as Values } from '../../shared/schema.ts';
 import { AgentPicker, type SetupInfo } from '../components/AgentPicker.tsx';
 import { PhoneSection, ThisDevice } from '../components/Phone.tsx';
 import { VoiceInstall } from '../components/VoiceInstall.tsx';
@@ -14,6 +14,23 @@ import { useTheme } from '../lib/theme.ts';
 import { REPOSITORY } from '../../shared/text.ts';
 import { Setup } from './Setup.tsx';
 import { Remove } from './Topics.tsx';
+
+/** What the agent did, in numbers: which jobs, how fast, and how often the first answer was good. */
+function AgentLog() {
+  const { data } = useData<AgentUse[]>('/agents/used');
+  return !data?.length ? null : (
+    <details className="card log">
+      <summary>What your agent did</summary>
+      {data.map(u => (
+        <div className="setting" key={`${u.job}${u.agent}`}>
+          <span>{AGENT_JOBS[u.job]}<small>{u.agent}{u.model && ` (${u.model})`}: {plural(u.requests, 'request')}, {u.first === u.requests ? 'all' : u.first} right at the first try{u.good < u.requests && `, ${u.requests - u.good} without an answer`}{u.tokens !== null && `, ${u.tokens.toLocaleString('en-GB')} tokens each`}.</small></span>
+          <strong>{u.seconds < 10 ? u.seconds.toFixed(1) : Math.round(u.seconds)} s</strong>
+        </div>
+      ))}
+      <p className="hint">The last 30 days. The app keeps only these numbers, on this device, and never what you said.</p>
+    </details>
+  );
+}
 
 export function Settings() {
   const { state, refresh, toast } = useApp(), s = state.settings, { data: info, reload } = useData<SetupInfo>('/setup'), [error, setError] = useState<ApiError | null>(null), [folder, setFolder] = useState(s.syncDir), [answers, setAnswers] = useState(false), [theme, setTheme] = useTheme();
@@ -44,6 +61,7 @@ export function Settings() {
         <AgentPicker />
         {!website && <p className="hint">The app starts the official program of your agent, with your own login. It never asks for your password or keys, and the agent gets no access to your files.</p>}
         <div className="card"><div className="setting"><label htmlFor="model">Model<small className="sr"> (optional)</small></label><input id="model" placeholder={website ? 'Free models' : "Your agent's default"} defaultValue={s.model} key={s.agent} onBlur={e => { if (e.target.value.trim() !== s.model) void save({ model: e.target.value.trim() }); }} /></div></div>
+        <AgentLog />
       </section>
 
       <section>

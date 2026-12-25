@@ -34,7 +34,7 @@ await Promise.all([0, 1, 2].map(async () => {
   for (let t = todo.shift(); t; t = todo.shift()) {
     const started = Date.now();
     try {
-      const { data } = await agent.ask({ signal: new AbortController().signal, agent: () => {}, paste: () => Promise.reject(new Error('Pick a connected agent in Settings first.')) }, LessonSchema, coach(reader), lessonPrompt({ ...t, notes: '' }));
+      const { data } = await agent.ask({ signal: new AbortController().signal, agent: () => {}, paste: () => Promise.reject(new Error('Pick a connected agent in Settings first.')) }, 'lesson', LessonSchema, coach(reader), lessonPrompt({ ...t, notes: '' }));
       t.lesson = { ...data, phrases: data.phrases.map(p => ({ ...p, gap: makeGap(p.text, p.gap) })) };
       write(pack);
       console.log(`  ${t.id}: ${Math.round((Date.now() - started) / 1000)} s`);

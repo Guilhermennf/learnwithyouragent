@@ -84,6 +84,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     if (s.syncDir) host.changed?.();
     return c.json(saved);
   });
+  app.get('/api/agents/used', c => c.json(agent.used()));
   app.get('/api/setup', async c => c.json({ agents: await agent.list(c.req.query('fresh') === '1'), voices: VOICES, ...host.setup(c) }));
 
   /* ---------- plan and sessions ---------- */
@@ -92,7 +93,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     const { useAgent } = await body(c, z.object({ useAgent: z.boolean() })), p = me();
     if (!useAgent) return c.json({ plan: plans.save(plans.starter(p), 'starter') });
     return c.json({ job: jobs.start('Building your plan', async ctx => {
-      const { data, by } = await agent.ask(ctx, PlanDraftSchema, coach(p), planPrompt(p, topics.list(), plans.history()));
+      const { data, by } = await agent.ask(ctx, 'plan', PlanDraftSchema, coach(p), planPrompt(p, topics.list(), plans.history()));
       return plans.save(data, by);
     }) });
   });
@@ -112,7 +113,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     const t = topics.get(c.req.param('id')!), p = me();
     if (!t) return missing(c);
     return c.json(jobs.start(`Writing a lesson about ${t.title}`, async ctx => {
-      const { data, by } = await agent.ask(ctx, LessonSchema, coach(p), lessonPrompt(t));
+      const { data, by } = await agent.ask(ctx, 'lesson', LessonSchema, coach(p), lessonPrompt(t));
       for (const s of [...data.scenes.map(x => x.say), ...data.phrases.map(x => x.text)]) void speak(s, false).catch(() => {}); // ready before the learner presses play
       return topics.saveLesson(t.id, data, by);
     }));
@@ -127,7 +128,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
   });
   app.post('/api/cards/draft', async c => {
     const { notes } = await body(c, z.object({ notes: z.string().trim().min(3).max(12_000) })), p = me();
-    return c.json(jobs.start('Writing your cards', async ctx => (await agent.ask(ctx, CardDraftsSchema, coach(p), cardsPrompt(notes))).data));
+    return c.json(jobs.start('Writing your cards', async ctx => (await agent.ask(ctx, 'cards', CardDraftsSchema, coach(p), cardsPrompt(notes))).data));
   });
   app.patch('/api/cards/:id', async c => {
     const text = z.string().max(4000), saved = cards.edit(c.req.param('id')!, await body(c, z.object({ front: text.min(1), hint: text, back: text.min(1), note: text, deck: text, suspended: z.boolean() }).partial()));
@@ -161,14 +162,14 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     const t = talks.get(c.req.param('id')!), p = me();
     if (!t) return missing(c);
     return c.json(jobs.start('Listening to what you said', async ctx => {
-      const { data } = await agent.ask(ctx, FeedbackSchema, coach(p), feedbackPrompt(t));
+      const { data } = await agent.ask(ctx, 'feedback', FeedbackSchema, coach(p), feedbackPrompt(t));
       talks.setFeedback(t.id, data);
       return data;
     }));
   });
   app.post('/api/turn', async c => {
     const { roleplay, turns } = await body(c, z.object({ roleplay: RoleplaySchema, turns: z.array(z.object({ who: z.enum(['you', 'partner']), text: z.string().max(4000) })).max(40) })), p = me();
-    return c.json(jobs.start(`${roleplay.partner} is thinking`, async ctx => (await agent.ask(ctx, TurnSchema, coach(p), turnPrompt(roleplay, turns))).data));
+    return c.json(jobs.start(`${roleplay.partner} is thinking`, async ctx => (await agent.ask(ctx, 'roleplay', TurnSchema, coach(p), turnPrompt(roleplay, turns))).data));
   });
 
   /* ---------- clips from real speakers ---------- */
@@ -184,10 +185,10 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     const t = topics.get((await body(c, z.object({ topicId: z.string() }))).topicId), p = me();
     if (!t) return missing(c);
     return c.json(jobs.start(`Finding videos about ${t.title}`, async ctx => {
-      const { queries } = (await agent.ask(ctx, QueriesSchema, coach(p), queriesPrompt(t.title, t.outcome))).data;
+      const { queries } = (await agent.ask(ctx, 'videos', QueriesSchema, coach(p), queriesPrompt(t.title, t.outcome))).data;
       const found = new Map<string, Found>((await Promise.all(queries.map(q => host.youtube.search(q, ctx.signal)))).flat().map(v => [v.id, v]));
       if (!found.size) return { clips: [], queries };
-      const { picks } = (await agent.ask(ctx, PicksSchema, coach(p), picksPrompt(t.title, [...found.values()]))).data;
+      const { picks } = (await agent.ask(ctx, 'videos', PicksSchema, coach(p), picksPrompt(t.title, [...found.values()]))).data;
       const added = [];
       for (const pick of picks) {
         const v = found.get(pick.id), info = v && await host.youtube.lookup(v.id); // an id the agent made up is dropped here

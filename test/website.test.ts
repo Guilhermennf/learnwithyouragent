@@ -118,12 +118,12 @@ const request = { system: 'You are a coach.', prompt: 'Correct this.', schema: {
 
 test('a request to OpenRouter asks for our exact shape, from free models first', async () => {
   let init: RequestInit | undefined;
-  const r = openRouter(async (_, i) => { init = i; return Response.json({ choices: [{ message: { content: '{"ok":true}' } }] }); });
+  const r = openRouter(async (_, i) => { init = i; return Response.json({ model: 'some/free-model', usage: { prompt_tokens: 12, completion_tokens: 3 }, choices: [{ message: { content: '{"ok":true}' } }] }); });
   assert.equal((await r.adapter.status()).state, 'signed-out');
   await assert.rejects(() => r.adapter.ask(request), (e: any) => e.signIn === 'openrouter', 'offers to connect');
   r.connect('sk-or-test');
   assert.equal((await r.adapter.status()).state, 'ready');
-  assert.equal(await r.adapter.ask(request), '{"ok":true}');
+  assert.deepEqual(await r.adapter.ask(request), { answer: '{"ok":true}', model: 'some/free-model', tokens: { in: 12, out: 3 } });
   const body = JSON.parse(String(init!.body));
   assert.deepEqual([body.models, body.model, body.provider, body.response_format.json_schema.strict], [FREE_MODELS, undefined, { require_parameters: true }, true]);
   assert.equal((init!.headers as Record<string, string>).authorization, 'Bearer sk-or-test');

@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Adapter, AgentRequest } from '../../core/agents.ts';
+import type { Adapter, AgentRequest, Answer } from '../../core/agents.ts';
 import { HintError, type JobContext } from '../../core/jobs.ts';
 import type { AgentStatus } from '../../shared/schema.ts';
 import { findBin, type Bin } from '../bin.ts';
@@ -15,7 +15,7 @@ import { openWindow } from './terminal.ts';
 type Program = {
   id: string; label: string; command: string; /** what the program itself calls signing in */ signIn: string[]; help: string;
   signedIn: (bin: Bin) => Promise<boolean>;
-  ask: (bin: Bin, request: AgentRequest) => Promise<unknown>;
+  ask: (bin: Bin, request: AgentRequest) => Promise<Answer>;
 };
 
 const TIMEOUT = 240_000;
@@ -53,13 +53,23 @@ const claude: Program = {
       '-p', '--output-format', 'json', '--json-schema', JSON.stringify(schema), '--system-prompt', system,
       '--tools', '', '--safe-mode', '--strict-mcp-config', '--no-session-persistence', ...(model ? ['--model', model] : []),
     ], prompt, signal);
-    let reply: { is_error?: boolean; result?: string; structured_output?: unknown };
+    let reply: { is_error?: boolean; result?: string; structured_output?: unknown; usage?: Record<string, unknown>; modelUsage?: Record<string, { outputTokens: number }> };
     try { reply = JSON.parse(out); } catch { throw new Error(`Claude Code stopped: ${(err || out).trim().slice(0, 300) || 'no output'}`); }
     if (/not logged in|\/login/i.test(reply.result ?? '')) throw signedOut(claude);
     if (reply.is_error) throw new Error(`Claude Code: ${reply.result?.slice(0, 300) ?? 'unknown error'}`);
-    return reply.structured_output ?? reply.result;
+    const used = (name: string) => Number(reply.usage?.[name] ?? 0);
+    return {
+      answer: reply.structured_output ?? reply.result,
+      model: Object.entries(reply.modelUsage ?? {}).sort((a, b) => b[1].outputTokens - a[1].outputTokens)[0]?.[0], // a small model may help on the side
+      tokens: reply.usage && { in: used('input_tokens') + used('cache_creation_input_tokens') + used('cache_read_input_tokens'), out: used('output_tokens') },
+    };
   },
 };
+
+/** Codex writes one JSON object per line for everything it does. */
+const events = (out: string): any[] => out.split('\n').flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
+/** Its error messages can hold the whole answer of the service, as JSON inside JSON. */
+const problemOf = (out: string): string => { const said = events(out).findLast(e => e.type === 'turn.failed')?.error?.message ?? ''; try { return JSON.parse(said).error.message; } catch { return said; } };
 
 const codex: Program = {
   id: 'codex', label: 'Codex', command: 'codex', signIn: ['login'], help: 'https://learn.chatgpt.com/docs/codex/cli',
@@ -71,14 +81,15 @@ const codex: Program = {
       writeFileSync(schemaFile, JSON.stringify(schema));
       const off = ['shell_tool', 'unified_exec', 'apps', 'plugins', 'multi_agent', 'image_generation', 'browser_use', 'in_app_browser'].flatMap(f => ['--disable', f]);
       const { code, out, err } = await exec(bin, [
-        'exec', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules', '-s', 'read-only', '-c', 'web_search="disabled"', ...off,
+        'exec', '--json', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules', '-s', 'read-only', '-c', 'web_search="disabled"', ...off,
         '--output-schema', schemaFile, '-o', answerFile, ...(model ? ['-m', model] : []), '-',
       ], `${system}\n\n${prompt}`, signal);
       if (!existsSync(answerFile)) {
         if (/not logged in|401 unauthorized|codex login/i.test(err + out)) throw signedOut(codex);
-        throw new Error(`Codex stopped (code ${code}): ${(err || out).trim().slice(-300)}`);
+        throw new Error(`Codex stopped (code ${code}): ${(problemOf(out) || err || out).trim().slice(-300)}`);
       }
-      return readFileSync(answerFile, 'utf8');
+      const usage = events(out).findLast(e => e.type === 'turn.completed')?.usage;
+      return { answer: readFileSync(answerFile, 'utf8'), tokens: usage && { in: usage.input_tokens, out: usage.output_tokens } };
     } finally { rmSync(dir, { recursive: true, force: true }); }
   },
 };

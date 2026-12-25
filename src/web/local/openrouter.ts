@@ -1,7 +1,7 @@
 // An agent for the website. A page cannot start Claude Code or Codex, so the learner can connect a free OpenRouter
 // account instead. The key it gives us can spend the learner's money, so it is never written anywhere: it stays in the
 // memory of this page and is gone when the page closes. https://openrouter.ai/docs/guides/overview/auth/oauth
-import type { Adapter, AgentRequest } from '../../core/agents.ts';
+import type { Adapter, AgentRequest, Answer } from '../../core/agents.ts';
 import { HintError } from '../../core/jobs.ts';
 
 const SITE = 'https://openrouter.ai';
@@ -38,7 +38,7 @@ const PROBLEMS: Record<number, [string, string]> = {
 
 export function openRouter(send: typeof fetch = (...a) => fetch(...a)) {
   let key = '';
-  const ask = async ({ system, prompt, schema, model, signal }: AgentRequest) => {
+  const ask = async ({ system, prompt, schema, model, signal }: AgentRequest): Promise<Answer> => {
     if (!key) throw new HintError('OpenRouter is not connected.', 'Sign in, and this continues where it stopped.', 'openrouter');
     const res = await send(`${SITE}/api/v1/chat/completions`, {
       method: 'POST', signal,
@@ -48,14 +48,14 @@ export function openRouter(send: typeof fetch = (...a) => fetch(...a)) {
         response_format: { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema } }, provider: { require_parameters: true },
       }),
     }).catch((e: Error) => { if (e.name === 'AbortError') throw e; throw new HintError('OpenRouter did not answer.', 'Check your internet connection, then try again.'); });
-    const data = await res.json().catch(() => null) as { choices?: { message?: { content?: string } }[]; error?: { code?: number; message?: string } } | null;
+    const data = await res.json().catch(() => null) as { model?: string; usage?: { prompt_tokens: number; completion_tokens: number }; choices?: { message?: { content?: string } }[]; error?: { code?: number; message?: string } } | null;
     const status = res.ok ? data?.error?.code : res.status; // a model can also fail after the answer has started
     if (status) {
       if (status === 401) key = '';
       const [what, hint] = PROBLEMS[status] ?? [`OpenRouter could not answer (${data?.error?.message?.slice(0, 200) ?? status}).`, 'Try again in a moment.'];
       throw new HintError(what, hint, status === 401 ? 'openrouter' : undefined);
     }
-    return data?.choices?.[0]?.message?.content ?? '';
+    return { answer: data?.choices?.[0]?.message?.content ?? '', model: data?.model, tokens: data?.usage && { in: data.usage.prompt_tokens, out: data.usage.completion_tokens } };
   };
   const is = { id: 'openrouter', label: 'OpenRouter' };
   const adapter: Adapter = {

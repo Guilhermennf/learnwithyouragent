@@ -186,10 +186,14 @@ export type Look = (typeof LOOKS)[number];
 export type Settings = {
   look: Look; agent: string; model: string; voice: string; rate: number; newPerDay: number; retention: number; transcriber: 'auto' | 'browser' | 'local' | 'type'; syncDir: string;
 };
+export const AGENT_JOBS = { plan: 'Learning plan', lesson: 'Lesson', cards: 'Cards', feedback: 'Feedback on a talk', roleplay: 'Roleplay', videos: 'Finding videos' } as const;
+export type AgentJob = keyof typeof AGENT_JOBS;
 export type Job = {
   id: string; label: string; status: 'running' | 'paste' | 'done' | 'error'; agent: string; startedAt: number;
   prompt?: string; note?: string; result?: unknown; error?: string; hint?: string; /** the agent whose sign-in would solve the error */ signIn?: string;
 };
+/** What one kind of request took in the last weeks, per agent. Numbers only: the log never holds what was said. */
+export type AgentUse = { job: AgentJob; agent: string; model: string; requests: number; /** ended with an answer the app could use */ good: number; /** and needed no second try */ first: number; /** a typical request */ seconds: number; tokens: number | null };
 export type VoiceStatus = { speech: boolean; transcribe: boolean; loading: boolean; /** while the natural voice installs; `part` goes from 0 to 1 */ install?: { step: string; part: number }; problem?: { message: string; hint: string } };
 
 export type AppState = {
