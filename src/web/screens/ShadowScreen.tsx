@@ -34,7 +34,7 @@ export function ShadowScreen() {
 }
 
 export function FindClips({ topicId, clips, onChange }: { topicId: string; clips: Clip[]; onChange: () => Promise<void> | void }) {
-  const { run, job, error } = useJob<{ clips: Clip[]; queries: string[] }>(), [url, setUrl] = useState(''), [bad, setBad] = useState<ApiError | null>(null), [queries, setQueries] = useState<string[]>([]);
+  const { state } = useApp(), { run, job, error } = useJob<{ clips: Clip[]; queries: string[] }>(), [url, setUrl] = useState(''), [bad, setBad] = useState<ApiError | null>(null), [queries, setQueries] = useState<string[]>([]);
   const find = async () => { const r = await run(() => api<Job>('/clips/find', { json: { topicId } })); if (r) { setQueries(r.clips.length ? [] : r.queries); await onChange(); } };
   const add = async () => { try { const c = await api<Clip>('/clips', { json: { url, topicId } }); setUrl(''); setBad(null); await onChange(); go(`/shadow/${c.id}`); } catch (e) { setBad(e as ApiError); } };
   return (
@@ -50,7 +50,7 @@ export function FindClips({ topicId, clips, onChange }: { topicId: string; clips
         </ul>
       )}
       <JobPanel job={job} error={error} onRetry={() => void find()} />
-      {queries.length > 0 && <p>Your agent suggests these searches: {queries.map((q, i) => <span key={q}>{i > 0 && ', '}<a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`} target="_blank" rel="noreferrer">{q}</a></span>)}. Paste the link of the one you like. With <code>yt-dlp</code> installed, your agent searches by itself.</p>}
+      {queries.length > 0 && <p>Your agent suggests these searches: {queries.map((q, i) => <span key={q}>{i > 0 && ', '}<a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`} target="_blank" rel="noreferrer">{q}</a></span>)}. Paste the link of the one you like.{state.on === 'computer' && <> With <code>yt-dlp</code> installed, your agent searches by itself.</>}</p>}
       <div className="row">
         {!job && !error && <Button icon="spark" onClick={() => void find()}>Find videos for this topic</Button>}
         <form className="row" onSubmit={e => { e.preventDefault(); void add(); }}><input aria-label="YouTube link" placeholder="or paste a YouTube link" value={url} onChange={e => { setUrl(e.target.value); setBad(null); }} /><Button type="submit" look="line" disabled={!url.trim()}>Add</Button></form>
@@ -67,7 +67,7 @@ export function ClipPage({ id }: { id: string }) {
   return (
     <>
       <PageHead back={['#/shadow', 'Shadow']} title={<span className="clip-title">{clip.title}</span>} lead={clip.channel} />
-      <ClipPlayer clip={clip} />
+      <ClipPlayer clip={clip} onNamed={reload} />
       <section className="topic-foot"><Remove label="Remove this clip" onConfirm={async () => { await api(`/clips/${id}`, { method: 'DELETE' }); go('/shadow'); }} /></section>
     </>
   );

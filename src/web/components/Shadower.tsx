@@ -71,7 +71,7 @@ export function Shadower({ lines, topicId = null, sessionId = null, playModel }:
     reset();
     const id = run.current;
     await model(1).done;
-    if (run.current === id) await playUrl(last.take.url).done;
+    if (run.current === id && last.take.url) await playUrl(last.take.url).done;
     if (run.current === id) setPhase('idle');
   };
   const main = () => (recording ? void finish() : phase === 'idle' ? void start() : cancel());
@@ -105,7 +105,7 @@ export function Shadower({ lines, topicId = null, sessionId = null, playModel }:
       <div className="shadower-actions">
         <Button look={recording || phase === 'idle' ? 'voice' : 'line'} icon={recording ? 'stop' : phase === 'idle' ? 'mic' : 'close'} disabled={phase === 'checking'} onClick={main}>{recording ? 'Done' : phase === 'idle' ? (mine.length ? 'Again' : 'Shadow it') : 'Cancel'}</Button>
         <Button look="line" icon="play" onClick={() => void listen()}>Hear it</Button>
-        <Button look="line" icon="headphones" disabled={!last} onClick={() => void both()}>Compare</Button>
+        <Button look="line" icon="headphones" disabled={!last?.take.url} onClick={() => void both()}>Compare</Button>
         <span className="takes" aria-label={`${mine.length} of ${GOAL} tries`}>{Array.from({ length: Math.max(GOAL, mine.length) }, (_, k) => <i key={k} data-on={k < mine.length} data-good={(mine[k]?.score ?? 0) >= 0.9} />)}</span>
       </div>
       {rec.error && <p className="problem" role="alert">{rec.error}</p>}

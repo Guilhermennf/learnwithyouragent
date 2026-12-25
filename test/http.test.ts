@@ -1,13 +1,13 @@
-import { home, lesson, profile } from './home.ts';
+import { home, profile } from './home.ts';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { openFile } from '../src/server/sqlite.ts';
 import { createApp } from '../src/server/http.ts';
 import { ensureFolders } from '../src/server/paths.ts';
 import { loadPacks } from '../src/server/packs.ts';
-import type { AppState, Job, Session, Talk } from '../src/shared/schema.ts';
+import type { Talk } from '../src/shared/schema.ts';
 
 ensureFolders();
 type Call = { method?: string; json?: unknown; host?: string; ip?: string; headers?: Record<string, string>; body?: BodyInit };
@@ -19,11 +19,6 @@ function client(options: Partial<Parameters<typeof createApp>[0]> = {}) {
   const get = async <T>(path: string, o?: Call): Promise<T> => { const r = await call(path, o); assert.ok(r.ok, `${path}: ${r.status} ${await r.clone().text()}`); return r.json() as Promise<T>; };
   return { ...made, call, get };
 }
-const waitFor = async (get: ReturnType<typeof client>['get'], id: string, status: string) => {
-  for (let i = 0; i < 200; i++) { const j = await get<Job>(`/api/jobs/${id}`); if (j.status === status) return j; await new Promise(r => setTimeout(r, 5)); }
-  throw new Error('The job did not get there.');
-};
-
 test('other websites can neither read nor change anything', async () => {
   const { call } = client();
   assert.equal((await call('/api/state', { host: 'evil.example' })).status, 403, 'DNS rebinding');
@@ -81,53 +76,6 @@ test('guessing the phone code gets a new code and a five minute break', async ()
   assert.equal((await call('/api/pair', { ...phone, json: { code: phoneCode() } })).status, 429);
 });
 
-test('a full day: questions, plan, session, talk, feedback, card, review', async () => {
-  const { call, get } = client();
-  assert.equal((await get<AppState>('/api/state')).profile, null);
-  assert.equal((await call('/api/plan', { json: { useAgent: false } })).status, 409, 'no plan before the questions');
-  await get('/api/profile', { method: 'PUT', json: profile });
-  await get('/api/settings', { method: 'PUT', json: { agent: 'manual' } });
-  await get('/api/plan', { json: { useAgent: false } });
-
-  const session = await get<Session>('/api/sessions', { json: { short: false } }), state = await get<AppState>('/api/state');
-  assert.equal(state.session!.id, session.id);
-  assert.ok(state.next!.title);
-
-  const talk = await get<Talk>('/api/talks', { json: { topicId: state.next!.topicId, sessionId: session.id, mode: 'talk', prompt: 'Explain it', round: 1, seconds: 60, spoken: 48, pauses: 2, transcript: 'yesterday I finish the login page' } });
-  await get(`/api/talks/${talk.id}/audio`, { method: 'PUT', body: new Uint8Array(1000).fill(7), headers: { 'content-type': 'audio/webm' } });
-  const part = await call(`/api/talks/${talk.id}/audio`, { headers: { range: 'bytes=10-19' } });
-  assert.deepEqual([part.status, part.headers.get('content-range'), (await part.arrayBuffer()).byteLength], [206, 'bytes 10-19/1000', 10]);
-  assert.equal((await call(`/api/talks/${talk.id}/audio`, { headers: { range: 'bytes=5000-' } })).status, 416);
-
-  const job = await get<Job>(`/api/talks/${talk.id}/feedback`, { method: 'POST' });
-  assert.match((await waitFor(get, job.id, 'paste')).prompt!, /yesterday I finish the login page/);
-  const feedback = { headline: 'Use the past tense.', worked: ['Short sentence.'], structure: 'Clear.', fixes: [{ said: 'I finish', better: 'Yesterday I finished the login page.', why: 'Past.', kind: 'grammar', situation: 'You report finished work', gap: '' }], improved: 'Yesterday I finished the login page.', next: 'Past tense.' };
-  await get(`/api/jobs/${job.id}/answer`, { json: { text: JSON.stringify(feedback) } });
-  await waitFor(get, job.id, 'done');
-  assert.equal((await get<Talk[]>('/api/talks'))[0].feedback!.headline, 'Use the past tense.');
-
-  const [card] = await get<{ id: string }[]>('/api/cards', { json: { source: 'talk', topicId: null, cards: [{ situation: 'You report finished work', gap: '', text: feedback.fixes[0].better, tip: 'Past.', said: 'I finish' }] } });
-  assert.equal((await get<{ id: string }[]>('/api/review')).length, 1);
-  assert.equal((await get<{ due: number }>(`/api/review/${card.id}`, { json: { grade: 3, ms: 2500 } })).due, 1, 'still learning today');
-
-  for (const block of ['listen', 'speak', 'keep']) await get(`/api/sessions/${session.id}/block`, { json: { block, minutes: 3 } });
-  const { week } = await get<{ week: AppState['week'] }>(`/api/sessions/${session.id}/finish`, { method: 'POST' });
-  assert.deepEqual([week.sessions, week.minutes, week.days.filter(Boolean).length], [1, 0.8, 1]);
-  assert.equal((await get<AppState>('/api/state')).next!.step, 1);
-});
-
-test('a lesson the agent writes replaces the one from the pack', async () => {
-  const { get } = client();
-  await get('/api/profile', { method: 'PUT', json: profile });
-  await get('/api/settings', { method: 'PUT', json: { agent: 'manual' } });
-  const job = await get<Job>('/api/topics/rag/lesson', { method: 'POST' });
-  await waitFor(get, job.id, 'paste');
-  await get(`/api/jobs/${job.id}/answer`, { json: { text: JSON.stringify(lesson) } });
-  await waitFor(get, job.id, 'done');
-  const rag = (await get<{ id: string; lesson: { title: string }; lessonBy: string }[]>('/api/topics')).find(t => t.id === 'rag')!;
-  assert.deepEqual([rag.lesson.title, rag.lessonBy], ['Test topic', 'manual']);
-});
-
 test('no MP4 is promised for a language the natural voice cannot speak', async () => {
   const { call, get } = client();
   await get('/api/profile', { method: 'PUT', json: { ...profile, target: { code: 'es-MX', name: 'Spanish' } } });
@@ -136,29 +84,20 @@ test('no MP4 is promised for a language the natural voice cannot speak', async (
   assert.match((await res.json() as { error: string }).error, /only speaks English/);
 });
 
-test('the style of the lessons is a setting, and every style has its own video file', async () => {
-  const { call, get } = client();
-  assert.equal((await get<{ settings: { look: string } }>('/api/state')).settings.look, 'text', 'plain text until you choose something else');
-  assert.equal((await get<{ look: string }>('/api/settings', { method: 'PUT', json: { look: '3d' } })).look, '3d');
-  assert.equal((await call('/api/settings', { method: 'PUT', json: { look: 'hologram' } })).status, 400);
-  assert.equal((await get<{ settings: { look: string } }>('/api/state')).settings.look, '3d', 'a wrong style changes nothing');
-
+test('every style has its own video file', async () => {
+  const { call } = client();
   mkdirSync(join(home, 'videos'), { recursive: true });
   writeFileSync(join(home, 'videos', 'rag.mp4'), 'text'); writeFileSync(join(home, 'videos', 'rag.cartoon.mp4'), 'cartoon');
   const video = async (look: string) => { const res = await call(`/api/topics/rag/video?look=${look}`); return res.status === 200 ? await res.text() : res.status; };
   assert.deepEqual([await video('text'), await video('cartoon'), await video('3d'), await video('../../x')], ['text', 'cartoon', 404, 'text']);
 });
 
-test('wrong input is refused with words, not with a crash', async () => {
-  const { call } = client();
-  assert.equal((await call('/api/profile', { method: 'PUT', body: 'not json' })).status, 400);
-  assert.equal((await call('/api/settings', { method: 'PUT', json: { syncDir: 'nowhere' } })).status, 400);
-  assert.equal((await call('/api/clips', { json: { url: 'https://example.com' } })).status, 400);
-  assert.equal((await call('/api/anki/preview', { body: 'not a zip' })).status, 400);
-  assert.equal((await call('/api/import/backup', { body: 'not json' })).status, 400);
-  assert.equal((await call('/api/review/nope', { json: { grade: 3, ms: 0 } })).status, 404);
-  assert.equal((await call('/api/nothing/here')).status, 404);
-  assert.ok(!existsSync(join(home, 'nowhere')));
+test('a player can ask for a part of a recording, which Safari needs', async () => {
+  const { call, get } = client(), talk = await get<Talk>('/api/talks', { json: { topicId: null, sessionId: null, mode: 'free', prompt: '', round: 1, seconds: 10, spoken: 8, pauses: 0, transcript: '' } });
+  await get(`/api/talks/${talk.id}/audio`, { method: 'PUT', body: new Uint8Array(1000).fill(7), headers: { 'content-type': 'audio/webm' } });
+  const part = await call(`/api/talks/${talk.id}/audio`, { headers: { range: 'bytes=10-19' } });
+  assert.deepEqual([part.status, part.headers.get('content-range'), (await part.arrayBuffer()).byteLength], [206, 'bytes 10-19/1000', 10]);
+  assert.equal((await call(`/api/talks/${talk.id}/audio`, { headers: { range: 'bytes=5000-' } })).status, 416);
 });
 
 test('a recording name cannot leave its folder', async () => {

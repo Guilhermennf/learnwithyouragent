@@ -24,15 +24,20 @@ async function pcm16k(blob: Blob): Promise<Float32Array> {
 export const transcribeLocally = async (blob: Blob) => (await api<{ text: string }>('/voice/transcribe', { body: (await pcm16k(blob)).buffer as ArrayBuffer, type: 'application/octet-stream' })).text;
 
 function listen(lang: string) {
-  let text = '', live = true, partial = '', failed = false, ended = () => {};
-  const r = new Recognizer!();
+  let text = '', live = true, partial = '', failed = false, ended = () => {}, heardAt = -Infinity, began = 0, short = 0;
+  const r = new Recognizer!(), begin = () => { began = performance.now(); r.start(); };
   r.lang = lang; r.continuous = true; r.interimResults = true;
-  r.onresult = (e: any) => { partial = ''; for (let i = e.resultIndex; i < e.results.length; i++) e.results[i].isFinal ? (text += `${e.results[i][0].transcript.trim()} `) : (partial += e.results[i][0].transcript); };
+  r.onresult = (e: any) => { heardAt = performance.now(); partial = ''; for (let i = e.resultIndex; i < e.results.length; i++) e.results[i].isFinal ? (text += `${e.results[i][0].transcript.trim()} `) : (partial += e.results[i][0].transcript); };
   r.onerror = (e: any) => { if (/not-allowed|service-not-allowed|network|audio-capture|language/.test(e.error)) { failed = true; live = false; } };
   // Browsers stop listening after a silence. While the learner is still thinking, start again.
-  r.onend = () => { if (live) try { r.start(); } catch { /* already running */ } else ended(); };
-  try { r.start(); } catch { failed = true; }
+  r.onend = () => {
+    short = performance.now() - began < 400 ? short + 1 : 0;
+    if (short > 4) { failed = true; live = false; } // it ends as soon as it starts: this device does not want to. The learner types instead.
+    if (live) try { begin(); } catch { /* already running */ } else ended();
+  };
+  try { begin(); } catch { failed = true; }
   return {
+    /** Words arrived just now. */ busy: () => performance.now() - heardAt < 900,
     cancel: () => { live = false; r.abort(); },
     finish: async () => {
       live = false;
@@ -75,17 +80,18 @@ export function useRecorder(o: { lang: string; settings: Settings; voice: VoiceS
     analyser.fftSize = 1024;
     context.createMediaStreamSource(stream).connect(analyser);
     const words = useBrowser ? listen(o.lang) : null, began = performance.now();
-    let spoken = 0, pauses = 0, quiet = 0, floor = 0.01, last = began, started = false;
+    let spoken = 0, pauses = 0, quiet = 0, floor = 0.01, loudest = 0, last = began, started = false;
     const timer = setInterval(() => {
       analyser.getFloatTimeDomainData(samples);
       let sum = 0; for (const x of samples) sum += x * x;
       const rms = Math.sqrt(sum / samples.length), now = performance.now(), step = (now - last) / 1000;
-      last = now;
+      last = now; loudest = Math.max(loudest, rms);
       floor = rms < floor ? rms * 0.5 + floor * 0.5 : floor * 1.002; // follows the room noise
-      const talking = rms > Math.max(0.008, floor * 2.6);
+      // Some phones give the microphone to only one listener. When the recording gets pure silence, the arriving words tell that somebody speaks.
+      const deaf = loudest < 1e-5, talking = deaf ? !!words?.busy() : rms > Math.max(0.008, floor * 2.6);
       if (talking) { if (started && quiet > LONG_PAUSE) pauses++; started = true; quiet = 0; spoken += step; }
       else { quiet += step; if (started && quiet < 0.35) spoken += step; } // short gaps between words still count as speech
-      level.current = Math.min(1, rms * 7);
+      level.current = deaf && talking ? 0.3 : Math.min(1, rms * 7);
       setElapsed((now - began) / 1000); setSilent(started ? quiet : 0); setWaiting(started ? 0 : quiet);
     }, 60);
     const close = () => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); void context.close(); level.current = 0; };
@@ -97,10 +103,10 @@ export function useRecorder(o: { lang: string; settings: Settings; voice: VoiceS
         const seconds = (performance.now() - began) / 1000, stopped = new Promise<void>(r => { media.onstop = () => r(); });
         media.stop(); close();
         const [, fromBrowser] = await Promise.all([stopped, words?.finish() ?? '']);
-        const blob = new Blob(chunks, { type: media.mimeType || 'audio/webm' });
+        const blob = loudest < 1e-5 ? new Blob() : new Blob(chunks, { type: media.mimeType || 'audio/webm' }); // nobody needs a recording of nothing
         let transcript = fromBrowser;
-        if (useLocal && spoken > 0.3) transcript = await transcribeLocally(blob).catch(() => '');
-        return { blob, url: URL.createObjectURL(blob), seconds, spoken: Math.min(spoken, seconds), pauses, transcript, heard: started };
+        if (useLocal && blob.size && spoken > 0.3) transcript = await transcribeLocally(blob).catch(() => '');
+        return { blob, url: blob.size ? URL.createObjectURL(blob) : '', seconds, spoken: Math.min(spoken, seconds), pauses, transcript, heard: started };
       },
     };
     setStatus('recording');

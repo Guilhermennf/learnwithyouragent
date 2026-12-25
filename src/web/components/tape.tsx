@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { BLOCK_INFO } from '../../shared/drills.ts';
 import { BLOCKS, type Block } from '../../shared/schema.ts';
+import { useFile } from '../lib/files.ts';
 import { playUrl } from '../lib/say.ts';
 import { peaks } from '../lib/recorder.ts';
 import { clock, Icon } from './ui.tsx';
@@ -45,15 +46,16 @@ export function LiveTape({ level, active }: { level: RefObject<number>; active: 
 }
 
 /** A finished recording you can play. */
-export function Recording({ url, seconds, label }: { url: string; seconds: number; label: string }) {
-  const [heights, setHeights] = useState<number[]>([]), [room, setRoom] = useState(0), [at, setAt] = useState<number | null>(null), stop = useRef<(() => void) | null>(null);
+export function Recording({ url: from, seconds, label }: { url: string; seconds: number; label: string }) {
+  const url = useFile(from), [heights, setHeights] = useState<number[]>([]), [room, setRoom] = useState(0), [at, setAt] = useState<number | null>(null), stop = useRef<(() => void) | null>(null);
   const total = useRef(seconds), strip = useRef<HTMLSpanElement>(null);
   // As many bars as fit. Thinner than a pixel, the browser would drop some of them.
   useEffect(() => { const watch = new ResizeObserver(([e]) => setRoom(Math.floor(e.contentRect.width / 3.5))); watch.observe(strip.current!); return () => watch.disconnect(); }, []);
   const count = Math.min(room, heights.length), edge = (i: number) => Math.floor(i * heights.length / count), bars = Array.from({ length: count }, (_, i) => Math.max(...heights.slice(edge(i), edge(i + 1))));
-  useEffect(() => { let on = true; peaks(url).then(p => { if (on) { setHeights(p.bars); total.current = p.seconds; } }).catch(() => {}); return () => { on = false; stop.current?.(); }; }, [url]);
+  useEffect(() => { if (!url) return; let on = true; peaks(url).then(p => { if (on) { setHeights(p.bars); total.current = p.seconds; } }).catch(() => {}); return () => { on = false; stop.current?.(); }; }, [url]);
   const toggle = () => {
     if (stop.current) { stop.current(); return; }
+    if (!url) return;
     const p = playUrl(url, { onTime: setAt });
     stop.current = p.stop;
     void p.done.then(() => { stop.current = null; setAt(null); });

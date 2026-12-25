@@ -68,7 +68,7 @@ export function TopicPage({ id }: { id: string }) {
         <>
           <div className="tabs" role="tablist" aria-label="Practice">{TABS.map(([k, label]) => <button type="button" role="tab" key={k} aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
           <div className="topic-body">
-            {tab === 'watch' && <><LessonPlayer lesson={lesson} />{state.profile?.target.code.startsWith('en') && <VideoExport key={state.settings.look} topic={topic} look={state.settings.look} />}</>}
+            {tab === 'watch' && <><LessonPlayer lesson={lesson} />{state.on === 'computer' && state.profile?.target.code.startsWith('en') && <VideoExport key={state.settings.look} topic={topic} look={state.settings.look} />}</>}
             {tab === 'shadow' && <>
               <Shadower lines={lesson.phrases.map(p => ({ text: p.text, tip: p.tip }))} topicId={id} />
               <section><h2>Real speakers</h2><FindClips topicId={id} clips={clips?.filter(c => c.topicId === id) ?? []} onChange={reloadClips} /></section>
@@ -103,8 +103,8 @@ function VideoExport({ topic, look }: { topic: Topic; look: Look }) {
       <h2>Take it with you</h2>
       {shown ? <><video src={url} controls preload="metadata" /><a className="btn btn-line" href={url} download={`${topic.title}${look === 'text' ? '' : ` (${LOOK_NAMES[look]})`}.mp4`}>Save the MP4</a></> : <p>Turn this lesson into an MP4 for your phone, your notes or YouTube. It gets the style you chose for the player: {LOOK_NAMES[look]}.</p>}
       <JobPanel job={job} error={error} onRetry={() => void make()} />
-      {setup && !setup.video.ready && !shown && <p className="hint">To make videos, install {setup.video.missing.join(' and ')}.</p>}
-      {!job && !error && setup?.video.ready && <Button look="line" icon="film" onClick={() => void make()}>{shown ? 'Make it again' : 'Make the video'}</Button>}
+      {setup?.video && !setup.video.ready && !shown && <p className="hint">To make videos, install {setup.video.missing.join(' and ')}.</p>}
+      {!job && !error && setup?.video?.ready && <Button look="line" icon="film" onClick={() => void make()}>{shown ? 'Make it again' : 'Make the video'}</Button>}
     </section>
   );
 }

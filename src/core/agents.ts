@@ -38,6 +38,7 @@ export function agents(db: DB, adapters: Adapter[]) {
   const check = () => (checking ??= look().finally(() => { checking = null; }));
   /** Asking every agent whether it is signed in takes about a second. Screens get the last answer at once while a new one is on its way. */
   const list = async (fresh = false): Promise<AgentStatus[]> => {
+    if (fresh) await checking?.catch(() => {}); // a check that already runs may have started before the change we want to see
     if (fresh || !cache) return check();
     if (Date.now() - cache.at > 60_000) void check().catch(() => {});
     return cache.list;

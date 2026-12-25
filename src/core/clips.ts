@@ -51,8 +51,8 @@ export function clipStore(db: DB) {
     return get(id)!;
   };
   const list = () => db.all<Row>('SELECT * FROM clips WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 200').map(toClip);
-  const edit = (id: string, c: { segments?: Segment[]; loopStart?: number; loopEnd?: number }) => {
-    db.patch('clips', id, { ...(c.segments && { segments: JSON.stringify(c.segments) }), ...(c.loopStart !== undefined && { loop_start: c.loopStart }), ...(c.loopEnd !== undefined && { loop_end: c.loopEnd }) });
+  const edit = (id: string, c: { title?: string; channel?: string; segments?: Segment[]; loopStart?: number; loopEnd?: number }) => {
+    db.patch('clips', id, { ...(c.title && { title: c.title }), ...(c.channel && { channel: c.channel }), ...(c.segments && { segments: JSON.stringify(c.segments) }), ...(c.loopStart !== undefined && { loop_start: c.loopStart }), ...(c.loopEnd !== undefined && { loop_end: c.loopEnd }) });
     return get(id);
   };
   const remove = (id: string) => db.patch('clips', id, { deleted_at: Date.now() });

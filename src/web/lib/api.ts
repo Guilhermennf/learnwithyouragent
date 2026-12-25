@@ -1,4 +1,5 @@
 import type { Job } from '../../shared/schema.ts';
+import { place } from './place.ts';
 
 export class ApiError extends Error {
   hint?: string; status: number; /** the agent whose sign-in would solve this */ signIn?: string;
@@ -9,7 +10,7 @@ type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; json?: un
 
 export async function api<T>(path: string, o: Options = {}): Promise<T> {
   const method = o.method ?? (o.json !== undefined || o.body !== undefined ? 'POST' : 'GET');
-  const res = await fetch(`/api${path}`, {
+  const res = await place.send(`/api${path}`, {
     method, signal: o.signal, body: o.json !== undefined ? JSON.stringify(o.json) : o.body,
     headers: { ...(method === 'GET' ? {} : { 'x-app': '1' }), ...(o.json !== undefined ? { 'content-type': 'application/json' } : o.type ? { 'content-type': o.type } : {}) },
   }).catch((e: Error) => { if (e.name === 'AbortError') throw e; throw new ApiError('The app is not running.', 0, 'Start it again in your terminal, then reload this page.'); });

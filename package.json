@@ -24,11 +24,13 @@
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.2",
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "fzstd": "^0.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0",
@@ -43,7 +45,10 @@
     "pack": "node --disable-warning=ExperimentalWarning scripts/build-pack.ts",
     "check": "tsc -p .",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.ts\"",
+    "test:site": "npm run site && node --disable-warning=ExperimentalWarning --test \"e2e/*.test.ts\"",
     "build": "vite build --logLevel warn && tsc -p tsconfig.build.json",
+    "site": "vite build --mode site --logLevel warn",
+    "site:look": "vite preview --mode site",
     "prepack": "npm run build"
   },
   "keywords": [

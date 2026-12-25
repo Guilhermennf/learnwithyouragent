@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { blockMinutes, DRILL_INFO } from '../../shared/drills.ts';
 import type { Session } from '../../shared/schema.ts';
 import { SessionTape } from '../components/tape.tsx';
-import { Button, Icon, PageHead, Problem } from '../components/ui.tsx';
+import { Button, Icon, Notice, PageHead, Problem } from '../components/ui.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp } from '../lib/app.tsx';
+import { saveFile } from '../lib/files.ts';
 import { Setup } from './Setup.tsx';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export function Today() {
+  const backup = saveFile('/api/export/backup');
   const { state, refresh } = useApp(), { next, plan, session, week } = state, [error, setError] = useState<ApiError | null>(null), [replan, setReplan] = useState(false);
   const start = async (short: boolean) => { try { await api<Session>('/sessions', { json: { short } }); await refresh(); go('/session'); } catch (e) { setError(e as ApiError); } };
   if (replan) return <Setup onClose={() => setReplan(false)} />;
@@ -18,6 +20,8 @@ export function Today() {
   return (
     <>
       <PageHead title="Today" over={now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} />
+
+      {state.backupDue && <Notice action={<a className="btn btn-small" {...backup} onClick={async e => { await backup.onClick(e); await refresh(); }}>Save a backup</a>}>It is time to save a backup. Some browsers clear a website that you do not open for a week.</Notice>}
 
       {next && plan ? (
         <section className="card hero">

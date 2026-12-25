@@ -1,5 +1,7 @@
 // Text helpers shared by the server and the browser.
 
+export const REPOSITORY = 'https://github.com/Guilhermennf/learnwithyouragent';
+
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const STOP = new Set('a an the and or but so to of in on at for from with by as is are was were be been am do does did has have had it its this that these those i you we they he she my your our their me us them not no if then than there here when what which who how why can could would should will may might just also very more most some any all into over about up out'.split(' '));
 

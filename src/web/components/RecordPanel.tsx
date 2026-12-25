@@ -37,7 +37,7 @@ export function RecordPanel({ seconds, onTake, starters, label = 'Start talking'
         {on && <Button small look="plain" onClick={rec.cancel}>Discard</Button>}
       </div>
       {rec.error && <div className="problem" role="alert"><p>{rec.error}</p><Button small look="line" onClick={() => onTake(SPOKEN_ONLY)}>Say it now, then type it</Button></div>}
-      {!rec.transcribes && !on && <p className="hint"><Icon name="mic" size={15} /> This browser cannot write down speech. You can type a short version after you record, or run <code>npm run voice</code> once for offline transcription.</p>}
+      {!rec.transcribes && !on && <p className="hint"><Icon name="mic" size={15} /> This browser cannot write down speech. Record anyway, then type a short version{matchMedia('(pointer: coarse)').matches ? ', or let the microphone key of your keyboard write it' : ''}.</p>}
     </div>
   );
 }

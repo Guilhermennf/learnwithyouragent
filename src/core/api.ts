@@ -32,6 +32,8 @@ export type Host = {
   recordings: Recordings & { send: (c: Context, name: string) => Response | Promise<Response> };
   youtube: { /** null when the video does not exist */ lookup: (id: string) => Promise<{ title: string; channel: string } | null>; search: (query: string, signal: AbortSignal) => Promise<Found[]> };
   anki: { profiles: () => string[]; readProfile: (name: string) => Promise<AnkiPreview>; readPackage: (file: Uint8Array) => Promise<AnkiPreview> };
+  /** More for every screen, see AppState. */
+  state?: () => Partial<AppState>;
   /** More for the settings screen. */
   setup: (c: Context) => object;
   /** Says what is wrong with new settings, or null. */
@@ -65,7 +67,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
 
   app.get('/api/state', async c => c.json<AppState>({
     on: host.on, profile: plans.profile(), plan: plans.current(), settings: db.settings.get(), voice: host.voice.status(), agent: await agent.current(),
-    session: plans.open(), next: plans.next(), ...cards.counts(), week: plans.week(),
+    session: plans.open(), next: plans.next(), ...cards.counts(), week: plans.week(), ...host.state?.(),
   }));
   app.get('/api/packs', c => c.json(packs.map(p => ({ id: p.id, title: p.title, description: p.description, target: p.target, topics: p.topics.map(t => ({ id: t.id, title: t.title, group: t.group })) }))));
   app.put('/api/profile', async c => { const p = await body(c, ProfileSchema); db.kv.set('profile', p); return c.json(p); });
@@ -195,10 +197,10 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     }));
   });
   app.patch('/api/clips/:id', async c => {
-    const b = await body(c, z.object({ transcript: z.string().max(400_000).optional(), loopStart: z.number().min(0).optional(), loopEnd: z.number().min(0).optional() }));
+    const b = await body(c, z.object({ title: z.string().trim().min(1).max(200), channel: z.string().trim().max(120), transcript: z.string().max(400_000), loopStart: z.number().min(0), loopEnd: z.number().min(0) }).partial());
     const segments = b.transcript === undefined ? undefined : parseTranscript(b.transcript);
     if (segments && !segments.length) return c.json({ error: 'No timestamps found. On YouTube, open "Show transcript" and copy everything, including the times.' }, 400);
-    const clip = clips.edit(c.req.param('id')!, { segments, loopStart: b.loopStart, loopEnd: b.loopEnd });
+    const { transcript: _, ...rest } = b, clip = clips.edit(c.req.param('id')!, { ...rest, segments });
     return clip ? c.json(clip) : missing(c);
   });
   app.delete('/api/clips/:id', c => { clips.remove(c.req.param('id')!); return c.json({ ok: true }); });
@@ -238,7 +240,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     return c.json(importCards(db, b.decks ? p.cards.filter(x => b.decks!.includes(x.deck)) : p.cards, b.keepSchedule));
   });
   const stamp = () => new Date().toISOString().slice(0, 10);
-  app.get('/api/export/backup', c => { c.header('Content-Disposition', `attachment; filename="backup-${stamp()}.learnwithyouragent.json"`); return c.json(exportAll(db)); });
+  app.get('/api/export/backup', c => { c.header('Content-Disposition', `attachment; filename="backup-${stamp()}.learnwithyouragent.json"`); db.local.set('lastBackup', Date.now()); return c.json(exportAll(db)); });
   app.get('/api/export/anki', c => c.body(exportForAnki(db), 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="learnwithyouragent-cards-${stamp()}.txt"` }));
   app.post('/api/import/backup', async c => {
     try { return c.json({ changed: mergeAll(db, await c.req.json()) }); } catch (e) { return c.json({ error: e instanceof SyntaxError ? 'This is not a Learn With Your Agent backup.' : (e as Error).message }, 400); }

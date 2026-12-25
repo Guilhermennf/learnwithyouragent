@@ -48,7 +48,7 @@ export function AfterTalk({ talk, url, topicId, sessionId, compact, onFeedback }
       {feedback ? <FeedbackView feedback={feedback} topicId={topicId} sessionId={sessionId} compact={compact} /> : (
         <>
           {talk.mode !== 'write' && (
-            <Field label={talk.transcript ? 'What you said' : 'Type what you said, even a short version'} hint={talk.transcript ? 'Fix only the words that were heard wrong. Leave your own mistakes in, they are what the feedback is for.' : undefined}>
+            <Field label={talk.transcript ? 'What you said' : 'Type what you said, even a short version'} hint={talk.transcript ? 'Fix only the words that were heard wrong. Leave your own mistakes in, they are what the feedback is for.' : matchMedia('(pointer: coarse)').matches ? 'The microphone key of your keyboard can write it for you.' : undefined}>
               {id => <textarea id={id} rows={5} value={text} onChange={e => setText(e.target.value)} />}
             </Field>
           )}

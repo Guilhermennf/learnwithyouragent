@@ -36,7 +36,7 @@ export function Setup({ onClose }: { onClose?: () => void }) {
   const set = (c: Partial<Profile>) => setP(x => ({ ...x, ...c })), pack = packs?.find(x => x.id === p.packId);
   useEffect(() => { if (packs?.length && !old && !p.subject) set({ packId: packs[0].id, subject: packs[0].title, target: packs[0].target }); }, [packs]);
   useEffect(() => { scrollTo(0, 0); }, [step, plan]);
-  const agentReady = state.agent && state.agent.state === 'ready';
+  const agentReady = state.agent && state.agent.state === 'ready', byHand = state.agent?.id === 'manual';
 
   const build = async (useAgent: boolean) => {
     setError(null); clear();
@@ -104,7 +104,7 @@ export function Setup({ onClose }: { onClose?: () => void }) {
     </div>,
     <div key="agent">
       <h1>Which agent coaches you?</h1>
-      <p className="lead">It writes your lessons, plays the other person in a roleplay and corrects what you say. This app never sees your password or keys.</p>
+      <p className="lead">It writes your lessons, plays the other person in a roleplay and corrects what you say. {state.on === 'website' ? 'You can change this later in Settings.' : 'This app never sees your password or keys.'}</p>
       <AgentPicker />
     </div>,
   ];
@@ -118,8 +118,9 @@ export function Setup({ onClose }: { onClose?: () => void }) {
         {step > 0 && <Button look="plain" icon="back" onClick={() => setStep(step - 1)}>Back</Button>}
         {!last && <Button icon="next" disabled={!ok} onClick={() => setStep(step + 1)}>Continue</Button>}
         {step === 0 && !old && <Button look="plain" onClick={() => setJoining(true)}>I already use this on another computer</Button>}
-        {last && <Button icon="spark" disabled={!agentReady} onClick={() => void build(true)}>Build my plan</Button>}
-        {last && <Button look="line" onClick={() => void build(false)}>{pack ? 'Use the ready-made plan' : 'Start without an agent'}</Button>}
+        {/* Copying a request by hand is the long way, so a ready-made plan comes first then. */}
+        {last && pack && byHand ? <><Button icon="next" onClick={() => void build(false)}>Use the ready-made plan</Button><Button look="line" icon="spark" onClick={() => void build(true)}>Build my own plan</Button></>
+          : last && <><Button icon="spark" disabled={!agentReady} onClick={() => void build(true)}>Build my plan</Button><Button look="line" onClick={() => void build(false)}>{pack ? 'Use the ready-made plan' : 'Start without an agent'}</Button></>}
         {last && old && onClose && <Button look="plain" onClick={async () => { await api('/profile', { method: 'PUT', json: p }); await leave('/settings'); }}>Save and keep my plan</Button>}
       </div>}
       {joining && <Join onClose={() => setJoining(false)} />}

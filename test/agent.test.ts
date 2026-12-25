@@ -4,8 +4,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
-import { agents, agentSchema, parseAnswer } from '../src/core/agents.ts';
+import { agents, agentSchema, parseAnswer, type Adapter } from '../src/core/agents.ts';
 import { cardsPrompt } from '../src/core/prompts.ts';
 import { programs, signIn } from '../src/server/agent/programs.ts';
 import { unixScript, windowsStart } from '../src/server/agent/terminal.ts';
@@ -67,6 +68,14 @@ test('an answer in the wrong shape is explained to the agent, then given up on',
   const end = await settle(jobs, id, 'error');
   assert.match(end.error!, /could not read/);
   assert.ok(end.hint);
+});
+
+test('a fresh look never repeats what an older look saw', async () => {
+  let ready = false;
+  const slow: Adapter = { id: 'slow', label: 'Slow', ask: async () => '', status: async () => { const state = ready ? 'ready' as const : 'signed-out' as const; await sleep(20); return { id: 'slow', label: 'Slow', state, detail: '' }; } };
+  const agent = agents(openFile(':memory:'), [slow]), first = agent.list();
+  ready = true; // signed in while the first look was still on its way
+  assert.deepEqual([(await agent.list(true))[0].state, (await first)[0].state, (await agent.list())[0].state], ['ready', 'signed-out', 'ready']);
 });
 
 test('a cancelled job stops waiting', async () => {

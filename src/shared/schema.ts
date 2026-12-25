@@ -193,4 +193,5 @@ export type AppState = {
   profile: Profile | null; plan: Plan | null; settings: Settings; voice: VoiceStatus;
   agent: AgentStatus | null; session: Session | null; next: { unit: number; step: number; steps: number; drill: Drill; topicId: string; title: string } | null;
   due: number; fresh: number; week: { minutes: number; sessions: number; days: boolean[] };
+  /** website only: an invented learner, and nothing is kept */ sample?: boolean; /** website only: it is time to save a backup */ backupDue?: boolean;
 };

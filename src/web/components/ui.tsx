@@ -121,6 +121,9 @@ export const Problem = ({ error, onRetry, action = 'Try again' }: { error: Pick<
   </div>
 );
 
+/** Something worth knowing, with at most one thing to do about it. */
+export const Notice = ({ children, action, short }: { children: ReactNode; action?: ReactNode; short?: boolean }) => <div className="notice" data-short={short}><p>{children}</p>{action}</div>;
+
 /** The top of a page. On a phone it also carries the way to Settings, which the tab bar has no room for. */
 export const PageHead = ({ title, over, lead, back, children }: { title: ReactNode; over?: ReactNode; lead?: ReactNode; back?: [href: string, label: string]; children?: ReactNode }) => (
   <header className="page-head">

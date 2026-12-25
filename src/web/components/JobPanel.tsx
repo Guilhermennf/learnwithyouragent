@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Job } from '../../shared/schema.ts';
 import { api, type ApiError } from '../lib/api.ts';
-import { useApp, useJob } from '../lib/app.tsx';
+import { useApp, useSignIn } from '../lib/app.tsx';
 import { Button, Problem } from './ui.tsx';
 
 /** What your agent is doing right now. In copy-and-paste mode it carries the request out and the answer back in. */
@@ -23,9 +23,9 @@ export function JobPanel({ job, error, onRetry }: { job: Job | null; error?: Api
 
 /** The agent was signed out in the middle of something. One button fixes it, and then the same request runs again. */
 function SignedOut({ agent, error, onDone }: { agent: string; error: ApiError; onDone: () => void }) {
-  const { refresh } = useApp(), { run, job, error: again } = useJob<unknown>();
-  const signIn = async () => { if (await run(() => api<Job>(`/agents/${agent}/sign-in`, { method: 'POST' }))) { await refresh(); onDone(); } };
-  return job ? <JobPanel job={job} /> : <Problem error={again ?? error} onRetry={() => void signIn()} action="Sign in" />;
+  const { refresh } = useApp(), { signIn, job, error: again } = useSignIn();
+  const go = async () => { if (await signIn(agent)) { await refresh(); onDone(); } };
+  return job ? <JobPanel job={job} /> : <Problem error={again ?? error} onRetry={() => void go()} action="Sign in" />;
 }
 
 function PasteJob({ job, onCancel }: { job: Job; onCancel: () => void }) {

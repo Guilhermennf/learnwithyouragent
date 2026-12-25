@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { AppState, Job } from '../../shared/schema.ts';
+import type { AgentStatus, AppState, Job } from '../../shared/schema.ts';
 import { api, ApiError, follow } from './api.ts';
+import { place } from './place.ts';
 
 type App = { state: AppState; refresh: () => Promise<void>; toast: (text: string) => void };
 const AppContext = createContext<App | null>(null);
@@ -42,6 +43,12 @@ export function useJob<T>() {
     finally { if (alive.current) setJob(null); }
   }, []);
   return { run, job, error, busy: !!job, clear: () => setError(null) };
+}
+
+/** Signing in happens in a window of the agent itself, never on our own screen. */
+export function useSignIn() {
+  const { run, ...rest } = useJob<AgentStatus>();
+  return { ...rest, signIn: (agent: string) => { place.openSignIn?.(agent); return run(() => api<Job>(`/agents/${agent}/sign-in`, { method: 'POST' })); } };
 }
 
 /* ---------- routes ---------- */

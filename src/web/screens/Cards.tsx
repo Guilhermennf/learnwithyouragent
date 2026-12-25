@@ -7,6 +7,7 @@ import { Reviewer } from '../components/Reviewer.tsx';
 import { Button, day, Empty, Field, Icon, PageHead, plural, Problem, Sheet } from '../components/ui.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp, useData, useJob } from '../lib/app.tsx';
+import { saveFile } from '../lib/files.ts';
 
 export const ReviewScreen = () => <div className="review-page"><Reviewer limit={60} onDone={() => go('/')} doneLabel="Back to today" /></div>;
 
@@ -28,7 +29,7 @@ export function Cards() {
           <Button small look="line" icon="plus" onClick={() => setEditing('new')}>New card</Button>
           <Button small look="line" icon="spark" onClick={() => setSheet('agent')}>From my notes</Button>
           <Button small look="line" icon="upload" onClick={() => setSheet('anki')}>Import from Anki</Button>
-          <a className="btn btn-plain btn-small" href="/api/export/anki" download>Export to Anki</a>
+          <a className="btn btn-plain btn-small" {...saveFile('/api/export/anki')}>Export to Anki</a>
         </div>
       </div>
       <Problem error={error} onRetry={reload} />

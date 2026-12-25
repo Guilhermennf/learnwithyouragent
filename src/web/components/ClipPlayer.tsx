@@ -7,18 +7,26 @@ import { Button, clock, Field, Problem } from './ui.tsx';
 
 const ORIGIN = 'https://www.youtube-nocookie.com';
 
-export function ClipPlayer({ clip: first, sessionId = null }: { clip: Clip; sessionId?: string | null }) {
+export function ClipPlayer({ clip: first, sessionId = null, onNamed }: { clip: Clip; sessionId?: string | null; onNamed?: () => void }) {
   const [clip, setClip] = useState(first), [ready, setReady] = useState(false), [now, setNow] = useState(0), [looping, setLooping] = useState(first.loopEnd > 0), [error, setError] = useState<ApiError | null>(null), [text, setText] = useState(''), [open, setOpen] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null), time = useRef(0), watch = useRef<((t: number) => void) | null>(null);
   const send = useCallback((func: string, args: unknown[] = []) => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), ORIGIN), []);
+
+  const [about, setAbout] = useState<{ title: string; author: string } | null>(null);
+  /** The website cannot ask YouTube for the title of a pasted link. The player knows it. */
+  useEffect(() => {
+    if (about && !first.channel) void api<Clip>(`/clips/${first.id}`, { method: 'PATCH', json: { title: about.title.slice(0, 200), channel: about.author.slice(0, 120) } }).then(c => { setClip(c); onNamed?.(); }, () => {});
+  }, [about]);
 
   useEffect(() => {
     const hello = setInterval(() => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), ORIGIN), 400);
     const on = (e: MessageEvent) => {
       if (e.origin !== ORIGIN || e.source !== frame.current?.contentWindow) return;
-      let m: { event?: string; info?: { currentTime?: number } };
+      let m: { event?: string; info?: { currentTime?: number; videoData?: { title?: string; author?: string } } };
       try { m = JSON.parse(String(e.data)); } catch { return; }
       setReady(true); clearInterval(hello);
+      const v = m.info?.videoData;
+      if (v?.title) setAbout(known => known ?? { title: v.title!, author: v.author ?? '' });
       if (typeof m.info?.currentTime === 'number') { time.current = m.info.currentTime; setNow(m.info.currentTime); watch.current?.(m.info.currentTime); }
     };
     addEventListener('message', on);
