@@ -1,4 +1,4 @@
-import { home, profile } from './home.ts';
+import { home, profile, standIn } from './home.ts';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { openFile } from '../src/server/sqlite.ts';
 import { createApp } from '../src/server/http.ts';
 import { ensureFolders } from '../src/server/paths.ts';
 import { loadPacks } from '../src/server/packs.ts';
-import type { Talk } from '../src/shared/schema.ts';
+import type { Job, Talk } from '../src/shared/schema.ts';
 
 ensureFolders();
 type Call = { method?: string; json?: unknown; host?: string; ip?: string; headers?: Record<string, string>; body?: BodyInit };
@@ -58,6 +58,23 @@ test('only the person in front of the computer can open a sign-in window', async
   assert.equal((await call('/api/agents/claude/sign-in', { method: 'POST', headers: { 'x-app': '' } })).status, 403, 'another website');
   assert.equal((await (await call('/api/setup')).json() as { here: boolean }).here, true);
   for (const id of ['claude', 'manual', 'calc.exe']) assert.equal((await call(`/api/agents/${id}/sign-in`, { method: 'POST' })).status, 404, `${id} is not an installed agent`);
+});
+
+test('a second click on "Sign in" does not open a second window', async () => {
+  const claude = standIn('claude', 'console.log(JSON.stringify({ loggedIn: false }));'), waiting = new Set<string>();
+  let windows = 0;
+  const { get } = client({ openWindow: async () => { windows++; return { closed: new Promise<void>(() => {}) }; } });
+  const click = async () => { const { id } = await get<Job>('/api/agents/claude/sign-in', { method: 'POST' }); waiting.add(id); return id; }, cancel = (id: string) => get(`/api/jobs/${id}`, { method: 'DELETE' });
+  try {
+    const first = await click();
+    for (let i = 0; i < 200 && !windows; i++) await new Promise(r => setTimeout(r, 10));
+    assert.deepEqual([await click(), windows], [first, 1]);
+    await cancel(first);
+    assert.notEqual(await click(), first, 'after "Cancel" it may');
+  } finally {
+    for (const id of waiting) await cancel(id); // a job that waits for its window would keep this test alive
+    claude.remove();
+  }
 });
 
 test('a visitor behind a proxy on this computer still needs the code', async () => {

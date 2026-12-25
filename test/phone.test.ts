@@ -60,6 +60,18 @@ test('the six digits work too, and guessing them ends the invitation', async () 
   assert.equal((await info()).invite, null);
 });
 
+test('an invitation ends after ten minutes', async t => {
+  const { info, phone, on } = computer(), MINUTE = 60_000;
+  await on();
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const invite = (await info('/invite')).invite!, ticket = invite.url.split('/').at(-1);
+  t.mock.timers.tick(9 * MINUTE);
+  assert.ok((await info()).invite);
+  t.mock.timers.tick(MINUTE + 1);
+  for (const json of [{ ticket }, { code: invite.code }]) assert.equal((await phone('/api/pair', { json })).status, 401);
+  assert.equal((await info()).invite, null);
+});
+
 test('without an invitation nobody joins, not even with an empty code', async () => {
   const { phone, on } = computer();
   await on();

@@ -2,6 +2,7 @@
 import { profile } from './home.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { exportAll, mergeAll } from '../src/core/backup.ts';
@@ -145,7 +146,13 @@ test('what goes wrong at OpenRouter is explained, and a dead key is forgotten', 
   await assert.rejects(() => offline.adapter.ask(request), /did not answer/);
 });
 
-test('the key is never written down, not even next to the learner data', async () => {
+test('the key is never written down, not even next to the learner data', async t => {
+  const written: string[] = [], storage = { getItem: () => null, setItem: (...what: string[]) => { written.push(what.join()); }, removeItem: () => {} };
+  for (const name of ['localStorage', 'sessionStorage'] as const) {
+    const was = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value: storage, configurable: true });
+    t.after(() => { if (was) Object.defineProperty(globalThis, name, was); else Reflect.deleteProperty(globalThis, name); });
+  }
   const store = memoryStore(), app = await open(store, { signIn: async () => 'sk-or-secret-key' });
   await app.get('/api/profile', profile, 'PUT');
   await app.get('/api/settings', { agent: 'openrouter' }, 'PUT');
@@ -161,4 +168,11 @@ test('the key is never written down, not even next to the learner data', async (
   assert.equal((await again.get<AppState>('/api/state')).agent!.state, 'ready', 'also when the page itself went to OpenRouter and came back');
   await app.get('/api/agents/openrouter/sign-out', {});
   assert.equal((await app.get<AppState>('/api/state')).agent!.state, 'signed-out');
+  assert.deepEqual(written, [], 'nor in the storage of the browser');
+});
+
+test('the parts that the website shares with the computer use nothing from Node.js', () => {
+  const src = new URL('../src/', import.meta.url), files = ['core', 'shared', 'web'].flatMap(part => readdirSync(new URL(part, src), { recursive: true, encoding: 'utf8' }).filter(f => /\.tsx?$/.test(f)).map(f => `${part}/${f.replaceAll('\\', '/')}`));
+  assert.ok(files.length > 50);
+  for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, src), 'utf8'), /(from|import)\s*\(?['"](node:|(\.\.\/)+server\/)/, f);
 });

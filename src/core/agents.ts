@@ -95,7 +95,7 @@ export function agents(db: DB, adapters: Adapter[]) {
 
   /** What the agents did lately, one line for each kind of request. */
   const used = (days = 30): AgentUse[] => {
-    const rows = db.all<LogRow>('SELECT * FROM agent_log WHERE at > ? AND result != ? ORDER BY at DESC', Date.now() - days * DAY, 'cancelled'), groups = Map.groupBy(rows, r => `${r.job}|${r.agent}`);
+    const rows = db.all<LogRow>('SELECT * FROM agent_log WHERE at > ? AND result != ? ORDER BY at DESC, rowid DESC', Date.now() - days * DAY, 'cancelled'), groups = Map.groupBy(rows, r => `${r.job}|${r.agent}`);
     const middle = (numbers: number[]) => numbers.sort((a, b) => a - b)[numbers.length >> 1];
     return [...groups.values()].map(all => {
       const good = all.filter(r => r.result === 'ok'), counted = good.filter(r => r.tokens_in !== null);

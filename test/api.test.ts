@@ -52,10 +52,11 @@ for (const [place, open] of Object.entries(places)) {
 
     const job = await get<Job>(`/api/talks/${talk.id}/feedback`, { method: 'POST' });
     assert.match((await waitFor(get, job.id, 'paste')).prompt!, /yesterday I finish the login page/);
-    const feedback = { headline: 'Use the past tense.', worked: ['Short sentence.'], structure: 'Clear.', fixes: [{ said: 'I finish', better: 'Yesterday I finished the login page.', why: 'Past.', kind: 'grammar', situation: 'You report finished work', gap: '' }], improved: 'Yesterday I finished the login page.', next: 'Past tense.' };
+    const feedback = { headline: 'Use the past tense.', worked: ['Short sentence.'], structure: 'Clear.', fixes: [{ said: 'I finish', better: 'Yesterday I finished the login page.', why: 'Past.', kind: 'grammar', situation: 'You report finished work', gap: '' }, { said: 'I go home', better: 'I went home.', why: 'Past.', kind: 'grammar', situation: 'You talk about yesterday', gap: '' }], improved: 'Yesterday I finished the login page.', next: 'Past tense.' };
     await get(`/api/jobs/${job.id}/answer`, { json: { text: JSON.stringify(feedback) } });
     await waitFor(get, job.id, 'done');
-    assert.equal((await get<Talk[]>('/api/talks'))[0].feedback!.headline, 'Use the past tense.');
+    const [{ feedback: kept }] = await get<Talk[]>('/api/talks');
+    assert.deepEqual([kept!.headline, kept!.fixes.map(f => f.said)], ['Use the past tense.', ['I finish']], 'a quote that nobody said never reaches the learner');
 
     const [card] = await get<{ id: string }[]>('/api/cards', { json: { source: 'talk', topicId: null, cards: [{ situation: 'You report finished work', gap: '', text: feedback.fixes[0].better, tip: 'Past.', said: 'I finish' }] } });
     assert.equal((await get<{ id: string }[]>('/api/review')).length, 1);

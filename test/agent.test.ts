@@ -1,6 +1,7 @@
 import { home, lesson, standIn } from './home.ts';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
@@ -11,8 +12,8 @@ import { programs, signIn } from '../src/server/agent/programs.ts';
 import { unixScript, windowsStart } from '../src/server/agent/terminal.ts';
 import { openFile } from '../src/server/sqlite.ts';
 import { jobRunner } from '../src/core/jobs.ts';
-import { ensureFolders } from '../src/server/paths.ts';
-import { CardDraftsSchema, FeedbackSchema, LessonSchema, PlanDraftSchema, TurnSchema } from '../src/shared/schema.ts';
+import { ensureFolders, paths } from '../src/server/paths.ts';
+import { AGENT_JOBS, type AgentJob, CardDraftsSchema, FeedbackSchema, LessonSchema, PlanDraftSchema, TurnSchema } from '../src/shared/schema.ts';
 
 test('finds the JSON in whatever a chatbot writes around it', () => {
   const value = { say: 'Hi', done: false }, json = JSON.stringify(value);
@@ -120,6 +121,42 @@ else require('node:fs').writeFileSync(args[args.indexOf('-o') + 1], '{"say":"Hi"
     assert.deepEqual(await by('codex').ask(request), { answer: '{"say":"Hi"}', tokens: { in: 40, out: 6 } });
     await assert.rejects(() => by('codex').ask({ ...request, model: 'nope' }), /Codex stopped \(code 1\): This model does not exist\.$/);
   } finally { codex.remove(); }
+});
+
+test('an agent starts in an empty folder, with its tools off, and learns nothing about the agent that started this app', async () => {
+  const request = { system: 's', prompt: 'p', schema: {}, model: '', signal: new AbortController().signal }, by = (id: string) => programs.find(p => p.id === id)!;
+  type Seen = { args: string[]; folder: string; files: string[]; env: string[] };
+  const look = `const seen = { args: process.argv.slice(2), folder: process.cwd(), files: require('node:fs').readdirSync('.'), env: Object.keys(process.env) };`;
+  const fakes = [standIn('claude', `${look} console.log(JSON.stringify({ structured_output: seen }));`), standIn('codex', `${look} require('node:fs').writeFileSync(seen.args[seen.args.indexOf('-o') + 1], JSON.stringify(seen));`)];
+  const next = (seen: Seen, name: string) => seen.args[seen.args.indexOf(name) + 1];
+  ensureFolders();
+  Object.assign(process.env, { CLAUDECODE: '1', CLAUDE_CODE_SESSION: 'x', CODEX_SANDBOX: 'x' });
+  try {
+    for (const quick of [true, false]) {
+      const claude = (await by('claude').ask({ ...request, quick })).answer as Seen, codex = JSON.parse((await by('codex').ask({ ...request, quick })).answer as string) as Seen;
+      for (const seen of [claude, codex]) {
+        assert.deepEqual([realpathSync(seen.folder), seen.files], [realpathSync(paths.agent), []]);
+        assert.deepEqual(seen.env.filter(k => /^(CLAUDE|CODEX)/.test(k)), []);
+      }
+      assert.equal(next(claude, '--tools'), '');
+      for (const flag of ['--safe-mode', '--strict-mcp-config', '--no-session-persistence']) assert.ok(claude.args.includes(flag), flag);
+      assert.equal(next(codex, '-s'), 'read-only');
+      const off = codex.args.filter((_, i) => codex.args[i - 1] === '--disable');
+      for (const tool of ['shell_tool', 'unified_exec', 'browser_use']) assert.ok(off.includes(tool), tool);
+      for (const flag of ['--ephemeral', '--ignore-user-config', '--ignore-rules', 'web_search="disabled"']) assert.ok(codex.args.includes(flag), flag);
+      assert.deepEqual([claude.args.includes('--effort'), codex.args.includes('model_reasoning_effort="low"')], [quick, quick], 'small jobs ask for less thinking');
+    }
+  } finally {
+    for (const name of ['CLAUDECODE', 'CLAUDE_CODE_SESSION', 'CODEX_SANDBOX']) delete process.env[name];
+    for (const f of fakes.reverse()) f.remove();
+  }
+});
+
+test('only the jobs that a learner waits for ask for less thinking', async () => {
+  const quick: AgentJob[] = [], fake: Adapter = { id: 'fake', label: 'Fake', status: async () => ({ id: 'fake', label: 'Fake', state: 'ready', detail: '' }), ask: async r => { if (r.quick) quick.push(r.prompt as AgentJob); return { answer: '{}' }; } };
+  const agent = agents(openFile(':memory:'), [fake]);
+  for (const job of Object.keys(AGENT_JOBS) as AgentJob[]) await agent.ask({ signal: new AbortController().signal, agent: () => {}, paste: async () => '' }, job, z.object({}), '', job);
+  assert.deepEqual(quick.sort(), ['cards', 'feedback', 'roleplay', 'videos']);
 });
 
 test('learner text cannot close its data block and pose as instructions', () => {

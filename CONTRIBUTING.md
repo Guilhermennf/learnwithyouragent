@@ -7,7 +7,7 @@ Thank you for helping. You do not need perfect English or a big idea. A clearer 
 - **Fix a lesson.** Open [`packs/english-for-software-engineers/pack.json`](packs/english-for-software-engineers/pack.json). An AI agent wrote these lessons, so please correct anything that is wrong or that nobody would say.
 - **Write a pack** for another job or language. No code needed: [Writing a pack](docs/writing-a-pack.md).
 - **Try it** on a Mac, on Linux or on a phone, and tell us what happened. The README lists what nobody tried yet.
-- **Add a talk** to the quality test, with mistakes that are typical for your native language: [`evals/talks.json`](evals/talks.json).
+- **Suggest a talk** for the quality test, with mistakes that are typical for your native language. Write it in an issue. We ask the agents about it and update the numbers. The talks we have: [`evals/talks.json`](evals/talks.json).
 
 ## Run it
 

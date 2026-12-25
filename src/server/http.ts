@@ -40,9 +40,9 @@ function sendFile(c: Context, file: string, cache = 'no-cache') {
   });
 }
 
-type Options = { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number; /** other ways to reach a phone, for tests */ phone?: Pick<Parameters<typeof phoneLink>[0], 'programs' | 'works'> };
+type Options = { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number; /** other ways to reach a phone and to open a window, for tests */ phone?: Pick<Parameters<typeof phoneLink>[0], 'programs' | 'works'>; openWindow?: Parameters<typeof signIn>[3] };
 
-export function createApp({ db, packs, lan = false, hosts = [], port = 4747, phone: ways }: Options) {
+export function createApp({ db, packs, lan = false, hosts = [], port = 4747, phone: ways, openWindow }: Options) {
   const agent = agents(db, programs), voice = voiceEngine(), sync = folderSync(db), gate = access(db, { lan, hosts }), links = phoneLink({ db, port, gate, ...ways });
   for (const p of packs) voice.addPackAudio(p.id);
   const speech = async (text: string, name: string, fallback: string, urgent: boolean) => { const s = await voice.speak(text, name, fallback, urgent); return s && { ...s, url: `/api/voice/audio/${s.key}` }; };
@@ -72,7 +72,7 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
     if (!wanted) return missing(c);
     const open = signingIn?.id === wanted.id ? jobs.get(signingIn.job) : null; // a second click must not open a second window
     if (open?.status === 'running') return c.json(open);
-    const job = jobs.start(`Sign in to ${wanted.label}`, ctx => signIn(ctx, wanted.id, () => agent.list(true)), 'Follow the window that just opened. It may take you to your browser. This page continues by itself.');
+    const job = jobs.start(`Sign in to ${wanted.label}`, ctx => signIn(ctx, wanted.id, () => agent.list(true), openWindow), 'Follow the window that just opened. It may take you to your browser. This page continues by itself.');
     signingIn = { id: wanted.id, job: job.id };
     return c.json(job);
   });

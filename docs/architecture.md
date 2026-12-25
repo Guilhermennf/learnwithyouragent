@@ -103,7 +103,8 @@ What this test cannot say: if people learn faster. The talks are invented, one r
 
 ## How we know it still works
 
-- About 130 tests with Node's own test runner. No test needs a real agent or the internet: small stand-in programs play Claude, Codex, npm and the tunnels.
+- About 140 tests with Node's own test runner. No test needs a real agent or the internet: small stand-in programs play Claude, Codex, npm and the tunnels.
+- The tests were tested too. We broke 27 lines on purpose, one at a time, most of them behind a promise on this page or in the README. Eleven broke without a failing test, for example the one that switches off the agent's tools. All eleven have a test now.
 - Four tests use the finished app like a person: the website in a real browser at phone size, and the ZIP on a computer with and without Node.js.
 - A test calculates the contrast of every text colour, in light and dark.
 - GitHub runs all of it on Windows, macOS and Linux.
