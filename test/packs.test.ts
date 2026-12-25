@@ -4,8 +4,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { paths } from '../src/server/paths.ts';
-import { loadPacks } from '../src/server/topics.ts';
-import { voiceKey } from '../src/server/voice.ts';
+import { loadPacks } from '../src/server/packs.ts';
+import { voiceKey } from '../src/shared/hash.ts';
 import { makeGap } from '../src/shared/text.ts';
 
 const packs = loadPacks();
@@ -29,11 +29,11 @@ for (const pack of packs) {
   });
 
   const index = join(paths.packs, pack.id, 'audio', 'marks.json');
-  test(`${pack.id}: every line is recorded`, { skip: !existsSync(index) && 'this pack has no audio' }, () => {
+  test(`${pack.id}: every line is recorded`, { skip: !existsSync(index) && 'this pack has no audio' }, async () => {
     const marks = JSON.parse(readFileSync(index, 'utf8')) as Record<string, { text: string; start: number; end: number }[]>;
     const lines = pack.topics.flatMap(t => t.lesson ? [...t.lesson.scenes.map(s => s.say), ...t.lesson.phrases.map(p => p.text), t.lesson.roleplay.opening] : []);
     for (const line of lines) {
-      const key = voiceKey(line, pack.voice);
+      const key = await voiceKey(line, pack.voice);
       assert.ok(marks[key]?.length, `No timing for "${line.slice(0, 60)}". Run npm run pack -- ${pack.id} --audio`);
       assert.ok(statSync(join(paths.packs, pack.id, 'audio', `${key}.mp3`)).size > 1000);
       assert.ok(marks[key].every((m, i) => m.end > m.start && m.start >= (marks[key][i - 1]?.end ?? 0)), 'sentences follow each other');

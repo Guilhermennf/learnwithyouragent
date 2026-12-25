@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SAMPLE_PROFILE, sampleBackup } from '../src/shared/sample.ts';
 import { FeedbackSchema, ProfileSchema } from '../src/shared/schema.ts';
-import { cardStore } from '../src/server/cards.ts';
-import { openDb } from '../src/server/db.ts';
-import { planStore } from '../src/server/plan.ts';
-import { mergeAll } from '../src/server/sync.ts';
-import { talkStore } from '../src/server/talks.ts';
-import { loadPacks, topicStore } from '../src/server/topics.ts';
+import { cardStore } from '../src/core/cards.ts';
+import { openFile } from '../src/server/sqlite.ts';
+import { planStore } from '../src/core/plan.ts';
+import { mergeAll } from '../src/core/backup.ts';
+import { NO_RECORDINGS, talkStore } from '../src/core/talks.ts';
+import { topicStore } from '../src/core/topics.ts';
+import { loadPacks } from '../src/server/packs.ts';
 
 test('the invented learner opens on every day of the week, in the middle of a plan', () => {
   assert.deepEqual(ProfileSchema.parse(SAMPLE_PROFILE), SAMPLE_PROFILE);
-  const db = openDb(':memory:'), topics = topicStore(db, loadPacks()), plans = planStore(db, topics), cards = cardStore(db), talks = talkStore(db);
+  const db = openFile(':memory:'), topics = topicStore(db, loadPacks()), plans = planStore(db, topics), cards = cardStore(db), talks = talkStore(db, NO_RECORDINGS);
   assert.ok(mergeAll(db, sampleBackup()) > 40);
   const next = plans.next()!;
   assert.equal(next.topicId, 'incidents');

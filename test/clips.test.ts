@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseTranscript, videoId } from '../src/server/clips.ts';
+import { parseTranscript, videoId } from '../src/core/clips.ts';
 
 test('finds the video in every kind of YouTube link, and nowhere else', () => {
   const id = 'dQw4w9WgXcQ';

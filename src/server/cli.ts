@@ -11,7 +11,7 @@ import { ensureFolders, HOME, paths, ROOT } from './paths.ts';
 // so the warning is filtered first and the database is only loaded after it.
 process.removeAllListeners('warning');
 process.on('warning', w => { if (w.name !== 'ExperimentalWarning') console.warn(w); });
-const data = async () => { const { openDb } = await import('./db.ts'), { loadPacks } = await import('./topics.ts'); return { db: openDb(paths.db), packs: loadPacks() }; };
+const data = async () => { const { openFile } = await import('./sqlite.ts'), { loadPacks } = await import('./packs.ts'); return { db: openFile(paths.db), packs: loadPacks() }; };
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

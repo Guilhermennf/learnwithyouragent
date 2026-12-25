@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { openDb } from '../src/server/db.ts';
+import { openFile } from '../src/server/sqlite.ts';
 
 test('an agent can read the learner and add cards and lessons over MCP', async () => {
-  const db = openDb(join(home, 'data.db'));
+  const db = openFile(join(home, 'data.db'));
   db.kv.set('profile', profile); db.close();
   const client = new Client({ name: 'test', version: '1.0.0' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', 'src/server/cli.ts', 'mcp'], env: { LEARNWITHYOURAGENT_HOME: home }, stderr: 'inherit' }));

@@ -1,15 +1,16 @@
 import { profile } from './home.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openDb } from '../src/server/db.ts';
-import { PATTERNS, planStore } from '../src/server/plan.ts';
-import { loadPacks, topicStore } from '../src/server/topics.ts';
-import { talkStore } from '../src/server/talks.ts';
+import { openFile } from '../src/server/sqlite.ts';
+import { PATTERNS, planStore } from '../src/core/plan.ts';
+import { topicStore } from '../src/core/topics.ts';
+import { loadPacks } from '../src/server/packs.ts';
+import { NO_RECORDINGS, talkStore } from '../src/core/talks.ts';
 import { blockMinutes } from '../src/shared/drills.ts';
 
 const DAY = 86_400_000, none = { due: 0, fresh: 0 }, some = { due: 4, fresh: 2 };
 function setup(changes = {}) {
-  const db = openDb(':memory:');
+  const db = openFile(':memory:');
   db.kv.set('profile', { ...profile, ...changes });
   const topics = topicStore(db, loadPacks()), plans = planStore(db, topics);
   plans.save(plans.starter(plans.profile()!), 'starter');
@@ -90,7 +91,7 @@ test('after the last unit there is nothing left, and a new plan skips finished t
 });
 
 test('the week counts minutes of the learner speaking', () => {
-  const { db, plans } = setup(), talks = talkStore(db);
+  const { db, plans } = setup(), talks = talkStore(db, NO_RECORDINGS);
   const talk = { topicId: null, sessionId: null, mode: 'talk' as const, prompt: 'x', round: 1, pauses: 0, transcript: 'one two three' };
   talks.add({ ...talk, seconds: 90, spoken: 60 });
   talks.add({ ...talk, seconds: 30, spoken: 90 }); // nobody speaks longer than the recording

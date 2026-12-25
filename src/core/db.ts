@@ -1,6 +1,10 @@
-import { randomUUID } from 'node:crypto';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+// Everything the app remembers. The same code runs on a computer, on the SQLite inside Node, and on the website, on SQLite inside the page.
 import type { Settings } from '../shared/schema.ts';
+
+export type Value = string | number | null | Uint8Array;
+export type Row = Record<string, any>;
+/** The little this app needs from SQLite. See src/server/sqlite.ts and src/web/local/sqlite.ts. */
+export type Sqlite = { exec: (sql: string) => void; all: (sql: string, args: Value[]) => Row[]; run: (sql: string, args: Value[]) => void; close: () => void };
 
 // Every synced table has id, updated_at and deleted_at. Rows are never removed, only marked,
 // so two devices can always merge: the newest version of a row wins.
@@ -43,7 +47,6 @@ CREATE TABLE sessions (
 export const SYNCED = ['kv', 'plans', 'topics', 'cards', 'reviews', 'talks', 'clips', 'sessions'] as const;
 
 export type DB = ReturnType<typeof openDb>;
-type Row = Record<string, any>;
 
 export const DEFAULT_SETTINGS: Settings = {
   look: 'text', agent: 'auto', model: '', voice: 'af_heart', rate: 1, newPerDay: 8, retention: 0.9, transcriber: 'auto', syncDir: '',
@@ -51,16 +54,14 @@ export const DEFAULT_SETTINGS: Settings = {
 // These describe one computer, so they are stored here but never synced.
 const LOCAL_KEYS = ['agent', 'model', 'transcriber', 'syncDir'] as const;
 
-export function openDb(file: string) {
-  const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 4000; PRAGMA foreign_keys = ON;');
+export function openDb(db: Sqlite) {
   db.exec('CREATE TABLE IF NOT EXISTS local (id TEXT PRIMARY KEY, body TEXT NOT NULL)');
-  const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  const { user_version } = db.all('PRAGMA user_version', [])[0] as { user_version: number };
   for (let v = user_version; v < MIGRATIONS.length; v++) db.exec(`BEGIN; ${MIGRATIONS[v]} PRAGMA user_version = ${v + 1}; COMMIT;`);
 
-  const all = <T = Row>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).all(...args) as T[];
-  const get = <T = Row>(sql: string, ...args: SQLInputValue[]) => db.prepare(sql).get(...args) as T | undefined;
-  const run = (sql: string, ...args: SQLInputValue[]) => db.prepare(sql).run(...args);
+  const all = <T = Row>(sql: string, ...args: Value[]) => db.all(sql, args) as T[];
+  const get = <T = Row>(sql: string, ...args: Value[]) => db.all(sql, args)[0] as T | undefined;
+  const run = (sql: string, ...args: Value[]) => db.run(sql, args);
 
   const tx = <T>(work: () => T): T => {
     db.exec('BEGIN IMMEDIATE');
@@ -68,11 +69,11 @@ export function openDb(file: string) {
   };
 
   /** Insert or replace a whole row. Column names come from our own code, never from input. */
-  const put = (table: (typeof SYNCED)[number], row: Record<string, SQLInputValue>) => {
+  const put = (table: (typeof SYNCED)[number], row: Record<string, Value>) => {
     const keys = Object.keys(row);
     run(`INSERT OR REPLACE INTO ${table} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...keys.map(k => row[k]));
   };
-  const patch = (table: (typeof SYNCED)[number], id: string, changes: Record<string, SQLInputValue>) => {
+  const patch = (table: (typeof SYNCED)[number], id: string, changes: Record<string, Value>) => {
     const keys = Object.keys(changes);
     if (!keys.length) return;
     run(`UPDATE ${table} SET ${keys.map(k => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, ...keys.map(k => changes[k]), Date.now(), id);
@@ -98,8 +99,8 @@ export function openDb(file: string) {
     },
   };
 
-  if (!local.get('device')) local.set('device', randomUUID());
-  return { raw: db, all, get, run, tx, put, patch, kv, local, settings, close: () => db.close() };
+  if (!local.get('device')) local.set('device', uid());
+  return { all, get, run, tx, put, patch, kv, local, settings, close: () => db.close() };
 }
 
-export const uid = () => randomUUID();
+export const uid = () => crypto.randomUUID();

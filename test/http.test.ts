@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { openDb } from '../src/server/db.ts';
+import { openFile } from '../src/server/sqlite.ts';
 import { createApp } from '../src/server/http.ts';
 import { ensureFolders } from '../src/server/paths.ts';
-import { loadPacks } from '../src/server/topics.ts';
+import { loadPacks } from '../src/server/packs.ts';
 import type { AppState, Job, Session, Talk } from '../src/shared/schema.ts';
 
 ensureFolders();
 type Call = { method?: string; json?: unknown; host?: string; ip?: string; headers?: Record<string, string>; body?: BodyInit };
 function client(options: Partial<Parameters<typeof createApp>[0]> = {}) {
-  const made = createApp({ db: openDb(':memory:'), packs: loadPacks(), ...options });
+  const made = createApp({ db: openFile(':memory:'), packs: loadPacks(), ...options });
   const call = (path: string, o: Call = {}) => made.app.request(`http://localhost${path}`, {
     method: o.method ?? (o.json || o.body ? 'POST' : 'GET'), body: o.json ? JSON.stringify(o.json) : o.body, headers: { host: o.host ?? 'localhost:4747', 'x-app': '1', ...o.headers },
   }, { incoming: { socket: { remoteAddress: o.ip ?? '127.0.0.1' } } });

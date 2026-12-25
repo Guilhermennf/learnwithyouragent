@@ -5,11 +5,12 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { agents, agentSchema, parseAnswer } from '../src/server/agent/index.ts';
-import { cardsPrompt } from '../src/server/agent/prompts.ts';
+import { agents, agentSchema, parseAnswer } from '../src/core/agents.ts';
+import { cardsPrompt } from '../src/core/prompts.ts';
+import { programs, signIn } from '../src/server/agent/programs.ts';
 import { unixScript, windowsStart } from '../src/server/agent/terminal.ts';
-import { openDb } from '../src/server/db.ts';
-import { jobRunner } from '../src/server/jobs.ts';
+import { openFile } from '../src/server/sqlite.ts';
+import { jobRunner } from '../src/core/jobs.ts';
 import { ensureFolders } from '../src/server/paths.ts';
 import { CardDraftsSchema, FeedbackSchema, LessonSchema, PlanDraftSchema, TurnSchema } from '../src/shared/schema.ts';
 
@@ -39,7 +40,7 @@ const settle = async (jobs: ReturnType<typeof jobRunner>, id: string, status: st
 };
 
 test('without any agent installed, the learner copies the request and pastes the answer', async () => {
-  const db = openDb(':memory:'), agent = agents(db), jobs = jobRunner();
+  const db = openFile(':memory:'), agent = agents(db, programs), jobs = jobRunner();
   assert.equal((await agent.current()).id, 'manual');
   const { id } = jobs.start('Test', ctx => agent.ask(ctx, LessonSchema, 'You are a coach.', 'Write a lesson.'));
   const first = await settle(jobs, id, 'paste');
@@ -53,7 +54,7 @@ test('without any agent installed, the learner copies the request and pastes the
 });
 
 test('an answer in the wrong shape is explained to the agent, then given up on', async () => {
-  const jobs = jobRunner(), agent = agents(openDb(':memory:')), { id } = jobs.start('Test', ctx => agent.ask(ctx, z.object({ say: z.string() }), 's', 'p'));
+  const jobs = jobRunner(), agent = agents(openFile(':memory:'), programs), { id } = jobs.start('Test', ctx => agent.ask(ctx, z.object({ say: z.string() }), 's', 'p'));
   assert.equal((await settle(jobs, id, 'paste')).note, undefined);
   for (let attempt = 1; attempt < 4; attempt++) { // the learner is told every time that it did not work
     jobs.answer(id, '{"say": 5}');
@@ -69,7 +70,7 @@ test('an answer in the wrong shape is explained to the agent, then given up on',
 });
 
 test('a cancelled job stops waiting', async () => {
-  const jobs = jobRunner(), agent = agents(openDb(':memory:')), { id } = jobs.start('Test', ctx => agent.ask(ctx, TurnSchema, 's', 'p'));
+  const jobs = jobRunner(), agent = agents(openFile(':memory:'), programs), { id } = jobs.start('Test', ctx => agent.ask(ctx, TurnSchema, 's', 'p'));
   await settle(jobs, id, 'paste');
   assert.ok(jobs.cancel(id));
   assert.equal((await settle(jobs, id, 'error')).error, 'Cancelled');
@@ -99,7 +100,7 @@ const never = new Promise<void>(() => {});
 test('one button signs in: the window runs the program itself, and the app only asks whether it worked', async () => {
   const fake = fakeClaude();
   try {
-    const db = openDb(':memory:'), agent = agents(db), jobs = jobRunner();
+    const db = openFile(':memory:'), agent = agents(db, programs), jobs = jobRunner();
     assert.equal((await agent.list()).find(a => a.id === 'claude')!.state, 'signed-out');
 
     const wanted = jobs.start('Lesson', ctx => agent.ask(ctx, TurnSchema, 's', 'p')), stopped = (db.settings.set({ agent: 'claude' }), await settle(jobs, wanted.id, 'error'));
@@ -107,7 +108,7 @@ test('one button signs in: the window runs the program itself, and the app only 
 
     process.env.CLAUDE_CODE_SESSION_ID = 'from another agent'; process.env.CLAUDE_CONFIG_DIR = home;
     const opened: { title: string; command: string[]; env: NodeJS.ProcessEnv }[] = [];
-    const { id } = jobs.start('Sign in', ctx => agent.signIn(ctx, 'claude', async (title, command, env) => {
+    const { id } = jobs.start('Sign in', ctx => signIn(ctx, 'claude', () => agent.list(true), async (title, command, env) => {
       opened.push({ title, command, env });
       spawnSync(command[0], command.slice(1)); // what the learner does in the window
       return { closed: never };
@@ -121,14 +122,14 @@ test('one button signs in: the window runs the program itself, and the app only 
 });
 
 test('a closed window, or no window at all, says how to go on', async () => {
-  const fake = fakeClaude(), jobs = jobRunner(), agent = agents(openDb(':memory:'));
+  const fake = fakeClaude(), jobs = jobRunner(), agent = agents(openFile(':memory:'), programs);
   try {
-    const closed = await settle(jobs, jobs.start('Sign in', ctx => agent.signIn(ctx, 'claude', async () => ({ closed: Promise.resolve() }), 5)).id, 'error');
+    const closed = await settle(jobs, jobs.start('Sign in', ctx => signIn(ctx, 'claude', () => agent.list(true), async () => ({ closed: Promise.resolve() }), 5)).id, 'error');
     assert.match(closed.error!, /window closed.*still signed out/);
     assert.match(closed.hint!, /"claude auth login"/);
-    const none = await settle(jobs, jobs.start('Sign in', ctx => agent.signIn(ctx, 'claude', async () => null, 5)).id, 'error');
+    const none = await settle(jobs, jobs.start('Sign in', ctx => signIn(ctx, 'claude', () => agent.list(true), async () => null, 5)).id, 'error');
     assert.match(none.error!, /No window/);
-    const { id } = jobs.start('Sign in', ctx => agent.signIn(ctx, 'claude', async () => ({ closed: never }), 60_000));
+    const { id } = jobs.start('Sign in', ctx => signIn(ctx, 'claude', () => agent.list(true), async () => ({ closed: never }), 60_000));
     await new Promise(r => setTimeout(r, 20));
     jobs.cancel(id);
     assert.equal((await settle(jobs, id, 'error')).error, 'Cancelled', 'without waiting for the next look');

@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { cardStore } from '../src/server/cards.ts';
-import { openDb } from '../src/server/db.ts';
+import { cardStore } from '../src/core/cards.ts';
+import { openFile } from '../src/server/sqlite.ts';
 import { ensureFolders } from '../src/server/paths.ts';
-import { exportAll, exportForAnki, folderSync, mergeAll } from '../src/server/sync.ts';
-import { talkStore } from '../src/server/talks.ts';
+import { exportAll, exportForAnki, mergeAll } from '../src/core/backup.ts';
+import { folderSync } from '../src/server/sync.ts';
+import { talkStore } from '../src/core/talks.ts';
+import { recordingsFolder } from '../src/server/recordings.ts';
 
 ensureFolders();
-const device = () => { const db = openDb(':memory:'); return { db, cards: cardStore(db), talks: talkStore(db), sync: folderSync(db) }; };
+const device = () => { const db = openFile(':memory:'); return { db, cards: cardStore(db), talks: talkStore(db, recordingsFolder), sync: folderSync(db) }; };
 const later = () => new Promise(r => setTimeout(r, 5));
 const talk = { topicId: null, sessionId: null, mode: 'talk' as const, prompt: 'x', round: 1, seconds: 10, spoken: 8, pauses: 0, transcript: 'hello' };
 
@@ -59,9 +61,9 @@ test('a new computer that joins the folder does not reset the choices made on th
   assert.equal(old.db.settings.get().agent, 'auto');
 });
 
-test('recordings stay on the device that made them, their text travels', () => {
+test('recordings stay on the device that made them, their text travels', async () => {
   const a = device(), b = device(), t = a.talks.add(talk);
-  a.talks.setAudio(t.id, 'audio/webm;codecs=opus', new Uint8Array([1, 2, 3]));
+  await a.talks.setAudio(t.id, 'audio/webm;codecs=opus', new Uint8Array([1, 2, 3]));
   assert.equal(a.talks.get(t.id)!.hasAudio, true);
   mergeAll(b.db, exportAll(a.db));
   assert.deepEqual([b.talks.get(t.id)!.hasAudio, b.talks.get(t.id)!.transcript], [false, 'hello']);

@@ -6,9 +6,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { zstdCompressSync } from 'node:zlib';
 import { zipSync } from 'fflate';
-import { importCards, plain, readCollection, withPackage, withProfile } from '../src/server/anki.ts';
-import { cardStore } from '../src/server/cards.ts';
-import { openDb } from '../src/server/db.ts';
+import { importCards, plain } from '../src/core/anki.ts';
+import { readPackage, readProfile } from '../src/server/anki-files.ts';
+import { cardStore } from '../src/core/cards.ts';
+import { openFile } from '../src/server/sqlite.ts';
 
 const CRT = 1_700_000_000, DAY = 86_400_000;
 const bytes = (field: number, text: string) => { const b = Buffer.from(text); return Buffer.concat([Buffer.from([field * 8 + 2, b.length]), b]); };
@@ -47,8 +48,8 @@ function collection(name: string, modern: boolean) {
   return file;
 }
 
-for (const modern of [true, false]) test(`reads ${modern ? 'current' : 'older'} Anki collections`, () => {
-  const file = collection(`read-${modern}.anki2`, modern), before = readFileSync(file), p = withProfile(file, readCollection), [a, b, c] = p.cards;
+for (const modern of [true, false]) test(`reads ${modern ? 'current' : 'older'} Anki collections`, async () => {
+  const file = collection(`read-${modern}.anki2`, modern), before = readFileSync(file), p = await readProfile(file), [a, b, c] = p.cards;
   assert.deepEqual([p.cards.length, p.empty, p.reviews, p.media], [3, 1, 2, 1]);
   assert.deepEqual(p.decks, [{ name: 'English::Work', cards: 3 }]);
   assert.deepEqual([a.front, a.back, a.note], ['You say hello', 'Nice to meet you.', 'Use it once']);
@@ -58,16 +59,16 @@ for (const modern of [true, false]) test(`reads ${modern ? 'current' : 'older'} 
   assert.deepEqual(readFileSync(file), before, 'the original file is never written to');
 });
 
-test('opens .apkg and .colpkg files, new and old', () => {
+test('opens .apkg and .colpkg files, new and old', async () => {
   const modern = readFileSync(collection('pack-new.anki2', true)), old = readFileSync(collection('pack-old.anki2', false));
   const placeholder = Buffer.from('Please update Anki');
-  assert.equal(withPackage(zipSync({ 'collection.anki21b': zstdCompressSync(modern), 'collection.anki2': placeholder, media: placeholder }), readCollection).cards.length, 3);
-  assert.equal(withPackage(zipSync({ 'collection.anki21': old, 'collection.anki2': placeholder }), readCollection).cards.length, 3);
-  assert.throws(() => withPackage(zipSync({ 'notes.txt': placeholder }), readCollection), /No Anki collection/);
+  assert.equal((await readPackage(zipSync({ 'collection.anki21b': zstdCompressSync(modern), 'collection.anki2': placeholder, media: placeholder }))).cards.length, 3);
+  assert.equal((await readPackage(zipSync({ 'collection.anki21': old, 'collection.anki2': placeholder }))).cards.length, 3);
+  await assert.rejects(() => readPackage(zipSync({ 'notes.txt': placeholder })), /No Anki collection/);
 });
 
-test('importing keeps the history, and importing again adds nothing', () => {
-  const db = openDb(':memory:'), { cards } = withProfile(collection('import.anki2', true), readCollection);
+test('importing keeps the history, and importing again adds nothing', async () => {
+  const db = openFile(':memory:'), { cards } = await readProfile(collection('import.anki2', true));
   assert.deepEqual(importCards(db, cards, true), { added: 3, updated: 0, unchanged: 0 });
   assert.deepEqual(importCards(db, cards, true), { added: 0, updated: 0, unchanged: 3 });
   const mine = cardStore(db).list().find(c => c.back === 'Nice to meet you.')!;
@@ -80,9 +81,9 @@ test('importing keeps the history, and importing again adds nothing', () => {
   assert.equal(importCards(db, later, true).updated, 3);
 });
 
-test('importing without the schedule starts from zero', () => {
-  const db = openDb(':memory:');
-  importCards(db, withProfile(collection('fresh.anki2', true), readCollection).cards, false);
+test('importing without the schedule starts from zero', async () => {
+  const db = openFile(':memory:');
+  importCards(db, (await readProfile(collection('fresh.anki2', true))).cards, false);
   assert.ok(cardStore(db).list().every(c => c.state === 0 && c.reps === 0));
 });
 

@@ -4,16 +4,18 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { FeedbackSchema, LessonSchema, PhraseSchema, type Pack } from '../shared/schema.ts';
-import { coach } from './agent/prompts.ts';
-import { cardStore } from './cards.ts';
-import { clipStore, lookup, videoId } from './clips.ts';
-import type { DB } from './db.ts';
-import { planStore } from './plan.ts';
-import { talkStore } from './talks.ts';
-import { topicStore } from './topics.ts';
+import { coach } from '../core/prompts.ts';
+import { cardStore } from '../core/cards.ts';
+import { clipStore, videoId } from '../core/clips.ts';
+import type { DB } from '../core/db.ts';
+import { planStore } from '../core/plan.ts';
+import { talkStore } from '../core/talks.ts';
+import { topicStore } from '../core/topics.ts';
+import { recordingsFolder } from './recordings.ts';
+import { lookup } from './youtube.ts';
 
 export async function serveMcp(db: DB, packs: Pack[], version: string) {
-  const topics = topicStore(db, packs), plans = planStore(db, topics), cards = cardStore(db), talks = talkStore(db), clips = clipStore(db);
+  const topics = topicStore(db, packs), plans = planStore(db, topics), cards = cardStore(db), talks = talkStore(db, recordingsFolder), clips = clipStore(db);
   const server = new McpServer({ name: 'learnwithyouragent', version }, {
     instructions: 'Learn With Your Agent is the learner\'s speaking practice app. Call get_learner first: it returns who they are, where they are in the plan and the writing rules for lessons and cards. Cards are whole sentences to say out loud, never single words.',
   });

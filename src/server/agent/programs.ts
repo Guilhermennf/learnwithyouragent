@@ -1,0 +1,121 @@
+// The learner's own agent on this computer. The app starts the official program that is already installed and signed in.
+// It never asks for, reads or stores a password, token or API key.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { Adapter, AgentRequest } from '../../core/agents.ts';
+import { HintError, type JobContext } from '../../core/jobs.ts';
+import type { AgentStatus } from '../../shared/schema.ts';
+import { findBin, type Bin } from '../bin.ts';
+import { paths } from '../paths.ts';
+import { openWindow } from './terminal.ts';
+
+type Program = {
+  id: string; label: string; command: string; /** what the program itself calls signing in */ signIn: string[]; help: string;
+  signedIn: (bin: Bin) => Promise<boolean>;
+  ask: (bin: Bin, request: AgentRequest) => Promise<unknown>;
+};
+
+const TIMEOUT = 240_000;
+
+/* ---------- processes ---------- */
+
+/** Agents get a clean environment: no session variables from another agent that may have started this app. */
+const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE(?!_CONFIG_DIR$)|CODEX_(?!HOME|API_KEY)|ANTHROPIC_(?!API_KEY))/i.test(k)));
+
+function exec(bin: Bin, args: string[], input: string, signal?: AbortSignal, timeout = TIMEOUT) {
+  return new Promise<{ code: number | null; out: string; err: string }>((resolve, reject) => {
+    const child = spawn(bin.file, [...bin.prefix, ...args], { cwd: paths.agent, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    let out = '', err = '';
+    const stop = () => child.kill();
+    const timer = setTimeout(() => { stop(); reject(new HintError('Your agent took too long to answer.', 'Try again, or pick a faster model in Settings.')); }, timeout);
+    signal?.addEventListener('abort', stop, { once: true });
+    child.stdout.on('data', d => { out += d; });
+    child.stderr.on('data', d => { err += d; });
+    child.on('error', e => { clearTimeout(timer); reject(e); });
+    child.on('close', code => { clearTimeout(timer); signal?.removeEventListener('abort', stop); resolve({ code, out, err }); });
+    child.stdin.on('error', () => {}); // the process may exit before it reads everything
+    child.stdin.end(input);
+  });
+}
+
+/* ---------- the two programs ---------- */
+
+const signedOut = (a: Program) => new HintError(`${a.label} is signed out.`, 'Sign in, and this continues where it stopped.', a.id);
+
+const claude: Program = {
+  id: 'claude', label: 'Claude Code', command: 'claude', signIn: ['auth', 'login'], help: 'https://code.claude.com/docs/en/setup',
+  signedIn: async bin => { try { return JSON.parse((await exec(bin, ['auth', 'status'], '', undefined, 15_000)).out).loggedIn === true; } catch { return false; } },
+  ask: async (bin, { system, prompt, schema, model, signal }) => {
+    const { out, err } = await exec(bin, [
+      '-p', '--output-format', 'json', '--json-schema', JSON.stringify(schema), '--system-prompt', system,
+      '--tools', '', '--safe-mode', '--strict-mcp-config', '--no-session-persistence', ...(model ? ['--model', model] : []),
+    ], prompt, signal);
+    let reply: { is_error?: boolean; result?: string; structured_output?: unknown };
+    try { reply = JSON.parse(out); } catch { throw new Error(`Claude Code stopped: ${(err || out).trim().slice(0, 300) || 'no output'}`); }
+    if (/not logged in|\/login/i.test(reply.result ?? '')) throw signedOut(claude);
+    if (reply.is_error) throw new Error(`Claude Code: ${reply.result?.slice(0, 300) ?? 'unknown error'}`);
+    return reply.structured_output ?? reply.result;
+  },
+};
+
+const codex: Program = {
+  id: 'codex', label: 'Codex', command: 'codex', signIn: ['login'], help: 'https://learn.chatgpt.com/docs/codex/cli',
+  signedIn: async bin => { const r = await exec(bin, ['login', 'status'], '', undefined, 15_000); return r.code === 0 && !/not logged in/i.test(r.out + r.err); },
+  ask: async (bin, { system, prompt, schema, model, signal }) => {
+    const dir = mkdtempSync(join(tmpdir(), 'learnwithyouragent-agent-'));
+    try {
+      const schemaFile = join(dir, 'schema.json'), answerFile = join(dir, 'answer.json');
+      writeFileSync(schemaFile, JSON.stringify(schema));
+      const off = ['shell_tool', 'unified_exec', 'apps', 'plugins', 'multi_agent', 'image_generation', 'browser_use', 'in_app_browser'].flatMap(f => ['--disable', f]);
+      const { code, out, err } = await exec(bin, [
+        'exec', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules', '-s', 'read-only', '-c', 'web_search="disabled"', ...off,
+        '--output-schema', schemaFile, '-o', answerFile, ...(model ? ['-m', model] : []), '-',
+      ], `${system}\n\n${prompt}`, signal);
+      if (!existsSync(answerFile)) {
+        if (/not logged in|401 unauthorized|codex login/i.test(err + out)) throw signedOut(codex);
+        throw new Error(`Codex stopped (code ${code}): ${(err || out).trim().slice(-300)}`);
+      }
+      return readFileSync(answerFile, 'utf8');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  },
+};
+
+const PROGRAMS = [claude, codex];
+
+export const programs = PROGRAMS.map((p): Adapter => ({
+  id: p.id, label: p.label,
+  status: async () => {
+    const bin = findBin(p.command), is = { id: p.id, label: p.label };
+    if (!bin) return { ...is, state: 'missing', detail: 'Not installed on this computer.', help: p.help };
+    return await p.signedIn(bin).catch(() => false) ? { ...is, state: 'ready', detail: 'Installed and signed in.' } : { ...is, state: 'signed-out', detail: 'Installed, but signed out.' };
+  },
+  ask: request => {
+    const bin = findBin(p.command);
+    if (!bin) throw new HintError(`${p.label} is not installed.`, 'Choose another agent in Settings.');
+    return p.ask(bin, request);
+  },
+}));
+
+/* ---------- signing in ---------- */
+
+/**
+ * Opens the program's own sign-in in a window on this computer and waits until the program says it worked.
+ * Signing in happens between the learner, that window and their browser. Nothing of it reaches this app.
+ */
+export async function signIn(ctx: JobContext, id: string, refresh: () => Promise<AgentStatus[]>, open = openWindow, pause = 2000): Promise<AgentStatus> {
+  const a = PROGRAMS.find(x => x.id === id), bin = a && findBin(a.command);
+  if (!a || !bin) throw new HintError(`${a?.label ?? 'This agent'} is not installed.`, 'Install it, then press "Check again".');
+  const alone = `Try again, or type "${a.command} ${a.signIn.join(' ')}" in a terminal and press "Check again".`;
+  const already = await a.signedIn(bin).catch(() => false), window = await open(`Sign in to ${a.label}`, [bin.file, ...bin.prefix, ...a.signIn], cleanEnv());
+  if (!window) throw new HintError('No window could be opened on this computer.', alone);
+  for (const until = Date.now() + 15 * 60_000; Date.now() < until;) {
+    const closed = await Promise.race([window.closed.then(() => true), sleep(pause, false, { signal: ctx.signal })]);
+    // An expired sign-in can still call itself signed in. Then only the end of the window says that it was renewed.
+    if ((closed || !already) && await a.signedIn(bin).catch(() => false)) return (await refresh()).find(x => x.id === id)!;
+    if (closed) throw new HintError(`The window closed, and ${a.label} is still signed out.`, alone);
+  }
+  throw new HintError('That took longer than 15 minutes.', alone);
+}

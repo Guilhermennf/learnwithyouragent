@@ -9,7 +9,7 @@ import { turnSeconds } from '../shared/cues.ts';
 import type { Lesson, Look } from '../shared/schema.ts';
 import { findBin } from './bin.ts';
 import { findBrowser, openPage, type Page } from './browser.ts';
-import { HintError } from './jobs.ts';
+import { HintError } from '../core/jobs.ts';
 import { paths } from './paths.ts';
 import type { Spoken } from './voice.ts';
 

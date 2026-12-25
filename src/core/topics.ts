@@ -1,15 +1,5 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { LessonSchema, PackSchema, type Lesson, type Pack, type Topic } from '../shared/schema.ts';
+import { LessonSchema, type Lesson, type Pack, type Topic } from '../shared/schema.ts';
 import { uid, type DB } from './db.ts';
-import { paths } from './paths.ts';
-
-export function loadPacks(): Pack[] {
-  if (!existsSync(paths.packs)) return [];
-  return readdirSync(paths.packs, { withFileTypes: true })
-    .filter(d => d.isDirectory() && existsSync(join(paths.packs, d.name, 'pack.json')))
-    .map(d => PackSchema.parse(JSON.parse(readFileSync(join(paths.packs, d.name, 'pack.json'), 'utf8'))));
-}
 
 type Row = { id: string; title: string; grp: string; outcome: string; notes: string; source: Topic['source']; lesson: string | null; lesson_by: string | null };
 

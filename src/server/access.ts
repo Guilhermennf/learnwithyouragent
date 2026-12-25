@@ -2,7 +2,7 @@
 // Tailscale) a phone can join after typing the code shown in the terminal once.
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
-import type { DB } from './db.ts';
+import type { DB } from '../core/db.ts';
 
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
 const loopback = (ip: string) => ip === '::1' || ip.startsWith('127.') || ip.startsWith('::ffff:127.');

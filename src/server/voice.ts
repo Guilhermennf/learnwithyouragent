@@ -1,18 +1,13 @@
 import { fork, spawn, type ChildProcess } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Mark } from '../shared/cues.ts';
+import { voiceKey } from '../shared/hash.ts';
 import type { VoiceStatus } from '../shared/schema.ts';
 import { paths } from './paths.ts';
 
 export type Spoken = { key: string; file: string; marks: Mark[] };
-export const VOICES = [
-  { id: 'af_heart', label: 'Heart (US, woman)' }, { id: 'am_michael', label: 'Michael (US, man)' },
-  { id: 'bf_emma', label: 'Emma (UK, woman)' }, { id: 'bm_george', label: 'George (UK, man)' },
-];
-export const voiceKey = (text: string, voice: string) => createHash('sha1').update(`${voice}\n${text.trim()}`).digest('hex').slice(0, 24);
 
 const IDLE = 5 * 60_000;
 const readyFile = join(paths.voice, 'ready.json');
@@ -71,9 +66,9 @@ export function voiceEngine() {
   };
 
   const speak = async (text: string, voice: string, fallback: string, urgent = true): Promise<Spoken | null> => {
-    const key = voiceKey(text, voice), have = cached(key);
+    const key = await voiceKey(text, voice), have = cached(key);
     if (have) return have;
-    if (!installed().speech) return cached(voiceKey(text, fallback));
+    if (!installed().speech) return cached(await voiceKey(text, fallback));
     if (!making.has(key)) {
       const { done, hurry } = engine.ask<{ wav: Uint8Array; marks: Mark[] }>({ type: 'speak', text: text.trim(), voice }, urgent);
       making.set(key, { hurry, done: done.then(r => {

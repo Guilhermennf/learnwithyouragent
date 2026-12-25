@@ -4,12 +4,14 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { agents } from '../src/server/agent/index.ts';
+import { agents } from '../src/core/agents.ts';
 import { findBin } from '../src/server/bin.ts';
-import { coach, lessonPrompt } from '../src/server/agent/prompts.ts';
-import { openDb } from '../src/server/db.ts';
+import { coach, lessonPrompt } from '../src/core/prompts.ts';
 import { ensureFolders, paths } from '../src/server/paths.ts';
-import { voiceEngine, voiceKey } from '../src/server/voice.ts';
+import { programs } from '../src/server/agent/programs.ts';
+import { openFile } from '../src/server/sqlite.ts';
+import { voiceEngine } from '../src/server/voice.ts';
+import { voiceKey } from '../src/shared/hash.ts';
 import { LessonSchema, PackSchema, type Profile } from '../src/shared/schema.ts';
 import { makeGap } from '../src/shared/text.ts';
 
@@ -20,7 +22,7 @@ const read = () => PackSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
 const write = (pack: unknown) => writeFileSync(file, `${JSON.stringify(PackSchema.parse(pack), null, 2)}\n`);
 
 ensureFolders();
-const pack = read(), db = openDb(paths.db), agent = agents(db);
+const pack = read(), db = openFile(paths.db), agent = agents(db, programs);
 const reader: Profile = {
   subject: pack.title, packId: pack.id, target: pack.target, native: { code: 'und', name: 'not known, write for everyone' }, level: 'B1', struggles: ['freeze', 'structure'],
   goal: 'Work in a team that speaks this language every day', role: 'Works in this field', topics: [], minutes: 30, sessionsPerUnit: 5,
@@ -48,7 +50,7 @@ if (audio) {
   const lines = pack.topics.flatMap(t => t.lesson ? [...t.lesson.scenes.map(s => s.say), ...t.lesson.phrases.map(p => p.text), t.lesson.roleplay.opening] : []);
   const marks: Record<string, unknown> = {};
   for (const [i, text] of lines.entries()) {
-    const key = voiceKey(text, pack.voice), out = join(dir, `${key}.mp3`), spoken = (await voice.speak(text, pack.voice, pack.voice))!;
+    const key = await voiceKey(text, pack.voice), out = join(dir, `${key}.mp3`), spoken = (await voice.speak(text, pack.voice, pack.voice))!;
     if (!existsSync(out)) execFileSync(ffmpeg.file, [...ffmpeg.prefix, '-loglevel', 'error', '-y', '-i', spoken.file, '-ac', '1', '-b:a', '40k', out]);
     marks[key] = spoken.marks.map(m => ({ text: m.text, start: Math.round(m.start * 100) / 100, end: Math.round(m.end * 100) / 100 }));
     if (i % 10 === 9) console.log(`  audio ${i + 1}/${lines.length}`);

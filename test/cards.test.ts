@@ -1,10 +1,10 @@
 import './home.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cardStore, humanInterval } from '../src/server/cards.ts';
-import { openDb } from '../src/server/db.ts';
+import { cardStore, humanInterval } from '../src/core/cards.ts';
+import { openFile } from '../src/server/sqlite.ts';
 
-const setup = () => { const db = openDb(':memory:'); return { db, cards: cardStore(db) }; };
+const setup = () => { const db = openFile(':memory:'); return { db, cards: cardStore(db) }; };
 const phrase = (n: number) => ({ situation: 'You give an update', gap: '', text: `Today I will finish task number ${n} for the team.`, tip: 'Stress "finish".' });
 const DAY = 86_400_000;
 

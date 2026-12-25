@@ -1,8 +1,8 @@
 import './home.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentSchema } from '../src/server/agent/index.ts';
-import { loadPacks } from '../src/server/topics.ts';
+import { agentSchema } from '../src/core/agents.ts';
+import { loadPacks } from '../src/server/packs.ts';
 import { itemCues, turnSeconds, type Mark } from '../src/shared/cues.ts';
 import { PICTURES, pictureFor } from '../src/shared/pictures.ts';
 import { LessonSchema, type Scene } from '../src/shared/schema.ts';

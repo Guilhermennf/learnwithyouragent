@@ -1,5 +1,5 @@
 // The teaching method lives here. Each function returns the request for one job; the shapes are in shared/schema.ts.
-import type { Drill, Profile, Topic } from '../../shared/schema.ts';
+import type { Drill, Profile, Topic } from '../shared/schema.ts';
 
 const STRUGGLE: Record<Profile['struggles'][number], string> = {
   freeze: 'understands well but freezes when it is time to speak',

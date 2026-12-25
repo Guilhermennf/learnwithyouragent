@@ -189,6 +189,7 @@ export type Job = {
 export type VoiceStatus = { speech: boolean; transcribe: boolean; loading: boolean };
 
 export type AppState = {
+  /** where the app runs: on the learner's computer, or inside a page of the website */ on: 'computer' | 'website';
   profile: Profile | null; plan: Plan | null; settings: Settings; voice: VoiceStatus;
   agent: AgentStatus | null; session: Session | null; next: { unit: number; step: number; steps: number; drill: Drill; topicId: string; title: string } | null;
   due: number; fresh: number; week: { minutes: number; sessions: number; days: boolean[] };

@@ -1,8 +1,9 @@
-import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Feedback, Talk } from '../shared/schema.ts';
 import { uid, type DB } from './db.ts';
-import { paths } from './paths.ts';
+
+/** Where recordings are kept: a folder on a computer, the browser's own storage on the website. */
+export type Recordings = { has: (name: string) => boolean; save: (name: string, bytes: Uint8Array<ArrayBuffer>) => void | Promise<void>; remove: (name: string) => void | Promise<void> };
+export const NO_RECORDINGS: Recordings = { has: () => false, save: () => {}, remove: () => {} };
 
 type Row = {
   id: string; topic_id: string | null; session_id: string | null; mode: Talk['mode'] | 'shadow'; prompt: string; round: number; seconds: number;
@@ -11,34 +12,35 @@ type Row = {
 const TYPES: Record<string, string> = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mpeg': 'mp3', 'audio/aac': 'aac' };
 
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
-const toTalk = (r: Row): Talk => ({
+const toTalk = (r: Row, files: Recordings): Talk => ({
   id: r.id, topicId: r.topic_id, sessionId: r.session_id, mode: r.mode as Talk['mode'], prompt: r.prompt, round: r.round, seconds: r.seconds, spoken: r.spoken,
   wpm: r.seconds > 3 ? Math.round(words(r.transcript) / (r.seconds / 60)) : 0, pauses: r.pauses, transcript: r.transcript,
-  hasAudio: !!r.audio && existsSync(join(paths.recordings, r.audio)), feedback: r.feedback ? JSON.parse(r.feedback) : null, createdAt: r.created_at,
+  hasAudio: !!r.audio && files.has(r.audio), feedback: r.feedback ? JSON.parse(r.feedback) : null, createdAt: r.created_at,
 });
 
-export function talkStore(db: DB) {
+export function talkStore(db: DB, files: Recordings) {
   const row = (id: string) => db.get<Row>('SELECT * FROM talks WHERE id = ? AND deleted_at IS NULL', id);
-  const get = (id: string) => { const r = row(id); return r ? toTalk(r) : null; };
+  const get = (id: string) => { const r = row(id); return r ? toTalk(r, files) : null; };
   const add = (t: { topicId: string | null; sessionId: string | null; mode: Row['mode']; prompt: string; round: number; seconds: number; spoken: number; pauses: number; transcript: string }) => {
     const now = Date.now(), id = uid();
     db.put('talks', { id, topic_id: t.topicId, session_id: t.sessionId, mode: t.mode, prompt: t.prompt, round: t.round, seconds: t.seconds, spoken: Math.min(t.spoken, t.seconds), pauses: t.pauses, transcript: t.transcript, audio: null, feedback: null, created_at: now, updated_at: now, deleted_at: null });
     return get(id)!;
   };
-  const setAudio = (id: string, type: string, bytes: Uint8Array) => {
+  const setAudio = async (id: string, type: string, bytes: Uint8Array<ArrayBuffer>) => {
     const ext = TYPES[type.split(';')[0].trim()];
     if (!ext || !row(id)) return false;
-    writeFileSync(join(paths.recordings, `${id}.${ext}`), bytes); // id comes from our own table, never from the URL alone
+    await files.save(`${id}.${ext}`, bytes); // id comes from our own table, never from the URL alone
     db.patch('talks', id, { audio: `${id}.${ext}` });
     return true;
   };
-  const audioFile = (id: string) => { const r = row(id); return r?.audio ? join(paths.recordings, r.audio) : null; };
+  /** The name of the recording, when it is still here. */
+  const audioFile = (id: string) => { const r = row(id); return r?.audio && files.has(r.audio) ? r.audio : null; };
   const setTranscript = (id: string, transcript: string) => db.patch('talks', id, { transcript });
   const setFeedback = (id: string, feedback: Feedback) => db.patch('talks', id, { feedback: JSON.stringify(feedback) });
-  const list = (limit = 100) => db.all<Row>(`SELECT * FROM talks WHERE deleted_at IS NULL AND mode <> 'shadow' ORDER BY created_at DESC LIMIT ?`, limit).map(toTalk);
+  const list = (limit = 100) => db.all<Row>(`SELECT * FROM talks WHERE deleted_at IS NULL AND mode <> 'shadow' ORDER BY created_at DESC LIMIT ?`, limit).map(r => toTalk(r, files));
   const remove = (id: string) => {
     const file = audioFile(id);
-    if (file && existsSync(file)) unlinkSync(file);
+    if (file) void files.remove(file);
     db.patch('talks', id, { deleted_at: Date.now(), audio: null, transcript: '', feedback: null });
   };
   /** Minutes of real speech per week, oldest first. */
