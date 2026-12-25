@@ -43,7 +43,7 @@ This asks the agent you are signed in to for every topic where `lesson` is `null
 npm run pack -- my-pack --audio
 ```
 
-This needs `npm run voice` and `ffmpeg`. It writes one MP3 per line and `marks.json` with the time of every sentence. The bundled natural voice only speaks English, so skip this step for other languages: the learner's browser reads those lessons.
+This needs the natural voice (install it in **Settings**, or with `npm run voice`) and `ffmpeg`. It writes one MP3 per line and `marks.json` with the time of every sentence. The bundled natural voice only speaks English, so skip this step for other languages: the learner's browser reads those lessons.
 
 ## 4. Check it
 
@@ -63,4 +63,4 @@ The tests check the rules the app relies on: a lesson opens with a `title` scene
 | `roleplay` | A partner your agent plays, with an opening line and three goals. |
 | `followUps` | Questions a colleague or an interviewer would ask next. |
 
-The full shape is in [`src/shared/schema.ts`](../src/shared/schema.ts), and the writing rules your agent gets are in [`src/server/agent/prompts.ts`](../src/server/agent/prompts.ts).
+The full shape is in [`src/shared/schema.ts`](../src/shared/schema.ts), and the writing rules your agent gets are in [`src/core/prompts.ts`](../src/core/prompts.ts).

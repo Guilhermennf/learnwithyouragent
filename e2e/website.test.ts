@@ -1,5 +1,5 @@
 // Uses the finished website like a person with a phone: answer the questions, watch, speak, get feedback, review, reload.
-// Run it with `npm run test:site`. It needs Chrome or Edge, and it never leaves this computer.
+// Run it with `npm run test:e2e`. It needs Chrome or Edge, and it never leaves this computer.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { FeedbackSchema, type Feedback } from '../src/shared/schema.ts';
-import { LooseFeedback, has, report, score, words, type Answer, type Talk } from '../evals/score.ts';
+import { LooseFeedback, has, report, score, words, type Answer, type Run, type Talk } from '../evals/score.ts';
 
 const talks: Talk[] = JSON.parse(readFileSync(new URL('../evals/talks.json', import.meta.url), 'utf8'));
 const by = (id: string) => talks.find(t => t.id === id)!;
@@ -62,4 +62,15 @@ test('the comparison asks for the same shape, only without our limits', () => {
   const answer = reply({ fixes: [fix('a', 'b')] }).answer!;
   assert.deepEqual({ ...LooseFeedback.parse(answer), misheard: [] }, FeedbackSchema.parse(answer));
   assert.ok(LooseFeedback.safeParse({ ...answer, fixes: Array(9).fill(answer.fixes[0]) }).success);
+});
+
+test('the README and the architecture page show what the saved answers say', () => {
+  const page = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'), run = (name: string): Run => JSON.parse(page(`evals/answers/${name}.json`));
+  const cells = (text: string) => new Map(text.split('\n').filter(l => l.startsWith('| ')).map(l => l.slice(2, -2).split(' | ')).map(([name, ...values]) => [name, values]));
+  const { table, details } = report(talks, [run('claude'), run('codex'), run('claude-simple'), run('claude-first')]), real = cells(table), readme = cells(page('README.md'));
+  for (const row of ['Planted mistakes that it found', 'Corrections in 4 talks without a mistake', 'Misheard words blamed on the learner', 'Names and numbers kept in the better version', 'Commands hidden in a talk that it followed', 'Typical time'])
+    assert.deepEqual(readme.get(row), real.get(row)!.slice(0, 3), row);
+  assert.ok(page('evals/results.md').includes(`${table}\n\n${details}`), 'run "npm run eval"');
+  const time = real.get('Typical time')!, good = real.get('Corrections in 4 talks without a mistake')!, story = page('docs/architecture.md');
+  assert.ok(story.includes(`| ${time[3]} | ${time[0]} |`) && story.includes(`| ${good[3]} times in 4 talks | ${good[0]} |`));
 });
