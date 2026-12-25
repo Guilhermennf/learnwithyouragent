@@ -1,0 +1,1929 @@
+{
+  "id": "english-for-software-engineers",
+  "title": "English for software engineers",
+  "description": "Speak clearly in stand-ups, reviews, incidents and interviews, and explain technical ideas out loud.",
+  "target": {
+    "code": "en-US",
+    "name": "English"
+  },
+  "voice": "af_heart",
+  "topics": [
+    {
+      "id": "stand-ups",
+      "title": "Stand-ups and quick updates",
+      "group": "Daily work",
+      "outcome": "Give a clear update in 45 seconds: done, next, blocked",
+      "lesson": {
+        "title": "Stand-ups and quick updates",
+        "outcome": "Give a clear update in 45 seconds: done, next, blocked.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "Your turn. The team is waiting.",
+            "items": [
+              "Done",
+              "Next",
+              "Blocked"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "You’re in a stand-up. A teammate has just finished, and now it’s your turn. Keep it under forty-five seconds. Give the team three useful things: what you finished, what you’ll do next, and what’s stopping you, if anything."
+          },
+          {
+            "kind": "flow",
+            "heading": "Build the update",
+            "items": [
+              "Done",
+              "Next",
+              "Blocked",
+              "Ask"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Start with the work you finished. Name one clear result, then say what you’ll do next. If something is stopping you, name the blocker and say what help you need. If nothing is blocked, say so. The team can then act."
+          },
+          {
+            "kind": "points",
+            "heading": "Make each part clear",
+            "items": [
+              "Name one result",
+              "Choose one next step",
+              "State the blocker",
+              "Ask for specific help"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Use one result, not a list of every task. Make the next step something the team can picture. For a blocker, say what you need and from whom. A clear request gives a teammate a way to help."
+          },
+          {
+            "kind": "compare",
+            "heading": "Keep the detail useful",
+            "items": [
+              "There are some problems.",
+              "I changed a few files.",
+              "I need help with the test."
+            ],
+            "right": [
+              "The login test still fails.",
+              "I changed the login test.",
+              "Could you check the test with me?"
+            ],
+            "labels": [
+              "Vague",
+              "Clear and useful"
+            ],
+            "say": "Compare the two columns. “I changed a few files” doesn’t tell the team what changed. Name the part you worked on. “I need help” is also hard to act on. Say what to check, and ask the right person."
+          },
+          {
+            "kind": "code",
+            "heading": "A short update sounds natural",
+            "items": [
+              "Yesterday, I fixed the login bug.",
+              "Today, I’ll check the error message.",
+              "I’m blocked on test access.",
+              "Could someone help me get it?"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Here’s a short update you can adapt. It says what’s done, what’s next, and what’s blocked. The last line asks for help. Use the real task and blocker from your work, and keep each part to one sentence."
+          },
+          {
+            "kind": "quote",
+            "heading": "“That’s all from me. Any questions?”",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "End with a simple handoff. “That’s all from me” tells the team your update is finished. “Any questions?” gives them space to ask. Pause after the question. You don’t need to add more detail unless someone asks."
+          },
+          {
+            "kind": "recap",
+            "heading": "Done. Next. Blocked.",
+            "items": [
+              "Say what’s done",
+              "Name what’s next",
+              "State blocks and ask"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Remember the order: done, next, blocked. Name one result, then one next step. If you’re blocked, say what’s stopping you and ask for specific help. If you aren’t blocked, say that. Aim for forty-five seconds, then stop."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You’re sharing progress at the start of the meeting.",
+            "gap": "I’ve finished the ____ test, and it now ____.",
+            "text": "I’ve finished the login test, and it now passes.",
+            "tip": "Stress “finished” and “passes”; keep the two parts even."
+          },
+          {
+            "situation": "You’re saying what you’ll work on today.",
+            "gap": "Next, I’ll ____ the error message on ____ devices.",
+            "text": "Next, I’ll check the error message on mobile devices.",
+            "tip": "Stress “check”; make the next step easy to picture."
+          },
+          {
+            "situation": "You need to explain what is stopping progress.",
+            "gap": "I’m ____ because I can’t access the ____ environment.",
+            "text": "I’m blocked because I can’t access the test environment.",
+            "tip": "Pause briefly after “blocked” so the reason is clear."
+          },
+          {
+            "situation": "You want a teammate to take a look.",
+            "gap": "Could you ____ the ____ test with me?",
+            "text": "Could you check the login test with me?",
+            "tip": "Keep your tone calm; stress “check” and “with me”."
+          },
+          {
+            "situation": "You have nothing stopping you today.",
+            "gap": "No ____ on my side, so ____ keep going with the next ____.",
+            "text": "No blockers on my side, so I'll keep going with the next ticket.",
+            "tip": "\"No blockers on my side\" is one smooth chunk."
+          },
+          {
+            "situation": "You’ve given the update and want to hand it over.",
+            "gap": "That’s all from me. ____ ____?",
+            "text": "That’s all from me. Any questions?",
+            "tip": "Pause between the two sentences, then wait."
+          }
+        ],
+        "talk": {
+          "prompt": "You’re in a team stand-up. Give a quick update on a real task you know. Keep it clear and under forty-five seconds.",
+          "points": [
+            "Done",
+            "Next",
+            "Blocked",
+            "Help needed"
+          ],
+          "seconds": 45
+        },
+        "roleplay": {
+          "scenario": "You’re in a team stand-up. I’m a teammate listening to your brief update.",
+          "partner": "A teammate",
+          "opening": "Morning. What did you finish, what’s next, and are you blocked?",
+          "goals": [
+            "Name one result you finished",
+            "Give one clear next step",
+            "State a blocker or say none"
+          ]
+        },
+        "followUps": [
+          "What did you finish?",
+          "What will you do next?",
+          "What’s stopping you from moving forward?",
+          "What help do you need, and who can provide it?"
+        ]
+      }
+    },
+    {
+      "id": "code-review",
+      "title": "Code review and pull requests",
+      "group": "Daily work",
+      "outcome": "Suggest a change and defend your own without sounding rude",
+      "lesson": {
+        "title": "Code review and pull requests",
+        "outcome": "Suggest a change and defend your own without sounding rude.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "A review comment lands",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "You open a pull request, and a teammate asks for a change. Or they question your code. You need a clear reply that keeps the work moving and the conversation respectful."
+          },
+          {
+            "kind": "flow",
+            "heading": "Suggest a change",
+            "items": [
+              "Name the spot",
+              "State the risk",
+              "Offer a fix",
+              "Invite a view"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "First, name the exact spot in the code. Then state the risk you see, such as a missing check or a hard-to-read condition. Offer one fix, and invite another view. A clear reason makes a request easier to assess."
+          },
+          {
+            "kind": "points",
+            "heading": "Keep the request useful",
+            "items": [
+              "Point to one issue",
+              "Explain the effect",
+              "Ask, don't order"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Keep the request focused. Point to one issue and explain its effect on behavior, tests, or future changes. Ask a question when you are open to options. For example, ask whether a small check could handle this case."
+          },
+          {
+            "kind": "flow",
+            "heading": "Defend your change",
+            "items": [
+              "Thank them",
+              "State the reason",
+              "Share evidence",
+              "Offer a next step"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "When someone questions your code, thank them first. State the reason for your choice, then share evidence, like a test result or a case the code must handle. If the concern still stands, offer a next step, such as changing the code or checking together."
+          },
+          {
+            "kind": "compare",
+            "heading": "Make your reply easy to hear",
+            "items": [
+              "This is wrong.",
+              "You missed a case."
+            ],
+            "right": [
+              "Could we check this case?",
+              "What happens if the list is empty?"
+            ],
+            "labels": [
+              "Sounds sharp",
+              "Sounds clear"
+            ],
+            "say": "The sharp option says, “This is wrong.” The clear one asks, “Could we check this case?” Same problem, different tone. Talk about the code, not the person, and ask about one case the team can test."
+          },
+          {
+            "kind": "quote",
+            "heading": "Could we use a guard clause here?",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "This sentence suggests a specific change and asks for the teammate’s view. A guard clause checks an edge case early and can keep the main path easier to read. Use this form when you have a clear option but want to hear another view."
+          },
+          {
+            "kind": "recap",
+            "heading": "Spot. Reason. Next step.",
+            "items": [
+              "Name the code and risk",
+              "Give your reason or evidence",
+              "Ask or offer a next step"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "When you explain a review, name the code and the risk first. Then give your reason or evidence. Finish by asking for a view or offering a next step. This order keeps your point short and gives your teammate something clear to answer."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You spot a case the code may miss.",
+            "gap": "Could we add a ____ for this ____?",
+            "text": "Could we add a check for this case?",
+            "tip": "Stress “check” and “case”; keep the question tone calm."
+          },
+          {
+            "situation": "You want to explain why a change may help.",
+            "gap": "This may ____ the ____ path.",
+            "text": "This may simplify the main path.",
+            "tip": "Stress “simplify”; use “may” to keep the claim measured."
+          },
+          {
+            "situation": "You need to explain your choice in a review.",
+            "gap": "I chose this ____ because it ____ the empty input.",
+            "text": "I chose this check because it handles the empty input.",
+            "tip": "Pause after “check”; stress the reason that follows."
+          },
+          {
+            "situation": "A teammate found a real problem in your code.",
+            "gap": "Good catch. ____ fix that and push an ____.",
+            "text": "Good catch. I'll fix that and push an update.",
+            "tip": "“Good catch” is short and warm. Pause after it."
+          },
+          {
+            "situation": "You have evidence for the current approach.",
+            "gap": "The ____ covers that case, so I’d ____ this for now.",
+            "text": "The test covers that case, so I’d keep this for now.",
+            "tip": "Stress “test” and “keep”; “I’d” softens the view."
+          },
+          {
+            "situation": "You and a teammate may need to look together.",
+            "gap": "Could we ____ this ____ ____ before I update the pull request?",
+            "text": "Could we check this case together before I update the pull request?",
+            "tip": "Group “check this case together” as one smooth phrase."
+          }
+        ],
+        "talk": {
+          "prompt": "A teammate questions a change in your pull request. Reply aloud with a clear reason and a useful next step.",
+          "points": [
+            "thank them",
+            "your reason",
+            "evidence",
+            "next step"
+          ],
+          "seconds": 90
+        },
+        "roleplay": {
+          "scenario": "The learner has opened a pull request. You question one part of the change and want to understand the reason.",
+          "partner": "A teammate reviewing the pull request",
+          "opening": "I’m not sure this check belongs here. What case does it handle?",
+          "goals": [
+            "Explain the case the code handles.",
+            "Give a reason or evidence.",
+            "Suggest a next step respectfully."
+          ]
+        },
+        "followUps": [
+          "What makes a review comment helpful?",
+          "How do you respond when you disagree with a suggestion?",
+          "What evidence could support keeping your current approach?",
+          "How would you handle it if the team still disagrees after discussion?"
+        ]
+      }
+    },
+    {
+      "id": "explain-a-system",
+      "title": "Explain how a system works",
+      "group": "Daily work",
+      "outcome": "Walk someone through a system from the big picture down to one request",
+      "lesson": {
+        "title": "Explain how a system works",
+        "outcome": "Walk someone from the big picture down to one request.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "A teammate asks: “What happens when I send a request?”",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "You know the system well, but the answer can get messy when someone puts you on the spot. Start with the whole system, then zoom in. You don’t need every detail at once."
+          },
+          {
+            "kind": "points",
+            "heading": "Start with the big picture",
+            "items": [
+              "Who uses it",
+              "What it does",
+              "Main parts"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "First, say who uses it. Next, say what it does. Then name the main parts. Keep this short: one clear sentence for each idea is enough to help your teammate build a map."
+          },
+          {
+            "kind": "flow",
+            "heading": "Trace one request",
+            "items": [
+              "Client sends",
+              "Server checks",
+              "Data is read",
+              "Response returns"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Now trace one request. The client sends it. The server checks it. Data is read if needed. Then a response returns to the client. Use the steps in order, and say what each part does."
+          },
+          {
+            "kind": "points",
+            "heading": "Name the boundaries",
+            "items": [
+              "Where it starts",
+              "What it calls",
+              "Where data lives"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Make the path clear by naming where it starts, what it calls, and where data lives. If a step uses another service, say so. Don’t guess at details you haven’t checked."
+          },
+          {
+            "kind": "quote",
+            "heading": "Let me trace one request from the client to the response.",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "This is a useful line to begin the walk-through. Say it, pause, then name the first step. The word “one” keeps the scope small, so you can explain the path without listing every feature."
+          },
+          {
+            "kind": "points",
+            "heading": "Explain what can change",
+            "items": [
+              "Normal result",
+              "Common error",
+              "Next place to look"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "After the normal result, mention a common error if it helps. Then say where you’d look next, such as a response or a log. Keep this part short, and be clear when you’re not sure."
+          },
+          {
+            "kind": "recap",
+            "heading": "Big picture to one request",
+            "items": [
+              "Purpose and main parts",
+              "Request path in order",
+              "Result and next check"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "To explain a system, start with its purpose and main parts. Next, walk through the request path in order. Finish with the result and one next check. That order helps you stay clear and brief."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You begin describing the system to a teammate.",
+            "gap": "At a high level, the system ____ ____ for ____ ____.",
+            "text": "At a high level, the system stores files for the team.",
+            "tip": "Stress “high level” to signal that details come later."
+          },
+          {
+            "situation": "You point out the first part of a request.",
+            "gap": "A request starts when the ____ sends it to the ____.",
+            "text": "A request starts when the client sends it to the server.",
+            "tip": "Keep “starts when” together as one smooth phrase."
+          },
+          {
+            "situation": "You explain what the server does next.",
+            "gap": "The server checks the request before it ____ the ____.",
+            "text": "The server checks the request before it reads the data.",
+            "tip": "Use “before” to show the order clearly."
+          },
+          {
+            "situation": "You describe a call to another part.",
+            "gap": "If needed, the server calls ____ ____ to ____ the ____.",
+            "text": "If needed, the server calls another service to check the account.",
+            "tip": "Stress “if needed” so it doesn’t sound like every request does this."
+          },
+          {
+            "situation": "You finish tracing the request.",
+            "gap": "Then the server sends a ____ back to the ____.",
+            "text": "Then the server sends a response back to the client.",
+            "tip": "Pause briefly after “Then” to mark the next step."
+          },
+          {
+            "situation": "You don’t know one part of the path yet.",
+            "gap": "I’m not sure about that step, so I’ll ____ the ____.",
+            "text": "I’m not sure about that step, so I’ll check the logs.",
+            "tip": "Use a calm tone; it sounds clear and responsible."
+          }
+        ],
+        "talk": {
+          "prompt": "A teammate has joined your team and asks how a system works. Give a short walk-through, from its purpose to one request and its result.",
+          "points": [
+            "Purpose",
+            "Main parts",
+            "Request path",
+            "Result"
+          ],
+          "seconds": 90
+        },
+        "roleplay": {
+          "scenario": "A teammate is new to the system and wants to understand one request from start to finish.",
+          "partner": "A teammate",
+          "opening": "Can you give me the big picture, then show me what happens when a request comes in?",
+          "goals": [
+            "State the system’s purpose and main parts.",
+            "Walk through one request in order.",
+            "Finish with the result or a useful next check."
+          ]
+        },
+        "followUps": [
+          "Who usually uses this system?",
+          "What does the server check first?",
+          "What happens if the data is missing?",
+          "How would you find where a failed request stopped?"
+        ]
+      }
+    },
+    {
+      "id": "meetings",
+      "title": "Speak up in meetings",
+      "group": "Daily work",
+      "outcome": "Step in, ask for clarity and disagree politely in a fast meeting",
+      "lesson": {
+        "title": "Speak up in meetings",
+        "outcome": "Step in, ask for clarity, and disagree politely in a fast meeting.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "The meeting moves on. You still have a question.",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "The team is moving fast, and you need one point cleared up before you can respond. You can step in with a short phrase, ask one clear question, and then share your view. Here’s a simple order to follow."
+          },
+          {
+            "kind": "points",
+            "heading": "Step in without taking over",
+            "items": [
+              "Use a name or “Sorry”",
+              "Say what you need",
+              "Keep the pause short"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "First, use a name or a quick “Sorry” to get the floor. Then say what you need, such as a moment to check one detail. Keep the pause short and go straight to your point."
+          },
+          {
+            "kind": "flow",
+            "heading": "Ask for clarity",
+            "items": [
+              "Name the point",
+              "Ask one question",
+              "Check your understanding",
+              "Move to your view"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Name the point you missed, then ask one question at a time. For example, ask which service the team means, or when the change is due. Check your understanding in a few words, then move to your view."
+          },
+          {
+            "kind": "points",
+            "heading": "Disagree with a clear reason",
+            "items": [
+              "Show you heard them",
+              "State your concern",
+              "Give one reason"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Show you heard the other person before you disagree. State your concern in a calm voice, then give one reason. A clear reason helps the team discuss the idea, instead of guessing what you mean."
+          },
+          {
+            "kind": "compare",
+            "heading": "Keep it calm and specific",
+            "items": [
+              "That won't work.",
+              "It ignores the main risk."
+            ],
+            "right": [
+              "I'm worried about the support load.",
+              "Could we check the support impact first?"
+            ],
+            "labels": [
+              "Blunt",
+              "Calm"
+            ],
+            "say": "The blunt option rejects the idea and leaves the reason unclear. The calm option names a possible effect and asks the team to check it. Be specific about the risk, and keep the focus on the work."
+          },
+          {
+            "kind": "quote",
+            "heading": "Could we check that assumption before we decide?",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "This sentence is useful when a fast discussion relies on a point you are not sure about. It does not blame anyone. It asks the team to pause, check the assumption, and make the choice with better information."
+          },
+          {
+            "kind": "recap",
+            "heading": "Step in. Clarify. Disagree.",
+            "items": [
+              "Get the floor",
+              "Ask one clear question",
+              "Give one reason"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "When you explain this yourself, follow the same order: get the floor, ask one clear question, then give one reason for your view. Keep each part short. That makes it easier for the team to follow and respond."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You need to join in while someone is speaking.",
+            "gap": "Could I ____ in for a moment?",
+            "text": "Could I step in for a moment?",
+            "tip": "Stress “step in”; keep the rest light."
+          },
+          {
+            "situation": "You need someone to explain one part again.",
+            "gap": "Could you ____ what you mean by the timeout?",
+            "text": "Could you clarify what you mean by the timeout?",
+            "tip": "Stress “clarify” and name the point you missed."
+          },
+          {
+            "situation": "You want to check the date before responding.",
+            "gap": "Just to ____, is the change due this week?",
+            "text": "Just to confirm, is the change due this week?",
+            "tip": "Use a small pause after “confirm.”"
+          },
+          {
+            "situation": "You see a risk in the suggested approach.",
+            "gap": "I see your point, but I'm ____ about the support load.",
+            "text": "I see your point, but I'm concerned about the support load.",
+            "tip": "Keep “but” soft; stress “concerned.”"
+          },
+          {
+            "situation": "You want to offer another way to handle the issue.",
+            "gap": "Could we ____ the change to one service first?",
+            "text": "Could we limit the change to one service first?",
+            "tip": "Use “Could we” with a calm, even tone."
+          },
+          {
+            "situation": "You need the team to check a point before choosing.",
+            "gap": "Could we ____ that assumption before we decide?",
+            "text": "Could we check that assumption before we decide?",
+            "tip": "Stress “check” and “decide”; keep the question open."
+          }
+        ],
+        "talk": {
+          "prompt": "You’re in a fast team meeting. A change is being discussed, but one point is unclear and you see a possible support risk. Speak up and respond in a clear order.",
+          "points": [
+            "step in",
+            "clarify",
+            "concern",
+            "reason"
+          ],
+          "seconds": 90
+        },
+        "roleplay": {
+          "scenario": "The team is discussing a change quickly. I’ll lead the meeting. One detail is unclear, and you have a concern about the effect on support work.",
+          "partner": "Team lead",
+          "opening": "We can ship this change with the next release. Any thoughts?",
+          "goals": [
+            "Step in politely",
+            "Ask one clear question",
+            "Disagree with one reason"
+          ]
+        },
+        "followUps": [
+          "What do you say first when you need to join a fast discussion?",
+          "How can you ask for one unclear detail?",
+          "What makes a disagreement sound polite and clear?",
+          "How would you respond if the team wants to decide before checking a possible risk?"
+        ]
+      }
+    },
+    {
+      "id": "trade-offs",
+      "title": "Trade-offs and estimates",
+      "group": "Daily work",
+      "outcome": "Compare two options for a product manager and give an honest estimate",
+      "lesson": {
+        "title": "Trade-offs and estimates",
+        "outcome": "Compare two product options and give an honest estimate out loud.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "The product manager asks: which option, and how long?",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "You understand the request, but the answer needs to come out clear and quick. In this lesson, you’ll compare two options, explain what each one gives up, and share an estimate you can stand behind."
+          },
+          {
+            "kind": "points",
+            "heading": "Start with what matters",
+            "items": [
+              "Ask what matters most",
+              "Name the user need",
+              "Check the deadline"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "First, ask what matters most: user value, time, or risk. Name the user need and check the deadline. You’re making the choice clear before you compare ways to build it."
+          },
+          {
+            "kind": "compare",
+            "heading": "Make the cost clear",
+            "items": [
+              "Faster to build",
+              "Less user value"
+            ],
+            "right": [
+              "Takes more time",
+              "More user value"
+            ],
+            "labels": [
+              "Small change",
+              "Full change"
+            ],
+            "say": "A small change may be faster, but it can solve less of the user’s problem. A full change may give users more value, but it takes more time. Describe both sides with the same care."
+          },
+          {
+            "kind": "flow",
+            "heading": "Build a clear comparison",
+            "items": [
+              "Name the options",
+              "State the gain",
+              "State the cost",
+              "Recommend one"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Name both options, then give the main gain and cost of each. Finish with a recommendation tied to what matters most. This order keeps your answer short and helps the product manager follow your thinking."
+          },
+          {
+            "kind": "points",
+            "heading": "Estimate with care",
+            "items": [
+              "Give a time range",
+              "Name what it assumes",
+              "Flag what could change"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Use a range when the work has unknowns. Say what the range assumes, such as a clear design or no new scope. Then name what could change it. An estimate is a forecast, not a promise."
+          },
+          {
+            "kind": "quote",
+            "heading": "I’d estimate three to five days, if the design is ready.",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "This sentence gives a useful range and one key condition. Stress “three to five days,” then say the condition calmly. If you don’t know enough yet, say what you need to check before you estimate."
+          },
+          {
+            "kind": "recap",
+            "heading": "Your answer, in order",
+            "items": [
+              "What matters most?",
+              "What does each option cost?",
+              "What’s the range and why?"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "First, say what matters most. Next, compare the gain and cost of each option, then recommend one. Last, give a time range, say what it assumes, and flag what could change it."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You need to explain why a smaller change may be enough.",
+            "gap": "The smaller option is faster, but it gives users ____ value.",
+            "text": "The smaller option is faster, but it gives users less value.",
+            "tip": "Pause slightly before “but” to mark the trade-off."
+          },
+          {
+            "situation": "When you need to check what the product manager values most.",
+            "gap": "Which matters more right now: user value or ____?",
+            "text": "Which matters more right now: user value or speed?",
+            "tip": "Stress “more” and keep both choices at the same pitch."
+          },
+          {
+            "situation": "You want to recommend one option based on a clear need.",
+            "gap": "I’d choose this option because it meets the user’s ____.",
+            "text": "I’d choose this option because it meets the user’s need.",
+            "tip": "Use “I’d” for a clear recommendation with a calm tone."
+          },
+          {
+            "situation": "When someone asks how long the work may take.",
+            "gap": "I’d estimate ____ to ____ days, if the design is ready.",
+            "text": "I’d estimate three to five days, if the design is ready.",
+            "tip": "Say the range clearly, then slow down for the condition."
+          },
+          {
+            "situation": "You have an estimate, but one thing could change it.",
+            "gap": "That could take longer if the ____ changes.",
+            "text": "That could take longer if the scope changes.",
+            "tip": "Stress “longer” and “scope” to make the risk clear."
+          },
+          {
+            "situation": "When you need more detail before giving a useful estimate.",
+            "gap": "I need to check the ____ before I can narrow the estimate.",
+            "text": "I need to check the design before I can narrow the estimate.",
+            "tip": "Keep “before I can” connected so the sentence flows."
+          }
+        ],
+        "talk": {
+          "prompt": "A product manager asks you to compare a small change with a full change. Explain which one you recommend and give an honest time estimate.",
+          "points": [
+            "Main need",
+            "Gain and cost",
+            "Recommendation",
+            "Range and condition"
+          ],
+          "seconds": 90
+        },
+        "roleplay": {
+          "scenario": "A product manager wants to choose between a small change and a full change, then asks how long the recommended option may take.",
+          "partner": "Product manager",
+          "opening": "We can make a small change soon, or build the full change. What do you recommend, and how long might it take?",
+          "goals": [
+            "Ask what matters most",
+            "Compare one gain and cost for each option",
+            "Recommend one and give a range with a condition"
+          ]
+        },
+        "followUps": [
+          "What matters most for this choice?",
+          "What does the smaller option leave out?",
+          "What are you assuming in that estimate?",
+          "What could make the work take longer?"
+        ]
+      }
+    },
+    {
+      "id": "incidents",
+      "title": "Bugs, incidents and postmortems",
+      "group": "Daily work",
+      "outcome": "Report what broke, who is affected and what happens next",
+      "lesson": {
+        "title": "Bugs, incidents and postmortems",
+        "outcome": "Report what broke, who is affected, and what happens next.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "A bug reaches production. Your team needs a clear update.",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "You spot a problem in production, and a teammate asks what is going on. You need a short update that helps the team act. Start with the change or service that failed, then say what users can and cannot do."
+          },
+          {
+            "kind": "points",
+            "heading": "Name the failure",
+            "items": [
+              "What changed",
+              "What failed",
+              "When it started"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Give the team a clear starting point. Say what changed, what failed, and when it started. For example, a release went out, login requests began to fail, and the first reports came in at ten. If you do not know the cause yet, say that."
+          },
+          {
+            "kind": "points",
+            "heading": "Describe the impact",
+            "items": [
+              "Who is affected",
+              "What they see",
+              "What still works"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Next, describe who is affected, what they see, and what still works. Be as clear as the evidence allows. You might say that some users cannot sign in, while existing sessions still work. Avoid saying all users if you only know about some."
+          },
+          {
+            "kind": "flow",
+            "heading": "Give the next step",
+            "items": [
+              "Current action",
+              "Owner",
+              "Next update"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Then give the current action, the owner, and the next update time. This helps people know what is happening and when they will hear more. If the team is still checking, say who is checking and when you will share another update."
+          },
+          {
+            "kind": "compare",
+            "heading": "Keep facts separate from guesses",
+            "items": [
+              "Login errors rose at ten",
+              "Existing sessions still work"
+            ],
+            "right": [
+              "The exact cause",
+              "How many users it hit"
+            ],
+            "labels": [
+              "Known",
+              "Not known yet"
+            ],
+            "say": "Separate what you know from what you don’t. State the facts plainly: login errors rose at ten, and existing sessions still work. For the exact cause and the number of users, say you are still checking. That keeps the update honest and useful."
+          },
+          {
+            "kind": "points",
+            "heading": "After service returns",
+            "items": [
+              "Restore service",
+              "Check user impact",
+              "Review the timeline",
+              "Plan follow-up work"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "When service is back, check that it works and review who was affected. In a postmortem, the team builds a timeline, finds contributing factors, and agrees on follow-up work. The goal is to learn and reduce risk, not to blame one person."
+          },
+          {
+            "kind": "recap",
+            "heading": "Report in this order",
+            "items": [
+              "What broke and when",
+              "Who is affected",
+              "What happens next"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Keep the order simple: say what broke and when, who is affected, and what happens next. If a detail is unknown, say so. Give the action, the owner, and the next update time. That is enough for a clear first report."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You open an incident update with what broke and when.",
+            "gap": "We ____ seeing login errors around ten this ____.",
+            "text": "We started seeing login errors around ten this morning.",
+            "tip": "Stress “errors” and the time."
+          },
+          {
+            "situation": "You explain who is affected.",
+            "gap": "Some users can't sign in, but ____ ____ still work.",
+            "text": "Some users can't sign in, but existing sessions still work.",
+            "tip": "Pause before “but”; stress “still work.”"
+          },
+          {
+            "situation": "Someone asks why it happened and you are not sure.",
+            "gap": "We ____ know the exact cause yet, but we're ____ the login ____.",
+            "text": "We don't know the exact cause yet, but we're checking the login service.",
+            "tip": "Keep the tone calm. “Yet” shows you are on it."
+          },
+          {
+            "situation": "You close the update and set expectations.",
+            "gap": "I'll share ____ update by eleven, even if ____ has changed.",
+            "text": "I'll share another update by eleven, even if nothing has changed.",
+            "tip": "Stress “by eleven” to make the promise clear."
+          },
+          {
+            "situation": "The service has recovered.",
+            "gap": "We rolled back the ____, and ____ are working again.",
+            "text": "We rolled back the release, and sign-ins are working again.",
+            "tip": "Say “rolled back” as one unit."
+          },
+          {
+            "situation": "You explain the cause in the postmortem.",
+            "gap": "The deploy ____ a ____, and that's what broke the login service.",
+            "text": "The deploy changed a timeout, and that's what broke the login service.",
+            "tip": "Stress “that’s what” to point at the cause."
+          }
+        ],
+        "talk": {
+          "prompt": "A teammate asks for an update about a production problem. Give a short report using only the details you know; say what you still need to check.",
+          "points": [
+            "Failure",
+            "Affected users",
+            "Working parts",
+            "Next update"
+          ],
+          "seconds": 75
+        },
+        "roleplay": {
+          "scenario": "A production issue is under review. Give your teammate a clear update, then answer their questions without guessing.",
+          "partner": "A teammate asking for an incident update",
+          "opening": "What broke, who is affected, and what are we doing now?",
+          "goals": [
+            "State the failure and start time.",
+            "Describe who is affected and what still works.",
+            "Name the action, owner, and next update."
+          ]
+        },
+        "followUps": [
+          "When did the issue start?",
+          "Which users are affected?",
+          "What have you checked so far?",
+          "What would you include in the postmortem?"
+        ]
+      }
+    },
+    {
+      "id": "tell-me-about-yourself",
+      "title": "Interview: tell me about yourself",
+      "group": "Interviews",
+      "outcome": "Introduce yourself in 90 seconds with one proof of impact",
+      "lesson": {
+        "title": "Interview: tell me about yourself",
+        "outcome": "Introduce yourself in 90 seconds with one proof of impact",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "“Tell me about yourself.”",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "The interviewer asks, “Tell me about yourself,” and waits. You know your work, but your answer feels hard to start. Use a simple order to give a clear answer in about ninety seconds."
+          },
+          {
+            "kind": "flow",
+            "heading": "Build the answer",
+            "items": [
+              "Now",
+              "Before",
+              "Proof",
+              "Next"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Start with your current work. Give one useful detail about your background. Then share one result you helped achieve, with a fact if you can. Finish with the kind of work you want to do next."
+          },
+          {
+            "kind": "points",
+            "heading": "Choose one proof",
+            "items": [
+              "Name the problem",
+              "Say what you did",
+              "Share the result"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Keep the proof small and clear. Name the problem, say what you did, and share the result. For example, you might explain how you fixed a slow test and say how much faster it became. Use a real example from your work."
+          },
+          {
+            "kind": "compare",
+            "heading": "Keep the focus on your work",
+            "items": [
+              "I worked on the API.",
+              "I did many tasks."
+            ],
+            "right": [
+              "I cut API errors in half.",
+              "Tests ran forty percent faster."
+            ],
+            "labels": [
+              "Too broad",
+              "Clear proof"
+            ],
+            "say": "A broad list makes the interviewer work to find your impact. A clear action and result are easier to follow. Use a number only when you know it is true. If you do not have a number, say what changed."
+          },
+          {
+            "kind": "quote",
+            "heading": "“I’m a software engineer who works on…”",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "Use this line to start with your current work. Add a clear area, like backend services or testing, if it fits your experience. Then move to one result. Keep the answer about your work, not your whole life."
+          },
+          {
+            "kind": "points",
+            "heading": "Make it easy to follow",
+            "items": [
+              "One main example",
+              "Short sentences",
+              "About ninety seconds"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Choose one main example, not a list of projects. Use short sentences so you can speak without losing your point. Aim for about ninety seconds. If the answer runs long, remove details before you remove the result."
+          },
+          {
+            "kind": "recap",
+            "heading": "Now. Proof. Next.",
+            "items": [
+              "Say what you do now",
+              "Show one real result",
+              "Connect it to what’s next"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Remember the order: say what you do now, show one real result, then connect it to what’s next. Practice the order out loud. You can change the details for each role, while keeping the answer clear and short."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You open with your current role and focus.",
+            "gap": "I’m a software engineer who works on ____ services.",
+            "text": "I’m a software engineer who works on backend services.",
+            "tip": "Stress “engineer” and the work area."
+          },
+          {
+            "situation": "When you explain how your earlier work helps you now.",
+            "gap": "Before this, I worked on ____ and learned to ____ ____ clearly.",
+            "text": "Before this, I worked on testing and learned to explain risks clearly.",
+            "tip": "Pause briefly after “this.”"
+          },
+          {
+            "situation": "You move from your role to a clear strength.",
+            "gap": "My main strength is ____ ____ problems into smaller steps.",
+            "text": "My main strength is breaking complex problems into smaller steps.",
+            "tip": "Stress “main strength” and “smaller steps.”"
+          },
+          {
+            "situation": "When you set up the example that shows your impact.",
+            "gap": "One example is when our ____ tests took too long.",
+            "text": "One example is when our build tests took too long.",
+            "tip": "Keep “one example” calm and clear."
+          },
+          {
+            "situation": "You describe your action in the example.",
+            "gap": "I changed the test setup, which made ____ runs faster.",
+            "text": "I changed the test setup, which made daily runs faster.",
+            "tip": "Link the action and result in one smooth sentence."
+          },
+          {
+            "situation": "When you connect your experience to the role ahead.",
+            "gap": "Now I’d like to ____ reliable services with a team.",
+            "text": "Now I’d like to build reliable services with a team.",
+            "tip": "Stress “now” and “with a team.”"
+          }
+        ],
+        "talk": {
+          "prompt": "An interviewer asks you to introduce yourself for a software engineering role. Speak for about ninety seconds and use one real result from your work.",
+          "points": [
+            "Current work",
+            "One result",
+            "Next role",
+            "Team fit"
+          ],
+          "seconds": 90
+        },
+        "roleplay": {
+          "scenario": "You’re in a software engineering interview. The interviewer asks for a short introduction before the technical questions.",
+          "partner": "Interviewer",
+          "opening": "Thanks for joining. Could you tell me about yourself?",
+          "goals": [
+            "Say what you do now",
+            "Share one real result",
+            "Connect your experience to the role"
+          ]
+        },
+        "followUps": [
+          "What kind of work do you enjoy most?",
+          "What was your part in that result?",
+          "How did you measure the change?",
+          "What would you do differently if you faced that problem again?"
+        ]
+      }
+    },
+    {
+      "id": "behavioral-stories",
+      "title": "Interview: behavioral stories",
+      "group": "Interviews",
+      "outcome": "Tell one work story in two minutes: situation, task, action, result",
+      "lesson": {
+        "title": "Interview: behavioral stories",
+        "outcome": "Tell one work story in two minutes: situation, task, action, result.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "“Tell me about a time…”",
+            "items": [
+              "Your turn to answer"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "You hear the question, and your mind goes blank. Take a breath. You don’t need a perfect story. Pick one real moment from your work, then guide the listener through what was happening, what you needed to do, what you did, and what changed."
+          },
+          {
+            "kind": "points",
+            "heading": "Choose one clear moment",
+            "items": [
+              "One real situation",
+              "One main challenge",
+              "One useful result"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Choose one real situation with a clear challenge and a useful result. It can be a bug, a deadline, a change in a plan, or a team problem. Keep the story small enough to explain clearly. Don’t combine several events into one answer."
+          },
+          {
+            "kind": "flow",
+            "heading": "Give the listener a map",
+            "items": [
+              "Situation",
+              "Task",
+              "Action",
+              "Result"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Use four parts: situation, task, action, and result. Situation gives the listener the setting. Task says what you needed to do. Action is what you did. Result is what happened next. This order helps your answer stay clear and easy to follow."
+          },
+          {
+            "kind": "compare",
+            "heading": "Keep the action clear",
+            "items": [
+              "I checked the logs.",
+              "I changed the code."
+            ],
+            "right": [
+              "We had a bug.",
+              "The test passed."
+            ],
+            "labels": [
+              "Your action",
+              "The context or result"
+            ],
+            "say": "In the action part, say what you did. “I checked the logs” is an action. “We had a bug” gives context, and “the test passed” gives a result. Use “I” for your own work, and “we” when you mean the team."
+          },
+          {
+            "kind": "quote",
+            "heading": "“My part was to find the cause.”",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "This is a useful sentence for the task part. It tells the listener your responsibility without adding a long explanation. Then move to your actions. Name the steps you took, such as checking a log, asking a teammate, or testing a fix."
+          },
+          {
+            "kind": "points",
+            "heading": "Make the result concrete",
+            "items": [
+              "What changed?",
+              "Who did it help?",
+              "What did you learn?"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Finish with a concrete result. Say what changed, who it helped, or what you learned. Use a real fact you know. If you don’t have a number, don’t make one up. A clear change is enough to make the ending useful."
+          },
+          {
+            "kind": "recap",
+            "heading": "Your two-minute order",
+            "items": [
+              "Set the situation and task",
+              "Explain your actions",
+              "Share the result"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Now tell the story in this order: set the situation and task, explain your actions, then share the result. Keep the setting short and give most of your time to what you did. End with what changed, and stop there."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You set the scene for your story.",
+            "gap": "At the time, we were two ____ away from a big ____.",
+            "text": "At the time, we were two weeks away from a big release.",
+            "tip": "Stress “two weeks” so the pressure is clear."
+          },
+          {
+            "situation": "When you need to make your responsibility clear.",
+            "gap": "My part was to ____ the ____ before release.",
+            "text": "My part was to check the change before release.",
+            "tip": "Use “My part was to” for a clear task."
+          },
+          {
+            "situation": "You want to move from the task to what you did.",
+            "gap": "I ____ by ____ the logs to see when it broke.",
+            "text": "I started by reading the logs to see when it broke.",
+            "tip": "Stress “started” to signal your first action."
+          },
+          {
+            "situation": "When you explain a choice you made.",
+            "gap": "I ____ to write a ____ test before I touched the code.",
+            "text": "I decided to write a failing test before I touched the code.",
+            "tip": "Stress “before”; it shows careful work."
+          },
+          {
+            "situation": "You need to close with a clear change.",
+            "gap": "As a result, we ____ the ____ before release.",
+            "text": "As a result, we fixed the issue before release.",
+            "tip": "Pause after “As a result” so the ending lands."
+          },
+          {
+            "situation": "You close the story with what you learned.",
+            "gap": "What I took away is to check the logs before ____ ____.",
+            "text": "What I took away is to check the logs before changing anything.",
+            "tip": "“What I took away” is one smooth chunk."
+          }
+        ],
+        "talk": {
+          "prompt": "An interviewer asks you to describe a work challenge. Choose one real event and tell the story in up to two minutes.",
+          "points": [
+            "Situation and task",
+            "Your actions",
+            "Result",
+            "Lesson learned"
+          ],
+          "seconds": 120
+        },
+        "roleplay": {
+          "scenario": "You’re in a software engineering interview. The interviewer wants one example of a work challenge.",
+          "partner": "Interviewer",
+          "opening": "Tell me about a time you had to solve a difficult problem at work.",
+          "goals": [
+            "Set the situation and your task.",
+            "Explain two actions you took.",
+            "Share the result and one lesson."
+          ]
+        },
+        "followUps": [
+          "What was your role in that situation?",
+          "How did you decide what to do first?",
+          "What would you do differently now?",
+          "How did you know your change solved the problem?"
+        ]
+      }
+    },
+    {
+      "id": "system-design",
+      "title": "Interview: system design out loud",
+      "group": "Interviews",
+      "outcome": "Think out loud: requirements first, then a simple design, then trade-offs",
+      "lesson": {
+        "title": "System design: think out loud",
+        "outcome": "Explain a system design in a clear order: requirements, simple design, trade-offs.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "The interviewer asks: “How would you design it?”",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "You know the answer may take shape as you speak. Start with the need, then give one simple design, and finish with the choices you made. A clear path helps the interviewer follow your thinking."
+          },
+          {
+            "kind": "points",
+            "heading": "Start with the user and the need",
+            "items": [
+              "Who uses it?",
+              "What must it do?",
+              "What scale matters?",
+              "What can wait?"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "First, ask who uses the system and what they need to do. Then check the scale that matters, such as users or requests. Say what you will leave out for now, so the first version stays clear."
+          },
+          {
+            "kind": "quote",
+            "heading": "“I’ll start with the main requirements, then sketch a simple design.”",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "Use this line to set the order before you go into detail. It gives you a moment to think, and it tells the interviewer what to expect. Keep the first pass small; you can add detail after a question."
+          },
+          {
+            "kind": "flow",
+            "heading": "Build the first version",
+            "items": [
+              "Client request",
+              "API service",
+              "Database",
+              "Response"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Next, follow one request from the client to the API service, then to the database and back as a response. Name the job of each part in plain words. Only add another part when a requirement calls for it."
+          },
+          {
+            "kind": "compare",
+            "heading": "Make one trade-off clear",
+            "items": [
+              "Faster reads",
+              "Data can be stale"
+            ],
+            "right": [
+              "Slower under load",
+              "Always fresh"
+            ],
+            "labels": [
+              "With a cache",
+              "Database only"
+            ],
+            "say": "Now compare a cache with reading from the database each time. A cache can make frequent reads faster, but it adds another place to keep data in sync. The database path is simpler, though it may be slower at high load."
+          },
+          {
+            "kind": "points",
+            "heading": "Connect the choice to a need",
+            "items": [
+              "Name the limit",
+              "Give the reason",
+              "State the cost"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "A useful trade-off has three parts: the limit, the reason for your choice, and the cost. For example, say you choose a cache because read speed matters, while noting that updates are harder to keep fresh."
+          },
+          {
+            "kind": "recap",
+            "heading": "Requirements, design, trade-offs",
+            "items": [
+              "Clarify the requirements",
+              "Sketch the simple design",
+              "Explain one trade-off"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "When you explain your design, follow this order: clarify the requirements, sketch the simple design, then explain one trade-off. Keep each step short. If the interviewer wants more, they can ask, and you can build on the first pass."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You need to check what the system must do.",
+            "gap": "Before I design it, I’d like to clarify ____ ____ needs to do.",
+            "text": "Before I design it, I’d like to clarify what it needs to do.",
+            "tip": "Stress “clarify” and keep the ending calm."
+          },
+          {
+            "situation": "When you need to check the expected load.",
+            "gap": "What kind of ____ should I design for?",
+            "text": "What kind of traffic should I design for?",
+            "tip": "Stress “traffic”; let the question rise slightly at the end."
+          },
+          {
+            "situation": "You are ready to begin the design.",
+            "gap": "I’ll start with the main ____, then sketch a simple design.",
+            "text": "I’ll start with the main requirements, then sketch a simple design.",
+            "tip": "Pause briefly after “requirements”."
+          },
+          {
+            "situation": "When you walk through a request.",
+            "gap": "A request goes from the client to the ____, then to the database.",
+            "text": "A request goes from the client to the API, then to the database.",
+            "tip": "Say the parts in an even rhythm."
+          },
+          {
+            "situation": "You need to explain why one option fits.",
+            "gap": "I’d choose this because ____ ____ matters most here.",
+            "text": "I’d choose this because read speed matters most here.",
+            "tip": "Stress “because” and “most” to show your reason."
+          },
+          {
+            "situation": "When you need to state a downside.",
+            "gap": "The trade-off is that updates are harder to keep ____.",
+            "text": "The trade-off is that updates are harder to keep fresh.",
+            "tip": "Keep “the trade-off is” steady; stress “fresh”."
+          }
+        ],
+        "talk": {
+          "prompt": "An interviewer asks you to design a service that stores and returns items. Think out loud through your first design. State what you need to know, give a simple request path, and explain one choice.",
+          "points": [
+            "requirements",
+            "request path",
+            "database",
+            "trade-off"
+          ],
+          "seconds": 90
+        },
+        "roleplay": {
+          "scenario": "You are in a system design interview. The interviewer asks for a first design, and you can ask questions before you choose a design.",
+          "partner": "Interviewer",
+          "opening": "How would you design a service that lets users save and view items?",
+          "goals": [
+            "Ask about one key requirement or scale.",
+            "Explain a simple request path.",
+            "Give one trade-off and its reason."
+          ]
+        },
+        "followUps": [
+          "Who are the main users?",
+          "What would you store in the database?",
+          "How would you handle more traffic?",
+          "How would you keep cached data fresh?"
+        ]
+      }
+    },
+    {
+      "id": "rag",
+      "title": "Explain RAG",
+      "group": "AI engineering",
+      "outcome": "Explain retrieval augmented generation to an engineer and to a client",
+      "lesson": {
+        "title": "Explain RAG at work",
+        "outcome": "Explain how retrieval augmented generation works to an engineer or a client.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "A teammate asks: “What is RAG?”",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "You’re in a meeting, and someone asks how an AI tool can answer questions using company information. You need a clear answer now. Start with the problem it solves, then explain the steps."
+          },
+          {
+            "kind": "points",
+            "heading": "The gap it fills",
+            "items": [
+              "Models can miss recent facts",
+              "Team knowledge may be private",
+              "RAG adds relevant source text"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "A language model may not know your latest documents or private team knowledge. Retrieval augmented generation, or RAG, first finds useful text from a chosen source. The model then uses that text to build its answer."
+          },
+          {
+            "kind": "flow",
+            "heading": "From question to answer",
+            "items": [
+              "User asks",
+              "Search finds text",
+              "Context is added",
+              "Model answers"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Here’s the flow. The user asks a question. A search step finds related text in the connected data. That text is added to the prompt as context. Then the model writes an answer based on the question and context."
+          },
+          {
+            "kind": "points",
+            "heading": "What retrieval can use",
+            "items": [
+              "Docs, tickets, or code",
+              "Chunks with searchable vectors",
+              "Filters for access or dates"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "The source might be documents, support tickets, or code. Systems often split content into chunks and use embeddings to find related meaning. Filters can limit results by access or date, so the model only gets suitable context."
+          },
+          {
+            "kind": "compare",
+            "heading": "Explain it for the listener",
+            "items": [
+              "Focus on the pipeline",
+              "Name search, context, and model"
+            ],
+            "right": [
+              "Focus on the benefit",
+              "Say answers use chosen information"
+            ],
+            "labels": [
+              "Engineer",
+              "Client"
+            ],
+            "say": "For an engineer, name the search, context, and model steps. For a client, focus on the benefit: answers can use chosen information that may be more current. Keep the claim careful; RAG can still return weak or wrong answers."
+          },
+          {
+            "kind": "quote",
+            "heading": "RAG gives the model useful context before it answers.",
+            "items": [],
+            "right": [],
+            "labels": [],
+            "say": "This is a useful sentence to borrow. Stress “useful context” and “before it answers.” It says what RAG adds and when it adds it, without promising that every answer will be correct."
+          },
+          {
+            "kind": "recap",
+            "heading": "Explain RAG in this order",
+            "items": [
+              "Name the knowledge gap",
+              "Walk through search and context",
+              "State the benefit and limit"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "When you explain RAG, follow this order. First, name the knowledge gap. Next, walk through search and added context. Then state the benefit, and add the limit: retrieval helps the model, but it doesn’t guarantee a correct answer."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You explain why a model needs outside information.",
+            "gap": "The model may not know ____ ____, so we retrieve ____ ____ first.",
+            "text": "The model may not know recent updates, so we retrieve relevant text first.",
+            "tip": "Stress “recent updates” and “relevant text.”"
+          },
+          {
+            "situation": "When you give the short version to a client.",
+            "gap": "RAG lets the model ____ from our own ____, not just its ____.",
+            "text": "RAG lets the model answer from our own documents, not just its training.",
+            "tip": "Stress “our own” and “training.”"
+          },
+          {
+            "situation": "You walk an engineer through the main steps.",
+            "gap": "First, we ____ ____ ____. Then, we add ____ to the prompt.",
+            "text": "First, we search the data. Then, we add context to the prompt.",
+            "tip": "Pause briefly after “data.”"
+          },
+          {
+            "situation": "When someone asks what happens after retrieval.",
+            "gap": "The model uses the ____ ____ to write an ____.",
+            "text": "The model uses the retrieved text to write an answer.",
+            "tip": "Say “retrieved text” as one smooth phrase."
+          },
+          {
+            "situation": "You want to avoid promising perfect results.",
+            "gap": "This can improve ____, but it doesn’t ____ a correct answer.",
+            "text": "This can improve relevance, but it doesn’t guarantee a correct answer.",
+            "tip": "Stress “can” and “doesn’t guarantee.”"
+          },
+          {
+            "situation": "Someone asks what can go wrong.",
+            "gap": "If the ____ ____ back the wrong text, the ____ will be wrong too.",
+            "text": "If the search brings back the wrong text, the answer will be wrong too.",
+            "tip": "Stress “wrong” both times; it makes the link clear."
+          }
+        ],
+        "talk": {
+          "prompt": "A client asks how an AI assistant can answer questions from selected company documents. Explain RAG in your own words, then mention one limit.",
+          "points": [
+            "knowledge gap",
+            "retrieve text",
+            "add context",
+            "answer limit"
+          ],
+          "seconds": 90
+        },
+        "roleplay": {
+          "scenario": "A teammate is reviewing an AI feature and wants a quick explanation of RAG.",
+          "partner": "Engineer teammate",
+          "opening": "Can you explain how RAG fits into this kind of AI system?",
+          "goals": [
+            "Describe the retrieval and answer steps",
+            "Name one possible source of text",
+            "Mention that RAG does not guarantee correctness"
+          ]
+        },
+        "followUps": [
+          "What does retrieval add to a language model?",
+          "Why split documents into chunks?",
+          "How can access filters affect retrieved results?",
+          "What would you check if the answer uses the wrong context?"
+        ]
+      }
+    },
+    {
+      "id": "ai-agents",
+      "title": "Explain AI agents",
+      "group": "AI engineering",
+      "outcome": "Explain what makes a system an agent, and when not to use one",
+      "lesson": {
+        "title": "Explain AI agents",
+        "outcome": "Explain what makes a system an agent and when not to use one.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "A teammate asks: “Should we use an AI agent?”",
+            "items": [
+              "Give a clear answer in two minutes"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "A teammate asks if your team should use an AI agent. You need to give a short, useful answer. Start with what the system does, then explain what makes it an agent, and finish with when a simpler design is a better fit."
+          },
+          {
+            "kind": "points",
+            "heading": "What makes it an agent?",
+            "items": [
+              "Works toward a goal",
+              "Chooses the next step",
+              "Uses tools when needed",
+              "Checks results and adjusts"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "An agent works toward a goal and chooses what to do next. It may call tools, such as a search service or an API. It can check the result and adjust its next step. A system that only returns one answer from one prompt usually isn't an agent."
+          },
+          {
+            "kind": "flow",
+            "heading": "A typical agent loop",
+            "items": [
+              "Get the goal",
+              "Choose a step",
+              "Use a tool",
+              "Check the result",
+              "Continue or stop"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "The loop is simple: get the goal, choose a step, use a tool, check the result, then continue or stop. The model may make these choices, but the app still sets limits. A stop rule matters, so the agent doesn't keep acting without end."
+          },
+          {
+            "kind": "compare",
+            "heading": "Pick the simplest design that works",
+            "items": [
+              "Steps are known",
+              "Inputs rarely change",
+              "Easy to test"
+            ],
+            "right": [
+              "Next step depends on results",
+              "Inputs vary a lot",
+              "Needs limits and checks"
+            ],
+            "labels": [
+              "Simple workflow",
+              "Agent"
+            ],
+            "say": "Use a simple workflow when the steps are known, inputs rarely change, and you want easy tests. Consider an agent when the next step depends on what it finds, and inputs vary a lot. That freedom has a cost: an agent needs limits and checks."
+          },
+          {
+            "kind": "points",
+            "heading": "Keep control of the risks",
+            "items": [
+              "Limit tool access",
+              "Set a clear stop rule",
+              "Check important actions"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Agents can make mistakes, call the wrong tool, or take too many steps. Limit which tools they can use, set a clear stop rule, and check actions that matter. For high-impact work, keep a person in the loop and make the result easy to review."
+          },
+          {
+            "kind": "quote",
+            "heading": "“We need this system to choose its next step.”",
+            "items": [
+              "Say what the task needs"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Here’s a sentence you can use: “We need this system to choose its next step.” Then add one reason, such as changing inputs or results from a tool. If the steps are fixed, say that a workflow is likely simpler and easier to test."
+          },
+          {
+            "kind": "recap",
+            "heading": "Explain it in this order",
+            "items": [
+              "Goal and choices",
+              "Tools and loop",
+              "Fit and limits"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "When you explain an agent, follow this order: first, name the goal and the choices it makes. Next, say which tools it uses and how it checks results. Last, say whether the task needs that flexibility, and name one limit or check."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You define an agent in one sentence.",
+            "gap": "An agent works ____ a goal and ____ its own next step.",
+            "text": "An agent works toward a goal and decides its own next step.",
+            "tip": "Stress “decides” and “own.”"
+          },
+          {
+            "situation": "You explain what the agent can reach.",
+            "gap": "It can call tools, like a ____ ____ or our own API.",
+            "text": "It can call tools, like a search service or our own API.",
+            "tip": "Pause briefly after “tools.”"
+          },
+          {
+            "situation": "You describe the loop.",
+            "gap": "After each step, it ____ the result and ____.",
+            "text": "After each step, it checks the result and adjusts.",
+            "tip": "Give “checks” and “adjusts” the same weight."
+          },
+          {
+            "situation": "A teammate asks if you need an agent here.",
+            "gap": "We'd only use an ____ if we ____ know the steps in ____.",
+            "text": "We'd only use an agent if we can't know the steps in advance.",
+            "tip": "Stress “only” to make the condition clear."
+          },
+          {
+            "situation": "You recommend the simpler option.",
+            "gap": "A fixed ____ is ____ to test, so I'd start there.",
+            "text": "A fixed workflow is easier to test, so I'd start there.",
+            "tip": "“I’d start there” sounds like advice, not an order."
+          },
+          {
+            "situation": "You name a limit the agent must have.",
+            "gap": "We need a stop rule, so it ____ keep ____ forever.",
+            "text": "We need a stop rule, so it doesn't keep running forever.",
+            "tip": "Stress “stop rule” and “forever.”"
+          }
+        ],
+        "talk": {
+          "prompt": "A teammate asks whether a task should use an AI agent. Explain how you would decide and what limits you would add.",
+          "points": [
+            "goal",
+            "choices",
+            "tools",
+            "limits"
+          ],
+          "seconds": 90
+        },
+        "roleplay": {
+          "scenario": "A teammate is reviewing a proposed AI feature and wants to know if it needs an agent.",
+          "partner": "A software engineer on your team",
+          "opening": "What would make this feature an agent, and how would we know if we need one?",
+          "goals": [
+            "Explain the goal and choice loop",
+            "Say when a simple workflow fits",
+            "Name one safety limit or check"
+          ]
+        },
+        "followUps": [
+          "What is one tool an agent might use?",
+          "How does an agent decide what to do next?",
+          "What could go wrong if an agent has broad tool access?",
+          "How would you compare an agent with a fixed workflow for a task with changing inputs?"
+        ]
+      }
+    },
+    {
+      "id": "design-systems",
+      "title": "Explain design systems",
+      "group": "Front end",
+      "outcome": "Explain tokens, components and why teams invest in a design system",
+      "lesson": {
+        "title": "Explain a design system",
+        "outcome": "Explain tokens, components, and why teams invest in a design system.",
+        "scenes": [
+          {
+            "kind": "title",
+            "heading": "A teammate asks: “Why do we need this?”",
+            "items": [
+              "Explain it clearly",
+              "Keep it brief"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "You’re in a team meeting, and someone asks why the team is spending time on a design system. You want to give a clear answer, then explain how tokens and components help the team build a consistent product."
+          },
+          {
+            "kind": "points",
+            "heading": "Start with the shared rules",
+            "items": [
+              "Reusable design choices",
+              "Shared across a product",
+              "Used in design and code"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "A design system is a shared set of rules and reusable parts for a product. It often includes guidance, design assets, and code. The goal is to help people make similar choices across screens, without deciding everything again."
+          },
+          {
+            "kind": "points",
+            "heading": "Tokens name design values",
+            "items": [
+              "Color",
+              "Spacing",
+              "Type size",
+              "Often stored as values"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Tokens give names to values such as color, spacing, and type size. A component can use those named values. When a team updates a token, places that use it can change together, if the system and code are set up that way."
+          },
+          {
+            "kind": "points",
+            "heading": "Components combine choices",
+            "items": [
+              "Button",
+              "Input field",
+              "Navigation bar"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Components are reusable interface parts, such as a button, an input field, or a navigation bar. They can bring together layout, styling, and behavior. Teams can use the same component in different places and keep common details aligned."
+          },
+          {
+            "kind": "points",
+            "heading": "Why teams invest",
+            "items": [
+              "Less repeated work",
+              "More consistent screens",
+              "Changes can scale",
+              "Needs care over time"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Teams invest to reduce repeated work and make the product feel more consistent. Shared parts can also make some changes easier to roll out. A design system still needs ownership, updates, and clear guidance, or people may stop trusting it."
+          },
+          {
+            "kind": "quote",
+            "heading": "“Tokens set values; components put them to work.”",
+            "items": [
+              "Token: named value",
+              "Component: reusable part"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "Here’s a short way to connect the two ideas: tokens set values, and components put them to work. For example, a button may use the team’s color and spacing tokens. Keep the example general unless you know how that product is built."
+          },
+          {
+            "kind": "recap",
+            "heading": "Explain it in this order",
+            "items": [
+              "Shared rules",
+              "Tokens name values",
+              "Components reuse them"
+            ],
+            "right": [],
+            "labels": [],
+            "say": "When you explain a design system, go in this order: say it gives a team shared rules and reusable parts; explain that tokens name values like color or spacing; then say components use those values to build common interface parts. Add the team benefit last."
+          }
+        ],
+        "phrases": [
+          {
+            "situation": "You’re giving a teammate the short version.",
+            "gap": "A design system gives the team ____ rules and reusable ____.",
+            "text": "A design system gives the team shared rules and reusable parts.",
+            "tip": "Stress “shared” and “reusable” to make the value clear."
+          },
+          {
+            "situation": "When someone asks what tokens do.",
+            "gap": "Tokens give names to values like ____ and ____.",
+            "text": "Tokens give names to values like color and spacing.",
+            "tip": "Use “like” to introduce examples in a relaxed way."
+          },
+          {
+            "situation": "You’re explaining how a button is made.",
+            "gap": "A button can use the team’s color and ____ ____.",
+            "text": "A button can use the team’s color and spacing tokens.",
+            "tip": "Link “color and spacing,” then stress “tokens.”"
+          },
+          {
+            "situation": "You’re naming parts people use again.",
+            "gap": "Components are reusable parts, such as a button or an ____ ____.",
+            "text": "Components are reusable parts, such as a button or an input field.",
+            "tip": "Stress “reusable parts,” then give two examples."
+          },
+          {
+            "situation": "When a teammate asks why the team spends time on it.",
+            "gap": "It can reduce repeated work and make screens more ____.",
+            "text": "It can reduce repeated work and make screens more consistent.",
+            "tip": "Keep the sentence moving; stress “reduce” and “consistent.”"
+          },
+          {
+            "situation": "You’re wrapping up a quick explanation.",
+            "gap": "Tokens set values; components put them to ____.",
+            "text": "Tokens set values; components put them to work.",
+            "tip": "Make a short pause at the semicolon to mark the link."
+          }
+        ],
+        "talk": {
+          "prompt": "A teammate asks what a design system is and why the team invests in one. Give a short answer, then explain how tokens and components fit together.",
+          "points": [
+            "shared rules",
+            "named values",
+            "reusable parts",
+            "team benefit"
+          ],
+          "seconds": 90
+        },
+        "roleplay": {
+          "scenario": "You’re in a team discussion. A teammate wants a quick explanation of design systems before the team reviews a proposed change.",
+          "partner": "A teammate who is new to the topic",
+          "opening": "Can you explain what a design system gives us, and where tokens fit in?",
+          "goals": [
+            "Explain the shared rules and reusable parts.",
+            "Describe tokens with two examples.",
+            "Explain one team benefit and one ongoing need."
+          ]
+        },
+        "followUps": [
+          "What is a design token?",
+          "Can you give an example of a component?",
+          "How can a design system help a team make a change?",
+          "What can go wrong if a design system is not kept up to date?"
+        ]
+      }
+    }
+  ]
+}

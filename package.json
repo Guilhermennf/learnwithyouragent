@@ -1,0 +1,64 @@
+{
+  "name": "learnwithyouragent",
+  "version": "0.1.0",
+  "description": "Learn anything out loud, with the AI agent you already have. A speak-first learning app that runs on your computer.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "learnwithyouragent": "dist/server/cli.js"
+  },
+  "files": [
+    "dist",
+    "packs"
+  ],
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "fflate": "^0.8.4",
+    "hono": "^5.0.5",
+    "ts-fsrs": "^6.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "scripts": {
+    "start": "vite build --logLevel warn && node --disable-warning=ExperimentalWarning src/server/cli.ts",
+    "dev": "node --disable-warning=ExperimentalWarning scripts/dev.ts",
+    "voice": "node --disable-warning=ExperimentalWarning src/server/cli.ts voice",
+    "mcp": "node --disable-warning=ExperimentalWarning src/server/cli.ts mcp",
+    "pack": "node --disable-warning=ExperimentalWarning scripts/build-pack.ts",
+    "check": "tsc -p .",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.ts\"",
+    "build": "vite build --logLevel warn && tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "language-learning",
+    "english",
+    "speaking",
+    "shadowing",
+    "spaced-repetition",
+    "fsrs",
+    "anki",
+    "ai-agent",
+    "claude-code",
+    "codex",
+    "mcp",
+    "local-first"
+  ]
+}

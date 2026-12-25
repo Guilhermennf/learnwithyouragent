@@ -1,0 +1,72 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { AppState, Job } from '../../shared/schema.ts';
+import { api, ApiError, follow } from './api.ts';
+
+type App = { state: AppState; refresh: () => Promise<void>; toast: (text: string) => void };
+const AppContext = createContext<App | null>(null);
+export const useApp = () => useContext(AppContext)!;
+
+export function AppProvider({ children, pair, loading }: { children: ReactNode; pair: ReactNode; loading: (error: ApiError | null) => ReactNode }) {
+  const [state, setState] = useState<AppState | null>(null), [error, setError] = useState<ApiError | null>(null), [note, setNote] = useState('');
+  const asked = useRef(0); // an older answer that arrives late must not replace a newer one
+  const refresh = useCallback(async () => { const id = ++asked.current; try { const s = await api<AppState>('/state'); if (id === asked.current) { setState(s); setError(null); } } catch (e) { if (id === asked.current) setError(e as ApiError); } }, []);
+  useEffect(() => {
+    void refresh();
+    // Your agent may have added cards or lessons over MCP while you were away.
+    const onFocus = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', onFocus);
+    return () => document.removeEventListener('visibilitychange', onFocus);
+  }, [refresh]);
+  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 3500); return () => clearTimeout(t); }, [note]);
+  const value = useMemo(() => state && { state, refresh, toast: setNote }, [state, refresh]);
+  if (error?.status === 401) return pair;
+  if (!value) return loading(error);
+  return <AppContext.Provider value={value}>{children}<div className="toast" role="status" data-open={!!note}>{note}</div></AppContext.Provider>;
+}
+
+export function useData<T>(path: string | null) {
+  const [data, setData] = useState<T | null>(null), [error, setError] = useState<ApiError | null>(null), asked = useRef(0);
+  const load = useCallback(async () => { const id = ++asked.current; if (path) try { const d = await api<T>(path); if (id === asked.current) { setData(d); setError(null); } } catch (e) { if (id === asked.current) setError(e as ApiError); } }, [path]);
+  useEffect(() => { void load(); }, [load]);
+  return { data, error, reload: load, set: setData };
+}
+
+/** Runs one agent job at a time and keeps its status for <JobStatus>. */
+export function useJob<T>() {
+  const [job, setJob] = useState<Job | null>(null), [error, setError] = useState<ApiError | null>(null), alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const run = useCallback(async (start: () => Promise<Job>): Promise<T | null> => {
+    setError(null);
+    try { return await follow<T>(await start(), j => { if (alive.current) setJob(j); }); }
+    catch (e) { if (alive.current && (e as Error).message !== 'Cancelled') setError(e as ApiError); return null; }
+    finally { if (alive.current) setJob(null); }
+  }, []);
+  return { run, job, error, busy: !!job, clear: () => setError(null) };
+}
+
+/* ---------- routes ---------- */
+
+export const go = (path: string) => { location.hash = path; };
+export function useRoute() {
+  const read = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const [route, setRoute] = useState(read);
+  useEffect(() => { const on = () => { setRoute(read()); scrollTo(0, 0); }; addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
+  return route;
+}
+
+/** Keyboard shortcuts that stay quiet while the learner is typing. */
+export function useKeys(keys: Record<string, (() => void) | false | undefined>) {
+  const latest = useRef(keys);
+  latest.current = keys;
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
+      if (e.key === ' ' && /^(BUTTON|A|SUMMARY)$/.test(t.tagName)) return; // space already presses the focused button
+      const action = latest.current[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (action) { e.preventDefault(); action(); }
+    };
+    addEventListener('keydown', on);
+    return () => removeEventListener('keydown', on);
+  }, []);
+}

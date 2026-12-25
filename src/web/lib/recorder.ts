@@ -1,0 +1,128 @@
+// Your voice: records, measures how much you really spoke, and turns it into text.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Settings, VoiceStatus } from '../../shared/schema.ts';
+import { api, wait } from './api.ts';
+import { stopSaying } from './say.ts';
+
+export type Take = { blob: Blob; url: string; seconds: number; spoken: number; pauses: number; transcript: string; heard: boolean };
+type Recognition = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; abort(): void; onresult: ((e: any) => void) | null; onend: (() => void) | null; onerror: ((e: any) => void) | null };
+
+const Recognizer = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition as (new () => Recognition) | undefined;
+export const browserCanTranscribe = !!Recognizer;
+const LONG_PAUSE = 2;
+
+/** 16 kHz mono samples, the format the offline transcriber expects. */
+async function pcm16k(blob: Blob): Promise<Float32Array> {
+  const context = new AudioContext();
+  try {
+    const audio = await context.decodeAudioData(await blob.arrayBuffer());
+    const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(audio.duration * 16_000)), 16_000), source = offline.createBufferSource();
+    source.buffer = audio; source.connect(offline.destination); source.start();
+    return (await offline.startRendering()).getChannelData(0);
+  } finally { void context.close(); }
+}
+export const transcribeLocally = async (blob: Blob) => (await api<{ text: string }>('/voice/transcribe', { body: (await pcm16k(blob)).buffer as ArrayBuffer, type: 'application/octet-stream' })).text;
+
+function listen(lang: string) {
+  let text = '', live = true, partial = '', failed = false, ended = () => {};
+  const r = new Recognizer!();
+  r.lang = lang; r.continuous = true; r.interimResults = true;
+  r.onresult = (e: any) => { partial = ''; for (let i = e.resultIndex; i < e.results.length; i++) e.results[i].isFinal ? (text += `${e.results[i][0].transcript.trim()} `) : (partial += e.results[i][0].transcript); };
+  r.onerror = (e: any) => { if (/not-allowed|service-not-allowed|network|audio-capture|language/.test(e.error)) { failed = true; live = false; } };
+  // Browsers stop listening after a silence. While the learner is still thinking, start again.
+  r.onend = () => { if (live) try { r.start(); } catch { /* already running */ } else ended(); };
+  try { r.start(); } catch { failed = true; }
+  return {
+    cancel: () => { live = false; r.abort(); },
+    finish: async () => {
+      live = false;
+      if (!failed) { const end = new Promise<void>(res => { ended = res; }); r.stop(); await Promise.race([end, wait(1800)]); }
+      return `${text}${partial}`.trim();
+    },
+  };
+}
+
+export function useRecorder(o: { lang: string; settings: Settings; voice: VoiceStatus; transcribe?: boolean }) {
+  const [status, setStatus] = useState<'idle' | 'starting' | 'recording' | 'working'>('idle'), [error, setError] = useState(''), [elapsed, setElapsed] = useState(0), [silent, setSilent] = useState(0), [waiting, setWaiting] = useState(0);
+  const level = useRef(0), live = useRef<{ stop: () => Promise<Take>; cancel: () => void } | null>(null), alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; live.current?.cancel(); live.current = null; }; }, []);
+
+  const wanted = o.transcribe === false ? 'none' : o.settings.transcriber;
+  // "auto" keeps the audio on this computer as soon as the offline transcriber is installed.
+  const useLocal = o.voice.transcribe && (wanted === 'local' || wanted === 'auto');
+  const useBrowser = browserCanTranscribe && !useLocal && (wanted === 'auto' || wanted === 'browser');
+
+  const start = useCallback(async () => {
+    if (live.current) return;
+    stopSaying(); setError(''); setElapsed(0); setSilent(0); setWaiting(0); setStatus('starting');
+    let stream: MediaStream;
+    try {
+      if (!navigator.mediaDevices) throw new DOMException('', 'InsecureContext');
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) {
+      const name = (e as DOMException).name;
+      if (alive.current) {
+        setStatus('idle');
+        setError(name === 'NotAllowedError' ? 'The browser blocked the microphone. Allow it in the address bar, then try again.' : name === 'NotFoundError' ? 'No microphone found. Plug one in, then try again.'
+          : name === 'InsecureContext' ? 'Browsers only open the microphone on this computer or over HTTPS.' : 'The microphone did not start. Close other apps that use it, then try again.');
+      }
+      return;
+    }
+    if (!alive.current) { stream.getTracks().forEach(t => t.stop()); return; }
+    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)) ?? '';
+    const media = new MediaRecorder(stream, type ? { mimeType: type } : undefined), chunks: Blob[] = [];
+    const context = new AudioContext(), analyser = context.createAnalyser(), samples = new Float32Array(1024);
+    analyser.fftSize = 1024;
+    context.createMediaStreamSource(stream).connect(analyser);
+    const words = useBrowser ? listen(o.lang) : null, began = performance.now();
+    let spoken = 0, pauses = 0, quiet = 0, floor = 0.01, last = began, started = false;
+    const timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      let sum = 0; for (const x of samples) sum += x * x;
+      const rms = Math.sqrt(sum / samples.length), now = performance.now(), step = (now - last) / 1000;
+      last = now;
+      floor = rms < floor ? rms * 0.5 + floor * 0.5 : floor * 1.002; // follows the room noise
+      const talking = rms > Math.max(0.008, floor * 2.6);
+      if (talking) { if (started && quiet > LONG_PAUSE) pauses++; started = true; quiet = 0; spoken += step; }
+      else { quiet += step; if (started && quiet < 0.35) spoken += step; } // short gaps between words still count as speech
+      level.current = Math.min(1, rms * 7);
+      setElapsed((now - began) / 1000); setSilent(started ? quiet : 0); setWaiting(started ? 0 : quiet);
+    }, 60);
+    const close = () => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); void context.close(); level.current = 0; };
+    media.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    media.start(1000);
+    live.current = {
+      cancel: () => { words?.cancel(); if (media.state !== 'inactive') media.stop(); close(); },
+      stop: async () => {
+        const seconds = (performance.now() - began) / 1000, stopped = new Promise<void>(r => { media.onstop = () => r(); });
+        media.stop(); close();
+        const [, fromBrowser] = await Promise.all([stopped, words?.finish() ?? '']);
+        const blob = new Blob(chunks, { type: media.mimeType || 'audio/webm' });
+        let transcript = fromBrowser;
+        if (useLocal && spoken > 0.3) transcript = await transcribeLocally(blob).catch(() => '');
+        return { blob, url: URL.createObjectURL(blob), seconds, spoken: Math.min(spoken, seconds), pauses, transcript, heard: started };
+      },
+    };
+    setStatus('recording');
+  }, [o.lang, useBrowser, useLocal]);
+
+  const stop = useCallback(async (): Promise<Take | null> => {
+    const current = live.current;
+    if (!current) return null;
+    live.current = null; setStatus('working');
+    try { return await current.stop(); } finally { if (alive.current) setStatus('idle'); }
+  }, []);
+  const cancel = useCallback(() => { live.current?.cancel(); live.current = null; setStatus('idle'); }, []);
+  return { status, error, elapsed, /** seconds of silence after the first word */ silent, /** seconds without a first word */ waiting, level, start, stop, cancel, transcribes: useBrowser || useLocal };
+}
+
+/** Bars for drawing a recording. */
+export async function peaks(url: string, bars = 110): Promise<{ bars: number[]; seconds: number }> {
+  const context = new AudioContext();
+  try {
+    const audio = await context.decodeAudioData(await (await fetch(url)).arrayBuffer()), data = audio.getChannelData(0), size = Math.max(1, Math.floor(data.length / bars));
+    const out = Array.from({ length: bars }, (_, i) => { let sum = 0; for (let j = i * size; j < (i + 1) * size && j < data.length; j++) sum += data[j] ** 2; return Math.sqrt(sum / size); });
+    const top = Math.max(...out, 0.001);
+    return { bars: out.map(v => v / top), seconds: audio.duration };
+  } finally { void context.close(); }
+}

@@ -1,0 +1,56 @@
+import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Feedback, Talk } from '../shared/schema.ts';
+import { uid, type DB } from './db.ts';
+import { paths } from './paths.ts';
+
+type Row = {
+  id: string; topic_id: string | null; session_id: string | null; mode: Talk['mode'] | 'shadow'; prompt: string; round: number; seconds: number;
+  spoken: number; pauses: number; transcript: string; audio: string | null; feedback: string | null; created_at: number;
+};
+const TYPES: Record<string, string> = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mpeg': 'mp3', 'audio/aac': 'aac' };
+
+const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+const toTalk = (r: Row): Talk => ({
+  id: r.id, topicId: r.topic_id, sessionId: r.session_id, mode: r.mode as Talk['mode'], prompt: r.prompt, round: r.round, seconds: r.seconds, spoken: r.spoken,
+  wpm: r.seconds > 3 ? Math.round(words(r.transcript) / (r.seconds / 60)) : 0, pauses: r.pauses, transcript: r.transcript,
+  hasAudio: !!r.audio && existsSync(join(paths.recordings, r.audio)), feedback: r.feedback ? JSON.parse(r.feedback) : null, createdAt: r.created_at,
+});
+
+export function talkStore(db: DB) {
+  const row = (id: string) => db.get<Row>('SELECT * FROM talks WHERE id = ? AND deleted_at IS NULL', id);
+  const get = (id: string) => { const r = row(id); return r ? toTalk(r) : null; };
+  const add = (t: { topicId: string | null; sessionId: string | null; mode: Row['mode']; prompt: string; round: number; seconds: number; spoken: number; pauses: number; transcript: string }) => {
+    const now = Date.now(), id = uid();
+    db.put('talks', { id, topic_id: t.topicId, session_id: t.sessionId, mode: t.mode, prompt: t.prompt, round: t.round, seconds: t.seconds, spoken: Math.min(t.spoken, t.seconds), pauses: t.pauses, transcript: t.transcript, audio: null, feedback: null, created_at: now, updated_at: now, deleted_at: null });
+    return get(id)!;
+  };
+  const setAudio = (id: string, type: string, bytes: Uint8Array) => {
+    const ext = TYPES[type.split(';')[0].trim()];
+    if (!ext || !row(id)) return false;
+    writeFileSync(join(paths.recordings, `${id}.${ext}`), bytes); // id comes from our own table, never from the URL alone
+    db.patch('talks', id, { audio: `${id}.${ext}` });
+    return true;
+  };
+  const audioFile = (id: string) => { const r = row(id); return r?.audio ? join(paths.recordings, r.audio) : null; };
+  const setTranscript = (id: string, transcript: string) => db.patch('talks', id, { transcript });
+  const setFeedback = (id: string, feedback: Feedback) => db.patch('talks', id, { feedback: JSON.stringify(feedback) });
+  const list = (limit = 100) => db.all<Row>(`SELECT * FROM talks WHERE deleted_at IS NULL AND mode <> 'shadow' ORDER BY created_at DESC LIMIT ?`, limit).map(toTalk);
+  const remove = (id: string) => {
+    const file = audioFile(id);
+    if (file && existsSync(file)) unlinkSync(file);
+    db.patch('talks', id, { deleted_at: Date.now(), audio: null, transcript: '', feedback: null });
+  };
+  /** Minutes of real speech per week, oldest first. */
+  const weekly = (weeks = 8) => {
+    const now = new Date(); now.setHours(0, 0, 0, 0); now.setDate(now.getDate() - (now.getDay() + 6) % 7);
+    return Array.from({ length: weeks }, (_, i) => {
+      const from = new Date(now); from.setDate(from.getDate() - 7 * (weeks - 1 - i));
+      const to = new Date(from); to.setDate(to.getDate() + 7);
+      const s = db.get<{ s: number | null }>('SELECT sum(spoken) s FROM talks WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ?', from.getTime(), to.getTime())!.s ?? 0;
+      return { from: from.getTime(), minutes: Math.round(s / 6) / 10 };
+    });
+  };
+  return { get, add, setAudio, audioFile, setTranscript, setFeedback, list, remove, weekly };
+}
+export type TalkStore = ReturnType<typeof talkStore>;

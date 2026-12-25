@@ -1,0 +1,195 @@
+// Every shape that crosses a boundary (agent -> server -> browser -> disk) is defined here once.
+// Agent-facing schemas keep all fields required and avoid unions, because the strict JSON modes
+// of the different agent CLIs only agree on that subset.
+import { z } from 'zod';
+import { PICTURES } from './pictures.ts';
+
+/* ---------- learner ---------- */
+
+export const LEVELS = ['A2', 'B1', 'B2', 'C1'] as const;
+export const STRUGGLES = ['freeze', 'mistakes', 'structure', 'pronunciation', 'vocabulary', 'listening'] as const;
+
+const Language = z.object({ code: z.string().min(2).max(20), name: z.string().min(1).max(40) });
+
+export const ProfileSchema = z.object({
+  subject: z.string().trim().min(2).max(120),
+  packId: z.string().max(80),
+  target: Language,
+  native: Language,
+  level: z.enum(LEVELS),
+  struggles: z.array(z.enum(STRUGGLES)).max(6),
+  goal: z.string().trim().max(600),
+  role: z.string().trim().max(200),
+  topics: z.array(z.string().trim().min(1).max(120)).max(20),
+  minutes: z.number().int().min(10).max(60),
+  sessionsPerUnit: z.number().int().min(3).max(7),
+});
+export type Profile = z.infer<typeof ProfileSchema>;
+
+/* ---------- content an agent can write ---------- */
+
+export const SCENE_KINDS = ['title', 'points', 'flow', 'compare', 'code', 'quote', 'recap'] as const;
+
+/** What still reads well on a phone: how many lines, and how many letters in the whole scene. */
+const ROOM: Record<(typeof SCENE_KINDS)[number], [lines: number, letters: number]> = { title: [4, 200], points: [6, 320], flow: [6, 200], compare: [6, 340], code: [10, 520], quote: [3, 260], recap: [6, 320] };
+
+export const SceneSchema = z.object({
+  kind: z.enum(SCENE_KINDS),
+  heading: z.string().max(140),
+  items: z.array(z.string().max(160)).max(12).describe('Bullets, flow steps, code lines, or the left column of a compare scene'),
+  right: z.array(z.string().max(160)).max(6).describe('Right column of a compare scene, otherwise empty'),
+  labels: z.array(z.string().max(40)).max(2).describe('Two column titles for compare, otherwise empty'),
+  say: z.string().min(1).max(700).describe('What the narrator says during this scene'),
+  pictures: z.array(z.string().max(20)).max(12).default([]).describe(`One picture for each item, and then for each line of "right". Use only these names, or "" when none fits: ${PICTURES.join(', ')}`),
+}).superRefine((s, ctx) => {
+  const [lines, letters] = ROOM[s.kind], used = [s.heading, ...s.items, ...s.right].join('').length;
+  if (Math.max(s.items.length, s.right.length) > lines || used > letters) ctx.addIssue({ code: 'custom', message: `Too much on screen for one "${s.kind}" scene. Use at most ${lines} lines and ${letters} letters in total, and let the narrator say the rest.` });
+});
+export type Scene = z.input<typeof SceneSchema>; // input, because older lessons have no pictures
+
+export const PhraseSchema = z.object({
+  situation: z.string().min(1).max(200),
+  gap: z.string().max(260).describe('The same sentence with its key words replaced by ____'),
+  text: z.string().min(1).max(260),
+  tip: z.string().max(200),
+});
+export type Phrase = z.infer<typeof PhraseSchema>;
+
+export const TalkTaskSchema = z.object({
+  prompt: z.string().min(1).max(400),
+  points: z.array(z.string().max(120)).max(6),
+  seconds: z.number().int().min(20).max(300),
+});
+export type TalkTask = z.infer<typeof TalkTaskSchema>;
+
+export const RoleplaySchema = z.object({
+  scenario: z.string().min(1).max(400),
+  partner: z.string().min(1).max(120),
+  opening: z.string().min(1).max(300),
+  goals: z.array(z.string().max(140)).max(5),
+});
+export type Roleplay = z.infer<typeof RoleplaySchema>;
+
+export const LessonSchema = z.object({
+  title: z.string().min(1).max(120),
+  outcome: z.string().min(1).max(200),
+  scenes: z.array(SceneSchema).min(3).max(10),
+  phrases: z.array(PhraseSchema).min(3).max(10),
+  talk: TalkTaskSchema,
+  roleplay: RoleplaySchema,
+  followUps: z.array(z.string().max(240)).max(6),
+});
+export type Lesson = z.input<typeof LessonSchema>;
+
+export const FIX_KINDS = ['grammar', 'word choice', 'clarity', 'natural phrasing', 'tone'] as const;
+
+export const FeedbackSchema = z.object({
+  headline: z.string().min(1).max(240),
+  worked: z.array(z.string().max(300)).max(3),
+  structure: z.string().max(400),
+  fixes: z.array(z.object({
+    said: z.string().max(400),
+    better: z.string().min(1).max(400),
+    why: z.string().max(300),
+    kind: z.enum(FIX_KINDS),
+    situation: z.string().max(200).describe('When you would say it, without giving the sentence away'),
+    gap: z.string().max(400).describe('The better sentence with its key words replaced by ____'),
+  })).max(6),
+  improved: z.string().max(4000),
+  next: z.string().max(240),
+});
+export type Feedback = z.infer<typeof FeedbackSchema>;
+
+export const PlanDraftSchema = z.object({
+  summary: z.string().min(1).max(600),
+  focus: z.array(z.object({ name: z.string().max(60), why: z.string().max(240) })).min(1).max(3),
+  units: z.array(z.object({
+    topicId: z.string().max(80).describe('Id from the list of topics, or empty for a new topic'),
+    title: z.string().min(1).max(120),
+    why: z.string().max(240),
+    outcome: z.string().max(200),
+  })).min(1).max(8),
+});
+export type PlanDraft = z.infer<typeof PlanDraftSchema>;
+
+export const CardDraftsSchema = z.object({ cards: z.array(PhraseSchema).max(12) });
+export const TurnSchema = z.object({ say: z.string().min(1).max(500), done: z.boolean() });
+export const QueriesSchema = z.object({ queries: z.array(z.string().min(2).max(120)).min(1).max(4) });
+export const PicksSchema = z.object({
+  picks: z.array(z.object({ id: z.string().max(20), why: z.string().max(240), focus: z.string().max(200) })).max(4),
+});
+
+/* ---------- packs ---------- */
+
+export const TopicSchema = z.object({
+  id: z.string().min(1).max(80),
+  title: z.string().min(1).max(120),
+  group: z.string().max(60),
+  outcome: z.string().max(200),
+  lesson: LessonSchema.nullable(),
+});
+export const PackSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  target: Language,
+  voice: z.string(),
+  topics: z.array(TopicSchema).min(1),
+});
+export type Pack = z.infer<typeof PackSchema>;
+
+/* ---------- what the browser receives ---------- */
+
+export type Topic = {
+  id: string; title: string; group: string; outcome: string; notes: string;
+  source: 'pack' | 'plan' | 'you' | 'agent'; lesson: Lesson | null; lessonBy: string | null;
+};
+export type Plan = PlanDraft & { id: string; createdAt: number; madeBy: string; units: (PlanDraft['units'][number] & { topicId: string })[] };
+
+export type Card = {
+  id: string; kind: 'say' | 'basic' | 'cloze'; front: string; hint: string; back: string; note: string; said: string;
+  deck: string; topicId: string | null; source: string; state: number; due: number; stability: number; difficulty: number;
+  reps: number; lapses: number; suspended: boolean; createdAt: number;
+};
+export type QueueCard = Card & { next: [string, string, string, string] };
+
+export const DRILLS = ['talk', 'respond', 'roleplay', '432', 'write', 'human', 'anchor'] as const;
+export type Drill = (typeof DRILLS)[number];
+export const BLOCKS = ['recall', 'listen', 'speak', 'keep'] as const;
+export type Block = (typeof BLOCKS)[number];
+
+export type Session = {
+  id: string; planId: string; unit: number; step: number; drill: Drill; short: boolean;
+  minutes: Record<Block, number>; done: Partial<Record<Block, number>>; startedAt: number; finishedAt: number | null;
+};
+
+export type Talk = {
+  id: string; topicId: string | null; sessionId: string | null; mode: Drill | 'free'; prompt: string; round: number;
+  seconds: number; spoken: number; wpm: number; pauses: number; transcript: string; hasAudio: boolean;
+  feedback: Feedback | null; createdAt: number;
+};
+
+export type Segment = { start: number; end: number; text: string };
+export type Clip = {
+  id: string; videoId: string; title: string; channel: string; seconds: number; topicId: string | null;
+  why: string; focus: string; segments: Segment[]; loopStart: number; loopEnd: number; createdAt: number;
+};
+
+export type AgentStatus = { id: string; label: string; state: 'ready' | 'signed-out' | 'missing'; detail: string; /** where to get it, when it is missing */ help?: string };
+/** How lessons look: only words, or with characters. */
+export const LOOKS = ['text', 'cartoon', '3d'] as const;
+export type Look = (typeof LOOKS)[number];
+export type Settings = {
+  look: Look; agent: string; model: string; voice: string; rate: number; newPerDay: number; retention: number; transcriber: 'auto' | 'browser' | 'local' | 'type'; syncDir: string;
+};
+export type Job = {
+  id: string; label: string; status: 'running' | 'paste' | 'done' | 'error'; agent: string; startedAt: number;
+  prompt?: string; note?: string; result?: unknown; error?: string; hint?: string; /** the agent whose sign-in would solve the error */ signIn?: string;
+};
+export type VoiceStatus = { speech: boolean; transcribe: boolean; loading: boolean };
+
+export type AppState = {
+  profile: Profile | null; plan: Plan | null; settings: Settings; voice: VoiceStatus;
+  agent: AgentStatus | null; session: Session | null; next: { unit: number; step: number; steps: number; drill: Drill; topicId: string; title: string } | null;
+  due: number; fresh: number; week: { minutes: number; sessions: number; days: boolean[] };
+};

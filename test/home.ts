@@ -1,0 +1,29 @@
+// Import this first in every test: it points the app at an empty folder and hides the agents installed on this computer.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after } from 'node:test';
+import type { Lesson, Profile } from '../src/shared/schema.ts';
+
+export const home = mkdtempSync(join(tmpdir(), 'learnwithyouragent-test-'));
+process.env.LEARNWITHYOURAGENT_HOME = home;
+process.env.PATH = process.env.Path = '';
+after(() => { try { rmSync(home, { recursive: true, force: true }); } catch { /* Windows may still hold the database for a moment */ } });
+
+export const profile: Profile = {
+  subject: 'English for software engineers', packId: 'english-for-software-engineers', target: { code: 'en-US', name: 'English' }, native: { code: 'pt-BR', name: 'Portuguese' },
+  level: 'B2', struggles: ['freeze'], goal: 'Work in an international team', role: 'Full-stack developer', topics: [], minutes: 30, sessionsPerUnit: 5,
+};
+
+export const lesson: Lesson = {
+  title: 'Test topic', outcome: 'Explain it',
+  scenes: [
+    { kind: 'title', heading: 'Start', items: [], right: [], labels: [], say: 'You open the call. Everyone waits for you.' },
+    { kind: 'points', heading: 'Two ideas', items: ['Main point first', 'One example'], right: [], labels: [], say: 'Say the main point first. Then give one example.' },
+    { kind: 'recap', heading: 'Your turn', items: ['Point', 'Example', 'Question'], right: [], labels: [], say: 'Point, example, question. Now you.' },
+  ],
+  phrases: ['The main point is that we ship on Friday.', 'For example, the login page is already live.', 'Does that answer your question?'].map(text => ({ situation: 'You explain a plan', gap: '', text, tip: '' })),
+  talk: { prompt: 'Explain the plan.', points: ['Point', 'Example'], seconds: 60 },
+  roleplay: { scenario: 'A colleague asks.', partner: 'A colleague', opening: 'What is the plan?', goals: ['Answer first'] },
+  followUps: ['Why Friday?'],
+};
