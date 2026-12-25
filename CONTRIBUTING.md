@@ -58,6 +58,7 @@ npm test
 | `packs` | Subjects, lessons and their audio |
 | `test`, `e2e` | Tests, with Node's own test runner |
 | `evals` | The quality test: invented talks, saved answers, and the code that counts |
+| `demo` | The two demo videos: the words, the voices and the pictures |
 
 [How it is built](docs/architecture.md) explains the decisions behind this.
 
@@ -90,6 +91,10 @@ npm run eval -- claude --fresh
 - **A picture** is a name in `src/shared/pictures.ts` and a drawing in `src/web/cast/art.ts`. The cartoon and the 3D style both use that one drawing.
 - **A colleague** is one line in `src/web/cast/people.ts`. If a test then says that two lessons in a row have the same one, change the number at the end of that file.
 - **A style** is a name in `LOOKS` (`src/shared/schema.ts`) and a component that draws what `acting.ts` says. It must be able to draw any moment on its own, because videos are made picture by picture.
+
+## Changing the demo videos
+
+`npm run demo` draws both videos picture by picture, with the same parts that draw the app. It needs the natural voice (`npm run voice`) and ffmpeg. The words are in `demo/script.ts`, and the pictures follow the voice. To use your own voice for a line, save a recording as `demo/voice/<name of the line>.wav`.
 
 ## What we say yes to
 

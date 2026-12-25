@@ -47,7 +47,7 @@ const chance = (n: number) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.545
 const MOUTH: Record<string, [open: number, wide: number]> = {};
 for (const [letters, open, wide] of [['aàáâãä', 1, 0.6], ['eèéê', 0.62, 0.95], ['iyíì', 0.42, 1], ['oòóôõö', 0.82, 0.12], ['uwúùü', 0.46, 0], ['mbp', 0, 0.45], ['fv', 0.1, 0.7], [' -', 0.1, 0.5], ['.,;:!?', 0, 0.5]] as const) for (const l of letters) MOUTH[l] = [open, wide];
 
-function mouth(marks: Mark[], t: number) {
+export function mouth(marks: Mark[], t: number) {
   const at = (time: number): [number, number] => {
     const m = marks.find(x => time >= x.start && time < x.end);
     if (!m) return [0, 0.5];
@@ -58,7 +58,7 @@ function mouth(marks: Mark[], t: number) {
   return { open: near.reduce((n, x) => n + x[0], 0) / 5, wide: near.reduce((n, x) => n + x[1], 0) / 5 };
 }
 
-function blink(clock: number, who: number) {
+export function blink(clock: number, who: number) {
   const every = 3.3, k = Math.floor(clock / every), since = clock - every * k - chance(k + who * 31) * (every - 0.4);
   return since > 0 && since < 0.2 ? 1 - Math.abs(since - 0.1) / 0.1 : 0;
 }

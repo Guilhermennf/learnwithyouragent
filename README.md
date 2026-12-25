@@ -2,9 +2,9 @@
 
 **Speak English at work, with the AI agent you already have.** You talk. Your agent corrects you. Then you practise the better version of *your own message*, out loud.
 
-Free, open source, no account. **[Try it in your browser](https://learnwithyouragent.vercel.app)**, [watch the 90-second video](https://learnwithyouragent.vercel.app/demo.mp4), or read [how it is built](docs/architecture.md).
+Free, open source, no account. **[Try it in your browser](https://learnwithyouragent.vercel.app)**, [watch the demo video](https://learnwithyouragent.vercel.app/demo.mp4), or read [how it is built](docs/architecture.md).
 
-[![The app on a computer and on a phone. Press to watch the 90-second video](docs/images/demo.jpg)](https://learnwithyouragent.vercel.app/demo.mp4)
+[![The app on a computer and on a phone. Press to watch the demo video](docs/images/demo.jpg)](https://learnwithyouragent.vercel.app/demo.mp4)
 
 Many developers read and write English all day, and freeze when they have to speak. More flashcards do not fix that. Speaking does, with somebody who tells you what to change.
 

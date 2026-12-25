@@ -28,7 +28,7 @@ export function Cartoon({ act, height, person, dark }: { act: Act; height: numbe
 
 /* ---------- the coach ---------- */
 
-function Coach({ a, voice, listening }: { a: Actor; voice: number; listening: number }) {
+export function Coach({ a, voice, listening }: { a: Actor; voice: number; listening: number }) {
   return (
     <g transform={place(a)}>
       <ellipse cx="0" cy="34" rx="9.5" ry="1.6" fill={INK} opacity="0.14" />
@@ -113,7 +113,7 @@ const Waves = ({ x, y, size, on, color }: { x: number; y: number; size: number; 
 
 /* ---------- the colleague ---------- */
 
-function Guest({ a, raise, who }: { a: Actor; raise: number; who: Person }) {
+export function Guest({ a, raise, who }: { a: Actor; raise: number; who: Person }) {
   const hand: Hand = { x: -8.6 - 0.5 * raise, y: 44 - 18 * raise, shape: 'open', turn: -10 }, skin: Skin = { main: who.skin, front: who.shade, cuff: who.trim }, long = who.cut === 'bob' || who.cut === 'waves';
   return (
     <g transform={place(a)}>

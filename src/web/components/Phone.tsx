@@ -79,7 +79,7 @@ function PhoneSheet({ info, set, onClose }: { info: PhoneInfo; set: (info: Phone
 }
 
 /** Always dark on white, because many cameras cannot read the opposite. */
-function QrCode({ text }: { text: string }) {
+export function QrCode({ text }: { text: string }) {
   const [drawing, setDrawing] = useState<{ size: number; path: string } | null>(null);
   useEffect(() => {
     let live = true;

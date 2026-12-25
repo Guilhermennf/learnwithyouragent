@@ -36,7 +36,7 @@ export function Welcome({ onSample, onStart, again }: { onSample: () => void; on
         </figure>
 
         <section className="site-video">
-          <h2>See one session in 90 seconds</h2>
+          <h2>How it works, in under two minutes</h2>
           <video src="/demo.mp4" poster="/demo.jpg" controls playsInline preload="none"><track kind="captions" src="/demo.vtt" srcLang="en" label="English" /></video>
         </section>
 

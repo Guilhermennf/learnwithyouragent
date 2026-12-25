@@ -78,8 +78,8 @@ function useFit(scene: Lesson['scenes'][number], look: Look) {
     const fit = () => {
       for (let size = 1; size >= 0.4; size -= 0.04) { el.style.setProperty('--fit', String(round(size))); if (fits()) break; }
       if (look === 'text') return;
-      const unit = 100 / frame.clientWidth, edge = frame.getBoundingClientRect().left;
-      const spots = [...el.querySelectorAll<HTMLElement>('[data-spot]')].map(x => ({ x: round((Math.max(...[...x.querySelector('span')!.getClientRects()].map(r => r.right)) - edge) * unit), y: round((x.offsetTop + x.offsetHeight / 2) * unit) }));
+      const unit = 100 / frame.clientWidth, seen = frame.getBoundingClientRect(); // the stage may be drawn larger or smaller than it is
+      const spots = [...el.querySelectorAll<HTMLElement>('[data-spot]')].map(x => ({ x: round((Math.max(...[...x.querySelector('span')!.getClientRects()].map(r => r.right)) - seen.left) * 100 / seen.width), y: round((x.offsetTop + x.offsetHeight / 2) * unit) }));
       const next = { spots, height: round(frame.clientHeight * unit) };
       setWhere(old => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };

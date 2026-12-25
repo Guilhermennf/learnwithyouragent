@@ -27,7 +27,7 @@ const PLAN = {
 };
 
 /** Not written for the sample: the real answer of Claude Code to this talk, 25 December 2026. */
-const INCIDENT: Feedback = {
+export const INCIDENT: Feedback = {
   headline: 'Fix your tenses: use simple past for finished events, not present perfect.',
   worked: ['“About two hundred customers could not pay” — clear, concrete impact with a number.', '“We put the index back, and the payments came back in five minutes” — clear cause and result.'],
   structure: 'Yes, the main point (the service was down) comes first, and a listener can follow the order: what broke, who it hit, the fix, next steps.',
