@@ -48,10 +48,10 @@ const signedOut = (a: Program) => new HintError(`${a.label} is signed out.`, 'Si
 const claude: Program = {
   id: 'claude', label: 'Claude Code', command: 'claude', signIn: ['auth', 'login'], help: 'https://code.claude.com/docs/en/setup',
   signedIn: async bin => { try { return JSON.parse((await exec(bin, ['auth', 'status'], '', undefined, 15_000)).out).loggedIn === true; } catch { return false; } },
-  ask: async (bin, { system, prompt, schema, model, signal }) => {
+  ask: async (bin, { system, prompt, schema, model, quick, signal }) => {
     const { out, err } = await exec(bin, [
       '-p', '--output-format', 'json', '--json-schema', JSON.stringify(schema), '--system-prompt', system,
-      '--tools', '', '--safe-mode', '--strict-mcp-config', '--no-session-persistence', ...(model ? ['--model', model] : []),
+      '--tools', '', '--safe-mode', '--strict-mcp-config', '--no-session-persistence', ...(quick ? ['--effort', 'low'] : []), ...(model ? ['--model', model] : []),
     ], prompt, signal);
     let reply: { is_error?: boolean; result?: string; structured_output?: unknown; usage?: Record<string, unknown>; modelUsage?: Record<string, { outputTokens: number }> };
     try { reply = JSON.parse(out); } catch { throw new Error(`Claude Code stopped: ${(err || out).trim().slice(0, 300) || 'no output'}`); }
@@ -74,14 +74,14 @@ const problemOf = (out: string): string => { const said = events(out).findLast(e
 const codex: Program = {
   id: 'codex', label: 'Codex', command: 'codex', signIn: ['login'], help: 'https://learn.chatgpt.com/docs/codex/cli',
   signedIn: async bin => { const r = await exec(bin, ['login', 'status'], '', undefined, 15_000); return r.code === 0 && !/not logged in/i.test(r.out + r.err); },
-  ask: async (bin, { system, prompt, schema, model, signal }) => {
+  ask: async (bin, { system, prompt, schema, model, quick, signal }) => {
     const dir = mkdtempSync(join(tmpdir(), 'learnwithyouragent-agent-'));
     try {
       const schemaFile = join(dir, 'schema.json'), answerFile = join(dir, 'answer.json');
       writeFileSync(schemaFile, JSON.stringify(schema));
       const off = ['shell_tool', 'unified_exec', 'apps', 'plugins', 'multi_agent', 'image_generation', 'browser_use', 'in_app_browser'].flatMap(f => ['--disable', f]);
       const { code, out, err } = await exec(bin, [
-        'exec', '--json', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules', '-s', 'read-only', '-c', 'web_search="disabled"', ...off,
+        'exec', '--json', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules', '-s', 'read-only', '-c', 'web_search="disabled"', ...(quick ? ['-c', 'model_reasoning_effort="low"'] : []), ...off,
         '--output-schema', schemaFile, '-o', answerFile, ...(model ? ['-m', model] : []), '-',
       ], `${system}\n\n${prompt}`, signal);
       if (!existsSync(answerFile)) {

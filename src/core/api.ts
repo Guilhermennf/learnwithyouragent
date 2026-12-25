@@ -163,8 +163,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     if (!t) return missing(c);
     return c.json(jobs.start('Listening to what you said', async ctx => {
       const { data } = await agent.ask(ctx, 'feedback', FeedbackSchema, coach(p), feedbackPrompt(t));
-      talks.setFeedback(t.id, data);
-      return data;
+      return talks.setFeedback(t.id, data);
     }));
   });
   app.post('/api/turn', async c => {

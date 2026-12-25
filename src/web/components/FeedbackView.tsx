@@ -11,7 +11,7 @@ export function FeedbackView({ feedback, topicId, sessionId, compact }: { feedba
       <h3 className="feedback-head">{feedback.headline}</h3>
       {feedback.worked.length > 0 && <div className="feedback-worked"><h4>What worked</h4><ul>{feedback.worked.map((w, i) => <li key={i}><Icon name="check" size={18} />{w}</li>)}</ul></div>}
       {feedback.structure && <p>{feedback.structure}</p>}
-      {feedback.fixes.length > 0 && (
+      {feedback.fixes.length > 0 ? (
         <ol className="fixes">
           {feedback.fixes.map((f, i) => (
             <li key={i}>
@@ -21,7 +21,8 @@ export function FeedbackView({ feedback, topicId, sessionId, compact }: { feedba
             </li>
           ))}
         </ol>
-      )}
+      ) : <p className="feedback-clean"><Icon name="check" size={18} />No corrections this time.</p>}
+      {!!feedback.misheard?.length && <p className="hint">Heard wrong by the computer, not said wrong by you: {feedback.misheard.map(m => `“${m.heard}” for “${m.meant}”`).join(', ')}.</p>}
       {lines.length > 0 && (
         <div className="improved">
           <h4>Your message, said well</h4>

@@ -95,6 +95,8 @@ export const FeedbackSchema = z.object({
     situation: z.string().max(200).describe('When you would say it, without giving the sentence away'),
     gap: z.string().max(400).describe('The better sentence with its key words replaced by ____'),
   })).max(6),
+  /** what speech recognition got wrong. The learner said it right */
+  misheard: z.array(z.object({ heard: z.string().max(120), meant: z.string().max(120) })).max(12).default([]),
   improved: z.string().max(4000),
   next: z.string().max(240),
 });

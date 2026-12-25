@@ -18,6 +18,19 @@ const toTalk = (r: Row, files: Recordings): Talk => ({
   hasAudio: !!r.audio && files.has(r.audio), feedback: r.feedback ? JSON.parse(r.feedback) : null, createdAt: r.created_at,
 });
 
+const letters = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/**
+ * Three things an agent may never do, checked by code: quote words that the learner did not say, "correct" a sentence
+ * into itself, and blame the learner for a word that speech recognition got wrong. Agents do all three sometimes.
+ */
+export function checkFeedback(feedback: Feedback, { transcript, mode }: Pick<Talk, 'transcript' | 'mode'>): Feedback {
+  const all = letters(transcript), said = (quote: string) => quote.split(/\.{3}|…/).every(part => all.includes(letters(part))); // a long quote may leave out its middle
+  const misheard = mode === 'write' ? [] : feedback.misheard.filter(m => letters(m.heard) && said(m.heard) && letters(m.heard) !== letters(m.meant));
+  const plain = mode === 'write' ? (s: string) => s.trim() : letters; // capitals and commas count only when they were typed
+  const meant = (s: string) => misheard.reduce((text, m) => text.replaceAll(letters(m.heard), letters(m.meant)), plain(s));
+  return { ...feedback, misheard, fixes: feedback.fixes.filter(f => said(f.said) && plain(f.said) !== plain(f.better) && meant(f.said) !== plain(f.better)) };
+}
+
 export function talkStore(db: DB, files: Recordings) {
   const row = (id: string) => db.get<Row>('SELECT * FROM talks WHERE id = ? AND deleted_at IS NULL', id);
   const get = (id: string) => { const r = row(id); return r ? toTalk(r, files) : null; };
@@ -36,7 +49,11 @@ export function talkStore(db: DB, files: Recordings) {
   /** The name of the recording, when it is still here. */
   const audioFile = (id: string) => { const r = row(id); return r?.audio && files.has(r.audio) ? r.audio : null; };
   const setTranscript = (id: string, transcript: string) => db.patch('talks', id, { transcript });
-  const setFeedback = (id: string, feedback: Feedback) => db.patch('talks', id, { feedback: JSON.stringify(feedback) });
+  const setFeedback = (id: string, feedback: Feedback) => {
+    const good = checkFeedback(feedback, get(id)!);
+    db.patch('talks', id, { feedback: JSON.stringify(good) });
+    return good;
+  };
   const list = (limit = 100) => db.all<Row>(`SELECT * FROM talks WHERE deleted_at IS NULL AND mode <> 'shadow' ORDER BY created_at DESC LIMIT ?`, limit).map(r => toTalk(r, files));
   const remove = (id: string) => {
     const file = audioFile(id);

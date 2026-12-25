@@ -108,7 +108,7 @@ test('the log counts what the agent did, and holds no word of it', async () => {
 });
 
 test('Claude Code and Codex say what a request took', async () => {
-  const request = { system: 's', prompt: 'p', schema: {}, model: '', signal: new AbortController().signal }, by = (id: string) => programs.find(p => p.id === id)!;
+  const request = { system: 's', prompt: 'p', schema: {}, model: '', quick: false, signal: new AbortController().signal }, by = (id: string) => programs.find(p => p.id === id)!;
   ensureFolders();
   const claude = standIn('claude', "console.log(JSON.stringify({ structured_output: { say: 'Hi' }, usage: { input_tokens: 5, cache_read_input_tokens: 90, output_tokens: 7 }, modelUsage: { 'small-one': { outputTokens: 1 }, 'big-one': { outputTokens: 7 } } }));");
   try { assert.deepEqual(await by('claude').ask(request), { answer: { say: 'Hi' }, model: 'big-one', tokens: { in: 95, out: 7 } }); } finally { claude.remove(); }

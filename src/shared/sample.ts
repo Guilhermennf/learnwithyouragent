@@ -26,17 +26,20 @@ const PLAN = {
   ],
 };
 
+/** Not written for the sample: the real answer of Claude Code to this talk, 25 December 2026. */
 const INCIDENT: Feedback = {
-  headline: 'Your main point came first this time. Now make the timeline clearer.',
-  worked: ['You said who was affected in your second sentence.', 'You finished with a clear next step.'],
-  structure: 'Problem, effect, cause, next step: that order works. Give the time of each step, so nobody has to ask.',
+  headline: 'Fix your tenses: use simple past for finished events, not present perfect.',
+  worked: ['“About two hundred customers could not pay” — clear, concrete impact with a number.', '“We put the index back, and the payments came back in five minutes” — clear cause and result.'],
+  structure: 'Yes, the main point (the service was down) comes first, and a listener can follow the order: what broke, who it hit, the fix, next steps.',
   fixes: [
-    { said: 'The payment service was down since nine until ten.', better: 'The payment service was down from nine to ten.', why: 'Use “from … to” for a period that is over. “Since” needs an action that still continues.', kind: 'grammar', situation: 'You say how long a problem lasted.', gap: 'The payment service was down ____ nine ____ ten.' },
-    { said: 'We have found the bug yesterday.', better: 'We found the bug yesterday.', why: '“Yesterday” is a finished time, so use the simple past.', kind: 'grammar', situation: 'You say when the cause was found.', gap: 'We ____ the bug yesterday.' },
-    { said: 'I will explain you what we changed.', better: 'I will explain what we changed.', why: 'In English you explain something, or explain it to somebody.', kind: 'natural phrasing', situation: 'You start to describe the fix.', gap: 'I will ____ what we changed.' },
+    { said: 'The payment service was down since nine until ten yesterday.', better: 'The payment service was down from nine to ten yesterday.', why: '“Since... until” don’t pair together; fluent speakers say “from... to”.', kind: 'word choice', situation: 'Giving the exact time range an incident lasted.', gap: 'The payment service was down ____ nine ____ ten yesterday.' },
+    { said: 'We have found the bug yesterday.', better: 'We found the bug yesterday.', why: '“Yesterday” needs simple past, not present perfect.', kind: 'grammar', situation: 'Saying when your team found the cause of a bug.', gap: 'We ____ the bug yesterday.' },
+    { said: 'I will explain you what we changed.', better: 'Let me explain what we changed.', why: '“Explain” doesn’t take a direct object for the person; use “explain to you” or drop “you”.', kind: 'grammar', situation: 'Introducing a short explanation of a fix to the team.', gap: '____ ____ what we changed.' },
+    { said: 'Today we are adding an alert for slow queries, so we see the problem before the customers.', better: 'Today we’re adding an alert for slow queries, so we can see the problem before customers do.', why: 'Missing the modal “can” and the comparison needs “customers do” to be complete.', kind: 'grammar', situation: 'Explaining a fix that catches issues before users notice.', gap: 'so we ____ see the problem before customers ____.' },
   ],
-  improved: 'The payment service was down from nine to ten yesterday. About two hundred customers could not pay. We found the bug quickly: a new version removed an index, so every query became slow. I will explain what we changed. We put the index back, and payments were working again five minutes later. Today we are adding an alert for slow queries, so we see a problem before our customers do. Next, we will test every new version with real traffic.',
-  next: 'Say it again in 60 seconds, and give one time for each step.',
+  misheard: [],
+  improved: 'The payment service was down from nine to ten yesterday. About two hundred customers could not pay. We found the bug yesterday: a new version removed an index, so every query became slow. Let me explain what we changed. We put the index back, and payments came back in five minutes. Today we’re adding an alert for slow queries, so we can see the problem before customers do. The next step is to test every new version with real traffic.',
+  next: 'Practice simple past tense for finished events: use it instead of present perfect when you give a time word like “yesterday”.',
 };
 const UPDATE: Feedback = {
   headline: 'Clear and short. Your listener knows what is next.',
@@ -46,6 +49,7 @@ const UPDATE: Feedback = {
     { said: 'I am working in the checkout since Monday.', better: 'I have been working on the checkout since Monday.', why: 'It started on Monday and still continues, so use “have been working”.', kind: 'grammar', situation: 'You say how long you have had a task.', gap: 'I have ____ ____ on the checkout since Monday.' },
     { said: 'I depend of the design team.', better: 'I depend on the design team.', why: 'It is always “depend on”.', kind: 'word choice', situation: 'You say who you are waiting for.', gap: 'I ____ ____ the design team.' },
   ],
+  misheard: [],
   improved: 'I have been working on the checkout since Monday. The error message is ready. Next, I will connect it to the payment service. I depend on the design team for one icon, so I will ask them after this meeting. The old message was the same for every error, so customers did not know what to do. The new one says what happened and how to try again.',
   next: 'Start with the result: “The error message is ready.”',
 };
@@ -81,8 +85,8 @@ const CARDS: Kept[] = [
   ['You close your update.', 'That’s all from me. Any questions?', 14, 38, 8],
   ['You open an incident update.', 'We started seeing login errors around ten this morning.', 3, 8, 3],
   ['You say when the cause was found.', 'We found the bug yesterday.', 0, 0, 0, 'We have found the bug yesterday.'],
-  ['You say how long a problem lasted.', 'The payment service was down from nine to ten.', 0, 0, 0, 'The payment service was down since nine until ten.'],
-  ['You start to describe the fix.', 'I will explain what we changed.', 0, 0, 0, 'I will explain you what we changed.'],
+  ['You say how long a problem lasted.', 'The payment service was down from nine to ten yesterday.', 0, 0, 0, 'The payment service was down since nine until ten yesterday.'],
+  ['You start to describe the fix.', 'Let me explain what we changed.', 0, 0, 0, 'I will explain you what we changed.'],
 ];
 
 /** The same shape as a backup file, with every date counted back from now. */

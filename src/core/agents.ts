@@ -9,7 +9,10 @@ const DAY = 86_400_000;
 type Result = 'ok' | /** two answers that the app could not read */ 'unreadable' | 'failed' | 'cancelled';
 type LogRow = { at: number; job: AgentJob; agent: string; model: string; tries: number; seconds: number; tokens_in: number | null; tokens_out: number | null; result: Result };
 
-export type AgentRequest = { system: string; prompt: string; schema: object; model: string; signal: AbortSignal };
+/** The learner waits for these. With less thinking, feedback took 12 seconds and not 54, and found the same mistakes. See evals/. */
+const QUICK: AgentJob[] = ['feedback', 'roleplay', 'cards', 'videos'];
+
+export type AgentRequest = { /** a small job that needs little thinking */ quick: boolean; system: string; prompt: string; schema: object; model: string; signal: AbortSignal };
 /** Not every agent says which model answered, or how many tokens that took. */
 export type Answer = { answer: unknown; model?: string; tokens?: { in: number; out: number } };
 /** One way to reach an AI: a program on this computer, or a service that the learner connected on the website. */
@@ -65,7 +68,7 @@ export function agents(db: DB, adapters: Adapter[]) {
       tries++;
       if (!adapter) return parseAnswer(await ctx.paste(`${system}\n\n${prompt}${problem}\n\nAnswer with one JSON object that matches this JSON Schema, and nothing else:\n${JSON.stringify(json)}`,
         problem ? 'The app could not read that answer. This new request tells your chatbot what to fix: copy it, send it in the same chat, and paste the next answer.' : undefined));
-      const reply = await adapter.ask({ system, prompt: prompt + problem, schema: json, model, signal: ctx.signal });
+      const reply = await adapter.ask({ system, prompt: prompt + problem, schema: json, model, quick: QUICK.includes(job), signal: ctx.signal });
       model = reply.model ?? model;
       if (reply.tokens) tokens = { in: (tokens?.in ?? 0) + reply.tokens.in, out: (tokens?.out ?? 0) + reply.tokens.out };
       return parseAnswer(reply.answer);

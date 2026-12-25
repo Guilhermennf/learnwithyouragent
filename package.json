@@ -46,6 +46,7 @@
     "pack": "node --disable-warning=ExperimentalWarning scripts/build-pack.ts",
     "check": "tsc -p .",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.ts\"",
+    "eval": "node --disable-warning=ExperimentalWarning evals/run.ts",
     "test:e2e": "npm run site && node --disable-warning=ExperimentalWarning --test \"e2e/*.test.ts\"",
     "build": "vite build --logLevel warn && tsc -p tsconfig.build.json",
     "site": "vite build --mode site --logLevel warn",

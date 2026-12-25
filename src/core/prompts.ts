@@ -77,13 +77,14 @@ export const feedbackPrompt = (t: { mode: Drill | 'free'; prompt: string; transc
 ${data('task', t.prompt)}
 ${data(t.mode === 'write' ? 'text' : 'transcript', t.transcript)}
 ${t.mode === 'write' ? '' : `Measured: ${t.wpm} words per minute, ${t.pauses} pauses longer than 2 seconds.
-The transcript comes from speech recognition. Ignore punctuation, capital letters and commas. When a word is wrong but sounds like the right one, assume the recognizer misheard and do not list it.`}
+The transcript comes from speech recognition. Ignore punctuation, capital letters and commas. When a word makes no sense but sounds like one that does, the recognizer misheard, and the learner said it right. This is common with names and technical words, such as "my sequel" for MySQL.`}
 
 - headline: the one change that would help most, as an instruction, at most 14 words.
 - worked: 1 or 2 things that worked, quoting their own words. No empty praise.
 - structure: did the main point come first, and could a listener follow? One or two sentences.
-- fixes: at most 5, the ones that hurt understanding or credibility most. "said" is an exact quote. "better" is the full natural sentence. "why" is at most 20 words. Skip anything that is only a matter of taste.
+- fixes: real mistakes only: wrong grammar, a word with the wrong meaning, or a phrase that no fluent colleague would say. At most 5, the ones that hurt understanding or credibility most. "said" is an exact quote. "better" is the full natural sentence. "why" is at most 20 words. Correct English is never a fix, also when you would say it shorter or with another word: use your version in "improved" instead. A good talk has no fixes, and then the list stays empty.
   "situation" and "gap" turn the fix into a review card: situation is the moment they would say it (at most 12 words, must not give the sentence away); gap is "better" with 2 to 4 key words replaced by ____.
+- misheard: ${t.mode === 'write' ? 'an empty list.' : '"heard" is a word or name exactly as the recognizer wrote it, "meant" is what the learner said. These are never fixes. Use the right word in "improved".'}
 - improved: what they said, said well. Their ideas and facts, nothing invented, no longer than the original, in short sentences that are easy to say. This is the text they will shadow next.
 - next: one thing to focus on in the next round.
 If there is too little speech to judge, say so in headline, leave fixes empty and use improved for a short example answer to the task.`;

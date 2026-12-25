@@ -1,3 +1,4 @@
+import { checkFeedback } from '../src/core/talks.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { itemCues, turnSeconds } from '../src/shared/cues.ts';
@@ -56,4 +57,19 @@ test('in a comparison each side appears while the narrator talks about it', () =
   assert.ok(c.right.every(t => t >= 4.1));
   const unclear = itemCues({ ...scene, labels: ['Known', 'Not known yet'] }, [{ text: 'Separate what you know from what you do not.', start: 0, end: 4 }]);
   assert.equal(unclear.split, null);
+});
+
+test('feedback keeps only corrections of what the learner really said', () => {
+  const fix = (said: string, better: string) => ({ said, better, why: '', kind: 'grammar' as const, situation: '', gap: '' });
+  const check = (transcript: string, fixes: ReturnType<typeof fix>[], misheard: { heard: string; meant: string }[] = [], mode: 'talk' | 'write' = 'talk') =>
+    checkFeedback({ headline: 'x', worked: [], structure: '', fixes, misheard, improved: '', next: '' }, { transcript, mode });
+  const said = 'We has put a cash in front of it. We use read is for this, and it work good.';
+  const real = [fix('it work good', 'it works well'), fix('We has put ... in front of it', 'We put a cache in front of it'), fix('', 'Say the result first.')];
+  assert.deepEqual(check(said, [...real, fix('It are nice', 'It is nice'), fix('in front of it.', 'In front of it')]).fixes, real, 'no invented quotes, and nothing that changes only a dot');
+
+  const heard = [{ heard: 'cash', meant: 'cache' }, { heard: 'read is', meant: 'Redis' }];
+  const blamed = [fix('put a cash in front of it', 'put a cache in front of it'), fix('We use read is for this', 'We use Redis for this')], both = fix('We has put a cash', 'We have put a cache');
+  assert.deepEqual(check(said, [...blamed, both], heard).fixes, [both], 'a misheard word is not a mistake, but the rest of the sentence can be one');
+  assert.deepEqual(check(said, [], [...heard, { heard: 'sequel', meant: 'SQL' }, { heard: 'it', meant: 'It' }]).misheard, heard);
+  assert.equal(check('i think so', [fix('i think so', 'I think so')], [], 'write').fixes.length, 1, 'what was typed can have a wrong capital letter');
 });

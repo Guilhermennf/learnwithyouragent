@@ -1,0 +1,730 @@
+{
+ "agent": "Claude Code",
+ "note": "",
+ "model": "claude-sonnet-5",
+ "date": "2026-12-25",
+ "replies": {
+  "code-review": {
+   "answer": {
+    "headline": "Fix small grammar slips like missing subjects and wrong prepositions.",
+    "worked": [
+     "\"My only worry is the function that sends the emails\" states the concern clearly and directly.",
+     "\"Last month it took eight seconds to answer\" gives a concrete fact that supports the point well."
+    ],
+    "structure": "The main point, the worry about the email function, came first and the explanation followed clearly. A listener could follow the logic from problem to suggestion to next step.",
+    "fixes": [
+     {
+      "said": "Is better to put this work in a queue",
+      "better": "It's better to put this work in a queue",
+      "why": "English needs a subject before the verb; \"is\" alone is not correct.",
+      "kind": "grammar",
+      "situation": "Starting a sentence to suggest a better approach",
+      "gap": "____ better to put this work in a ____"
+     },
+     {
+      "said": "I can explain you how we did it",
+      "better": "I can explain to you how we did it",
+      "why": "The verb \"explain\" needs \"to\" before the person you are talking to.",
+      "kind": "grammar",
+      "situation": "Offering to show a colleague how something was done before",
+      "gap": "I can explain ____ ____ how we did it"
+     },
+     {
+      "said": "The rest depends of your deadline",
+      "better": "The rest depends on your deadline",
+      "why": "\"Depends\" always takes \"on\", not \"of\".",
+      "kind": "grammar",
+      "situation": "Saying the next step relies on someone else's timeline",
+      "gap": "The rest depends ____ your ____"
+     }
+    ],
+    "misheard": [],
+    "improved": "I looked at your pull request. The main idea is good. My only worry is the function that sends the emails. It runs inside the request, so the user has to wait. It's better to put this work in a queue, because the mail server is sometimes slow. Last month it took eight seconds to answer. I can explain to you how we did it in the billing service. The rest depends on your deadline. We can also do it in a second pull request.",
+    "next": "Practice using \"to\" after explain and \"on\" after depends, until they feel automatic."
+   },
+   "tries": 1,
+   "seconds": 11.5,
+   "tokens": 3059
+  },
+  "interview": {
+   "answer": {
+    "headline": "Speak a bit faster and fix verb tenses to sound more natural.",
+    "worked": [
+     "\"it made the search twice as fast\" is a clear, concrete result with a number",
+     "You gave a clear structure: background, current job, biggest project, goal"
+    ],
+    "structure": "You started with background, then job, then project, then goal. A listener can follow it, but the goal (the main point for this question) could come earlier or get more emphasis.",
+    "fixes": [
+     {
+      "said": "I work with Java since 2021",
+      "better": "I have worked with Java since 2021",
+      "why": "Use present perfect with 'since' for actions that started in the past and continue now.",
+      "kind": "grammar",
+      "situation": "Saying how long you have worked with a tool or language",
+      "gap": "I ____ ____ with Java since 2021"
+     },
+     {
+      "said": "I am responsible for to build the checkout",
+      "better": "I am responsible for building the checkout",
+      "why": "After 'responsible for', use the -ing form, not 'to' plus verb.",
+      "kind": "grammar",
+      "situation": "Describing your main responsibility at work",
+      "gap": "I am responsible for ____ the checkout"
+     },
+     {
+      "said": "Now I look for an international team",
+      "better": "Now I am looking for an international team",
+      "why": "Use present continuous for a search happening right now, not simple present.",
+      "kind": "grammar",
+      "situation": "Talking about a goal you are actively working on now",
+      "gap": "Now I ____ ____ for an international team"
+     }
+    ],
+    "misheard": [],
+    "improved": "I'm a backend developer from Recife, in Brazil. I have worked with Java since 2021. Before that, I studied computer science. In my current job, I'm responsible for building the checkout of an online shop. About two million people use it every month. My biggest project was a new search page, and it made the search twice as fast. Now I'm looking for an international team, because I want to learn from people with more experience than me.",
+    "next": "Practice saying the improved version with no pauses longer than 2 seconds."
+   },
+   "tries": 1,
+   "seconds": 11.7,
+   "tokens": 3047
+  },
+  "stand-up": {
+   "answer": {
+    "headline": "Fix the small grammar slips so your update sounds fully fluent.",
+    "worked": [
+     "\"Yesterday I finished the export button and opened the pull request\" is clear and direct.",
+     "You followed the done, next, blocked structure well."
+    ],
+    "structure": "Yes, the main point came first and a listener could follow done, next, blocked without trouble.",
+    "fixes": [
+     {
+      "said": "I also fixed the login bug that Marina found it on Monday",
+      "better": "I also fixed the login bug that Marina found on Monday",
+      "why": "The extra \"it\" after \"found\" is wrong; the relative clause already has its object.",
+      "kind": "grammar",
+      "situation": "Describing a bug someone else reported before you fixed it",
+      "gap": "I also fixed the login bug that Marina ____ on Monday"
+     },
+     {
+      "said": "the staging database didn't worked this morning",
+      "better": "the staging database didn't work this morning",
+      "why": "After \"didn't\", use the base form of the verb, not the past form.",
+      "kind": "grammar",
+      "situation": "Explaining a blocker about a system that failed earlier",
+      "gap": "the staging database didn't ____ this morning"
+     },
+     {
+      "said": "I pretend to finish everything before Thursday",
+      "better": "I plan to finish everything before Thursday",
+      "why": "\"Pretend\" means to fake something; you meant \"plan\", a common false friend from Portuguese.",
+      "kind": "word choice",
+      "situation": "Telling your team when you expect to complete your work",
+      "gap": "I ____ to finish everything before Thursday"
+     }
+    ],
+    "misheard": [],
+    "improved": "Good morning. Yesterday I finished the export button and opened the pull request. I also fixed the login bug that Marina found on Monday. Today I will write the tests for the export. I have one problem. The staging database didn't work this morning, so I could not test with real data. I need somebody from the platform team to look at it. I plan to finish everything before Thursday.",
+    "next": "Practice the verb forms after \"didn't\" and \"that\" clauses before your next stand-up."
+   },
+   "tries": 1,
+   "seconds": 11.8,
+   "tokens": 3132
+  },
+  "disagree": {
+   "answer": {
+    "headline": "Fix small grammar slips so your clear plan sounds even stronger.",
+    "worked": [
+     "\"My suggestion is to write the tests first, and then to change one part every week\" gives a clear, concrete plan.",
+     "\"That way we can stop at any time\" is a short, strong closing line."
+    ],
+    "structure": "You start by agreeing, then explain the risk, then give a clear alternative plan. A listener can follow this easily.",
+    "fixes": [
+     {
+      "said": "I'm agree that a rewrite would give us cleaner code",
+      "better": "I agree that a rewrite would give us cleaner code",
+      "why": "Agree is a verb in English, not an adjective after \"be\".",
+      "kind": "grammar",
+      "situation": "You want to say you agree with a colleague's idea",
+      "gap": "I ____ that a rewrite would give us cleaner code"
+     },
+     {
+      "said": "we need to discuss about the risk",
+      "better": "we need to discuss the risk",
+      "why": "Discuss already means \"talk about\", so \"about\" is extra.",
+      "kind": "grammar",
+      "situation": "You want to say the team should talk over a problem",
+      "gap": "we need to ____ the risk"
+     },
+     {
+      "said": "If we would have two free months, I would say yes",
+      "better": "If we had two free months, I would say yes",
+      "why": "This is a hypothetical: use the simple past after \"if\", not \"would have\".",
+      "kind": "grammar",
+      "situation": "You imagine a different situation and say what you would do",
+      "gap": "If we ____ two free months, I would say yes"
+     }
+    ],
+    "misheard": [],
+    "improved": "I agree that a rewrite would give us cleaner code. But we need to discuss the risk. The old module has no tests, and nobody on the team wrote it. If we had two free months, I would say yes. But we only have three weeks before the release. My suggestion is to write the tests first, and then change one part every week. That way we can stop at any time.",
+    "next": "Practice the real conditional: \"if\" plus simple past, then \"would\" plus base verb."
+   },
+   "tries": 1,
+   "seconds": 10.7,
+   "tokens": 3057
+  },
+  "system-design": {
+   "answer": {
+    "headline": "Slow down less with pauses; keep grammar simple and steady instead of freezing.",
+    "worked": [
+     "The first one receives the events from the orders.",
+     "The hard part is the order of the messages."
+    ],
+    "structure": "You started with the big picture and moved to one clear detail about message order. A listener could follow the flow easily.",
+    "fixes": [
+     {
+      "said": "It is composed by three services.",
+      "better": "It is made up of three services.",
+      "why": "Native speakers use \"made up of\" or \"composed of\", not \"composed by\".",
+      "kind": "grammar",
+      "situation": "Describing the parts that make up a system.",
+      "gap": "It is ____ ____ three services."
+     },
+     {
+      "said": "Before Kafka, we was using a simple table in the database.",
+      "better": "Before Kafka, we were using a simple table in the database.",
+      "why": "Subject \"we\" needs \"were\", not \"was\".",
+      "kind": "grammar",
+      "situation": "Talking about something your team did in the past.",
+      "gap": "Before Kafka, we ____ using a simple table."
+     },
+     {
+      "said": "the application have a strange behavior",
+      "better": "the application behaves in a strange way",
+      "why": "\"Have\" doesn't fit here; use a verb for how something acts.",
+      "kind": "word choice",
+      "situation": "Explaining a bug caused by wrong message order.",
+      "gap": "the application ____ in a ____ way"
+     }
+    ],
+    "misheard": [],
+    "improved": "Our system sends messages to drivers. It is made up of three services. The first one gets events from orders. The second one decides who needs a message. The third one sends it to the phone. We use Kafka between them. So if one service stops, the messages just wait. Before Kafka, we used a simple table in the database. That was too slow when we had more than ten thousand orders an hour. The hard part is message order. If a driver gets messages in the wrong order, the app behaves in a strange way.",
+    "next": "Practice short past-tense sentences out loud: \"we were\", \"it was\", to stop them before they freeze."
+   },
+   "tries": 1,
+   "seconds": 13.2,
+   "tokens": 3296
+  },
+  "estimate": {
+   "answer": {
+    "headline": "Fix the two grammar slips: 'did a mistake' and 'he said me'",
+    "worked": [
+     "You led with the key fact: 'The import will be late.'",
+     "You gave a clear plan: 'my plan is to finish the new format on Wednesday'"
+    ],
+    "structure": "Yes, the main point came first and a listener could follow the story from problem to cause to plan.",
+    "fixes": [
+     {
+      "said": "I did a mistake in my estimate",
+      "better": "I made a mistake in my estimate",
+      "why": "The verb for 'mistake' is 'make', not 'do', in English.",
+      "kind": "word choice",
+      "situation": "Explaining why your first estimate was wrong",
+      "gap": "I ____ a mistake in my estimate"
+     },
+     {
+      "said": "he said me that we can release",
+      "better": "he told me that we can release",
+      "why": "'Said me' is wrong; use 'told me' when naming who you spoke to.",
+      "kind": "grammar",
+      "situation": "Reporting what a colleague told you directly",
+      "gap": "he ____ me that we can release"
+     },
+     {
+      "said": "It will be more easy to add the old one",
+      "better": "It will be easier to add the old one",
+      "why": "Short adjectives like 'easy' take '-er', not 'more easy'.",
+      "kind": "grammar",
+      "situation": "Comparing how hard two tasks will be",
+      "gap": "It will be ____ to add the old one"
+     }
+    ],
+    "misheard": [],
+    "improved": "The import will be late. I said it would take three days, but it needs at least five. I made a mistake in my estimate, because I didn't know the files have different formats. Yesterday I found two formats nobody told me about. I already talked to Paulo, and he told me we can release without the old format. So my plan is to finish the new format by Wednesday. It will be easier to add the old one after the release.",
+    "next": "Practice 'make a mistake' and 'tell someone' until they feel automatic."
+   },
+   "tries": 1,
+   "seconds": 15.3,
+   "tokens": 6626
+  },
+  "rag": {
+   "answer": {
+    "headline": "Use \"information\" (no \"s\") and fix verb tenses to sound more natural.",
+    "worked": [
+     "RAG does not solve everything. If the search is bad, the answer is bad too.",
+     "You explained the flow clearly: split, embed, search, send to model."
+    ],
+    "structure": "Yes, the main point came first and a listener could follow the steps easily.",
+    "fixes": [
+     {
+      "said": "these informations",
+      "better": "this information",
+      "why": "Information is uncountable in English, so it never takes an -s.",
+      "kind": "grammar",
+      "situation": "Explaining what data the model uses to answer",
+      "gap": "The model uses this ____ to answer."
+     },
+     {
+      "said": "we realized a test",
+      "better": "we ran a test",
+      "why": "\"Realize\" means to understand, not to perform; \"run a test\" is the natural phrase.",
+      "kind": "word choice",
+      "situation": "Describing a check you did before changing something",
+      "gap": "That is why we ____ with fifty real questions."
+     },
+     {
+      "said": "When a user makes a question",
+      "better": "When a user asks a question",
+      "why": "\"Ask a question\" is the fixed phrase fluent speakers use.",
+      "kind": "natural phrasing",
+      "situation": "Describing what triggers the search step",
+      "gap": "When a user ____ a question, we look for the closest parts."
+     }
+    ],
+    "misheard": [],
+    "improved": "RAG means we give the model the right documents before it answers. First, we split our documents into small parts and save an embedding for each part. When a user asks a question, we look for the five parts closest to it. Then we send them to the model with the question. The model uses this information to answer, and it can also show the source. RAG doesn't solve everything. If the search is bad, the answer is bad too. That's why we ran a test with fifty real questions before we changed the prompt.",
+    "next": "Practice using \"information\" without -s and \"run a test\" instead of \"realize a test\"."
+   },
+   "tries": 1,
+   "seconds": 8.5,
+   "tokens": 2914
+  },
+  "incident": {
+   "answer": {
+    "headline": "Fix your tenses: use simple past for finished events, not present perfect.",
+    "worked": [
+     "\"About two hundred customers could not pay\" — clear, concrete impact with a number.",
+     "\"We put the index back, and the payments came back in five minutes\" — clear cause and result."
+    ],
+    "structure": "Yes, the main point (the service was down) comes first, and a listener can follow the order: what broke, who it hit, the fix, next steps.",
+    "fixes": [
+     {
+      "said": "The payment service was down since nine until ten yesterday.",
+      "better": "The payment service was down from nine to ten yesterday.",
+      "why": "\"Since... until\" don't pair together; fluent speakers say \"from... to\".",
+      "kind": "word choice",
+      "situation": "Giving the exact time range an incident lasted.",
+      "gap": "The payment service was down ____ nine ____ ten yesterday."
+     },
+     {
+      "said": "We have found the bug yesterday.",
+      "better": "We found the bug yesterday.",
+      "why": "\"Yesterday\" needs simple past, not present perfect.",
+      "kind": "grammar",
+      "situation": "Saying when your team found the cause of a bug.",
+      "gap": "We ____ the bug yesterday."
+     },
+     {
+      "said": "I will explain you what we changed.",
+      "better": "Let me explain what we changed.",
+      "why": "\"Explain\" doesn't take a direct object for the person; use \"explain to you\" or drop \"you\".",
+      "kind": "grammar",
+      "situation": "Introducing a short explanation of a fix to the team.",
+      "gap": "____ ____ what we changed."
+     },
+     {
+      "said": "Today we are adding an alert for slow queries, so we see the problem before the customers.",
+      "better": "Today we're adding an alert for slow queries, so we can see the problem before customers do.",
+      "why": "Missing the modal \"can\" and the comparison needs \"customers do\" to be complete.",
+      "kind": "grammar",
+      "situation": "Explaining a fix that catches issues before users notice.",
+      "gap": "so we ____ see the problem before customers ____."
+     }
+    ],
+    "misheard": [],
+    "improved": "The payment service was down from nine to ten yesterday. About two hundred customers could not pay. We found the bug yesterday: a new version removed an index, so every query became slow. Let me explain what we changed. We put the index back, and payments came back in five minutes. Today we're adding an alert for slow queries, so we can see the problem before customers do. The next step is to test every new version with real traffic.",
+    "next": "Practice simple past tense for finished events: use it instead of present perfect when you give a time word like \"yesterday\"."
+   },
+   "tries": 1,
+   "seconds": 31.1,
+   "tokens": 14152
+  },
+  "demo": {
+   "answer": {
+    "headline": "Fix small grammar slips like \"don't appear\" and \"until Friday\" to sound more natural.",
+    "worked": [
+     "You gave clear numbers: \"two hours\" vs \"ten minutes\" shows the value well.",
+     "You named the problem honestly: \"We still have one bug.\""
+    ],
+    "structure": "Yes, you started with what you built, explained the benefit, then the open bug. A listener can follow easily.",
+    "fixes": [
+     {
+      "said": "the total don't appear",
+      "better": "the total doesn't appear",
+      "why": "Third person singular needs \"doesn't\", not \"don't\".",
+      "kind": "grammar",
+      "situation": "Describing a bug that affects one specific thing.",
+      "gap": "the total ____ appear"
+     },
+     {
+      "said": "it will be ready until Friday",
+      "better": "it will be ready by Friday",
+      "why": "\"By\" means before a deadline; \"until\" means continuing up to that time.",
+      "kind": "word choice",
+      "situation": "Giving a deadline for a fix or a task.",
+      "gap": "it will be ready ____ Friday"
+     },
+     {
+      "said": "This page also allows to download",
+      "better": "This page also lets you download",
+      "why": "\"Allows\" needs an object before the infinitive: \"allows you to\" or use \"lets you\".",
+      "kind": "grammar",
+      "situation": "Explaining a feature that lets users do something.",
+      "gap": "This page also ____ ____ download"
+     }
+    ],
+    "misheard": [],
+    "improved": "This is the new page for invoices. Here you see all the invoices of the month. You can filter them by status. When I press this button, the system creates the PDF and sends it to the customer. Before this, the finance team did it by hand. It took almost two hours every day. Now it takes ten minutes. This page also lets you download everything in one file. We still have one bug. Sometimes the total doesn't appear on the phone. We are fixing it, and it will be ready by Friday.",
+    "next": "Practice saying \"doesn't\" and \"lets you\" until they feel automatic."
+   },
+   "tries": 1,
+   "seconds": 9.3,
+   "tokens": 2958
+  },
+  "conflict": {
+   "answer": {
+    "headline": "Speak a bit faster and smoother, with fewer long pauses.",
+    "worked": [
+     "\"I decided to talk to him\" shows clear action, not just complaint.",
+     "\"After that, the reviews got faster\" gives a concrete result."
+    ],
+    "structure": "You started with the conflict, then the action, then the result. A listener can follow the story easily.",
+    "fixes": [
+     {
+      "said": "many of them was about style",
+      "better": "many of them were about style",
+      "why": "subject-verb agreement: plural subject needs 'were', not 'was'.",
+      "kind": "grammar",
+      "situation": "Describing several things that shared one quality",
+      "gap": "many of them ____ about style"
+     },
+     {
+      "said": "I asked for him to explain his side",
+      "better": "I asked him to explain his side",
+      "why": "no 'for' needed before the object in this structure.",
+      "kind": "grammar",
+      "situation": "Asking someone to do something for you",
+      "gap": "I asked ____ to explain his side"
+     },
+     {
+      "said": "we stopped to fight",
+      "better": "we stopped fighting",
+      "why": "'stop' plus verb-ing means ending an action; 'stop to fight' means pausing in order to fight.",
+      "kind": "word choice",
+      "situation": "Saying two people no longer do something they used to do",
+      "gap": "we stopped ____"
+     }
+    ],
+    "misheard": [],
+    "improved": "Last year I worked with a developer who never answered my comments in code review. I was angry, but I decided to talk to him. I invited him for coffee, just the two of us, and I asked him to explain his side. He told me he got more than thirty comments every week, and many of them were about style. So we made two rules. First, a tool checks the style. Second, we mark the comments that really matter. After that, reviews got faster, and we stopped fighting.",
+    "next": "Practice saying \"we stopped fighting\" and similar stop + verb-ing phrases out loud."
+   },
+   "tries": 1,
+   "seconds": 9.1,
+   "tokens": 2931
+  },
+  "onboarding": {
+   "answer": {
+    "headline": "Slow down slightly and fix subject-verb agreement to sound more natural.",
+    "worked": [
+     "Every Monday we choose the work for the week, and every Friday we show what we did",
+     "If you have a doubt, ask it in the channel and not in private"
+    ],
+    "structure": "Yes, the main point came first (team intro, then workflow, then advice). A listener can follow it easily.",
+    "fixes": [
+     {
+      "said": "The people here is friendly",
+      "better": "The people here are friendly",
+      "why": "Subject-verb agreement: 'people' is plural, so it needs 'are', not 'is'.",
+      "kind": "grammar",
+      "situation": "When you describe the team's attitude to a new person",
+      "gap": "The people here ____ friendly"
+     },
+     {
+      "said": "they will help you with everything what you need",
+      "better": "they will help you with everything you need",
+      "why": "Extra word 'what' breaks the sentence; it's not needed after 'everything'.",
+      "kind": "grammar",
+      "situation": "When promising support to a new teammate",
+      "gap": "they will help you with everything ____ need"
+     },
+     {
+      "said": "If you have a doubt",
+      "better": "If you have a question",
+      "why": "In English, 'doubt' means distrust, not a question; use 'question' here.",
+      "kind": "word choice",
+      "situation": "When telling someone how to ask about something unclear",
+      "gap": "If you have a ____"
+     }
+    ],
+    "misheard": [],
+    "improved": "Welcome to the team. We are five developers and one designer. Every Monday, we choose the work for the week. Every Friday, we show what we did. You will work with Lucas in your first month. He knows the payment code better than anyone. If you have a question, ask it in the channel, not in private. Other people may have the same question. The people here are friendly. They will help you with everything you need.",
+    "next": "Practice short sentences at a steady pace, and double-check subject-verb agreement before speaking."
+   },
+   "tries": 1,
+   "seconds": 18.7,
+   "tokens": 11005
+  },
+  "correct-stand-up": {
+   "answer": {
+    "headline": "Cut the pauses, keep a steady pace all the way through.",
+    "worked": [
+     "\"Yesterday I finished the invoice filter, and it's already in review.\" - clear done item, easy to follow.",
+     "\"I'm not blocked, but I'd like someone to check the new colors with me.\" - clear ask, with a name and a time."
+    ],
+    "structure": "Yes, you followed done, next, blocked in order, so a listener can follow easily.",
+    "fixes": [],
+    "misheard": [],
+    "improved": "Morning, everyone. Yesterday I finished the invoice filter. It's already in review. Today I'm starting on the PDF export. I'm not blocked, but I'd like someone to check the new colors with me. Sofia, do you have ten minutes after lunch?",
+    "next": "Practice saying it once without stopping, to smooth out the long pauses."
+   },
+   "tries": 1,
+   "seconds": 7.9,
+   "tokens": 2693
+  },
+  "database": {
+   "answer": {
+    "headline": "Fix 'It has three years' and the migration script phrasing.",
+    "worked": [
+     "An order has a customer, items and payments, and we need all of them in one report",
+     "We are also a small team, and everybody knows SQL"
+    ],
+    "structure": "Yes, the main point came first: they chose Postgres over MongoDB and gave the reason right away. A listener can follow the whole explanation easily.",
+    "fixes": [
+     {
+      "said": "It has three years that we use it",
+      "better": "We have been using it for three years",
+      "why": "Wrong structure copied from Portuguese; this is not how English expresses duration.",
+      "kind": "grammar",
+      "situation": "Saying how long you have used a tool or system",
+      "gap": "We have been ____ it for three ____"
+     },
+     {
+      "said": "We have a script for to test every migration",
+      "better": "We have a script to test every migration",
+      "why": "for to is not correct English; just use to before the verb.",
+      "kind": "grammar",
+      "situation": "Explaining the purpose of a tool or script",
+      "gap": "We have a script ____ test every migration"
+     },
+     {
+      "said": "The script is working good",
+      "better": "The script works well",
+      "why": "Good is an adjective; after a verb like works you need the adverb well.",
+      "kind": "grammar",
+      "situation": "Describing how well a tool or process performs",
+      "gap": "The script ____ ____"
+     }
+    ],
+    "misheard": [],
+    "improved": "We chose Postgres instead of MongoDB. The main reason is that our data has many relations. An order has a customer, items and payments, and we need all of them in one report. We are also a small team, and everybody knows SQL. We have been using it for three years, and we have never lost data. The downside is that a schema change needs more care. We have a script to test every migration before release. The script works well.",
+    "next": "Practice saying durations correctly: We have been using it for three years."
+   },
+   "tries": 1,
+   "seconds": 23.8,
+   "tokens": 11202
+  },
+  "correct-incident": {
+   "answer": {
+    "headline": "Cut the long pauses so your update flows without stopping.",
+    "worked": [
+     "\"Checkout was down for twelve minutes this morning\" states the problem right away.",
+     "\"We've rolled it back, and everything works again\" gives a clear fix update."
+    ],
+    "structure": "Yes, the main point came first and the order was easy to follow: what broke, who was affected, the cause, and the next step.",
+    "fixes": [],
+    "misheard": [],
+    "improved": "Checkout was down for twelve minutes this morning. About three hundred customers saw an error. No one was charged twice. The cause was a setting we changed on Monday. We rolled it back, and everything works now. Tomorrow we'll add an alert, so we catch this before our customers do.",
+    "next": "Practice saying this without pausing more than one second between sentences."
+   },
+   "tries": 1,
+   "seconds": 9.6,
+   "tokens": 2861
+  },
+  "correct-trade-off": {
+   "answer": {
+    "headline": "Practice linking sentences so you don't pause between ideas.",
+    "worked": [
+     "\"We had two options\" opened with a clear choice.",
+     "\"The downside is that the build is slow\" named the tradeoff directly."
+    ],
+    "structure": "Yes, the main point (kept the large service) came early, and the listener can follow the choice, the reason, and the cost in order.",
+    "fixes": [],
+    "misheard": [],
+    "improved": "We had two options. We could keep one large service, or split it into smaller ones. We chose to keep the large one. There are only four of us, so one service is easier to test and deploy. The downside is the build is slow. It takes nine minutes. If the team doubles, we'll look at it again.",
+    "next": "Try to cut the pauses between sentences by linking them with words like \"so\" or \"but\"."
+   },
+   "tries": 1,
+   "seconds": 8.1,
+   "tokens": 2730
+  },
+  "correct-question": {
+   "answer": {
+    "headline": "Try to speak without stopping, even if a word feels unsure",
+    "worked": [
+     "\"I like that we can turn the feature off quickly\" is a clear, concrete point.",
+     "The conditional logic \"If that's rare, I'm fine with it. If it happens every day, I think we need a shorter time limit\" is easy to follow."
+    ],
+    "structure": "Yes, you gave your overall opinion first, then asked your question, then explained your reasoning. A listener can follow this easily.",
+    "fixes": [],
+    "misheard": [],
+    "improved": "Thanks for the design document. The plan is clear, and I like that we can turn the feature off quickly. I have one question about the cache. What happens when a price changes while the old price is still cached? If that's rare, I'm fine with it. If it happens every day, we need a shorter time limit.",
+    "next": "Work on smoother delivery. Try to say the whole idea without long pauses in the middle."
+   },
+   "tries": 1,
+   "seconds": 9.5,
+   "tokens": 2880
+  },
+  "misheard-cache": {
+   "answer": {
+    "headline": "Keep the whole story in past tense, from start to finish.",
+    "worked": [
+     "Now ninety percent of the requests never reach the database.",
+     "The page loads in half a second now."
+    ],
+    "structure": "Your main point came first and a listener could follow the story from problem to result.",
+    "fixes": [
+     {
+      "said": "We use read is for this, because the team already knows it.",
+      "better": "We used Redis for this, because the team already knew it.",
+      "why": "Past tense is needed here since you're describing a finished change.",
+      "kind": "grammar",
+      "situation": "Explaining why you picked a tool for a past project",
+      "gap": "We ____ Redis for this, because the team already ____ it."
+     },
+     {
+      "said": "Before, it took almost three.",
+      "better": "Before, it took almost three seconds.",
+      "why": "Leaving out the unit makes the sentence unclear to a listener.",
+      "kind": "clarity",
+      "situation": "Comparing an old time to a new one",
+      "gap": "Before, it took almost three ____."
+     }
+    ],
+    "misheard": [
+     {
+      "heard": "cash",
+      "meant": "cache"
+     },
+     {
+      "heard": "read is",
+      "meant": "Redis"
+     }
+    ],
+    "improved": "We made the product page faster last week. The database was doing the same work again and again, so we put a cache in front of it. Now ninety percent of the requests never reach the database. We used Redis for this, because the team already knew it. Before, the page took almost three seconds to load. Now it takes half a second.",
+    "next": "Tell the whole story in past tense, since it already happened."
+   },
+   "tries": 1,
+   "seconds": 12.8,
+   "tokens": 3208
+  },
+  "order-one-word": {
+   "answer": {
+    "headline": "Start with the result, then explain how the feature works.",
+    "worked": [
+     "\"The search has two steps\" is clear and easy to follow.",
+     "\"We launched it in May\" gives a clear timeline."
+    ],
+    "structure": "You explained the steps before the result, so the listener had to wait to hear why the feature matters. Try giving the result first, then the details.",
+    "fixes": [
+     {
+      "said": "the sales growed by six percent",
+      "better": "sales grew by six percent",
+      "why": "Grew is the correct past tense of grow, not growed.",
+      "kind": "grammar",
+      "situation": "Reporting a result or metric after a launch",
+      "gap": "sales ____ by six percent"
+     }
+    ],
+    "misheard": [],
+    "improved": "We launched a new search in May. Sales grew by six percent. The search works in two steps. First, it finds a hundred products. Then it sorts them by relevance.",
+    "next": "Start with the result or the main point, then give the details that support it."
+   },
+   "tries": 1,
+   "seconds": 7.6,
+   "tokens": 2658
+  },
+  "order-praise": {
+   "answer": {
+    "headline": "Fix \"it have\" and give one more detail about your role.",
+    "worked": [
+     "\"More than eighty clinics use it\" — clear, concrete number",
+     "You picked one project and stuck to it, no wandering"
+    ],
+    "structure": "The main point came first: you named the project right away. A listener could follow, but it stayed short and could use one more sentence on your part in it.",
+    "fixes": [
+     {
+      "said": "it have a calendar",
+      "better": "it has a calendar",
+      "why": "Subject-verb agreement: \"it\" needs \"has\", not \"have\".",
+      "kind": "grammar",
+      "situation": "Describing a feature of a system or app you built",
+      "gap": "it ____ a calendar"
+     },
+     {
+      "said": "the patients can choose the time by themselves",
+      "better": "patients can book their own time slots",
+      "why": "\"By themselves\" is correct but sounds stiff; \"book their own time slots\" is how engineers talk.",
+      "kind": "natural phrasing",
+      "situation": "Explaining a self-service feature to a colleague",
+      "gap": "patients can ____ their own time ____"
+     }
+    ],
+    "misheard": [],
+    "improved": "I'm proud of a project I built for dentists. It's an app with a calendar. Patients can book their own time slots. More than eighty clinics use it now.",
+    "next": "Practice \"it has\" instead of \"it have\" until it feels automatic."
+   },
+   "tries": 1,
+   "seconds": 8.3,
+   "tokens": 2740
+  },
+  "misheard-deploy": {
+   "answer": {
+    "headline": "Slow down a little and use the word rollback instead of go back.",
+    "worked": [
+     "Our deploys are simple",
+     "We deploy about ten times a day"
+    ],
+    "structure": "You started with the main point, that deploys are simple, then walked through the steps in order. A listener can follow it easily.",
+    "fixes": [
+     {
+      "said": "we can go back to the last version in two minutes",
+      "better": "we can roll back to the previous version in two minutes",
+      "why": "Engineers say \"roll back\", not \"go back\", for undoing a deploy.",
+      "kind": "word choice",
+      "situation": "Describing how you undo a bad deployment quickly",
+      "gap": "we can ____ to the ____ version in two minutes"
+     }
+    ],
+    "misheard": [
+     {
+      "heard": "get hub",
+      "meant": "GitHub"
+     },
+     {
+      "heard": "cooper net is",
+      "meant": "Kubernetes"
+     },
+     {
+      "heard": "jason",
+      "meant": "JSON"
+     }
+    ],
+    "improved": "Our deploys are simple. When somebody merges a pull request, GitHub runs the tests. If they pass, the new version goes to staging. After that, one person presses a button, and it goes to production. Everything runs on Kubernetes, so we can roll back to the previous version in two minutes. The settings live in a JSON file next to the code. We deploy about ten times a day.",
+    "next": "Try saying \"roll back\" instead of \"go back\" when you undo a deploy."
+   },
+   "tries": 1,
+   "seconds": 21.9,
+   "tokens": 11514
+  }
+ }
+}

@@ -114,7 +114,7 @@ test('signing in to OpenRouter uses a code that is worthless without our secret'
   await assert.rejects(() => keyFor('old', one.verifier, async () => Response.json({ error: 'expired' }, { status: 400 })), /did not accept/);
 });
 
-const request = { system: 'You are a coach.', prompt: 'Correct this.', schema: { type: 'object' }, model: '', signal: new AbortController().signal };
+const request = { system: 'You are a coach.', prompt: 'Correct this.', schema: { type: 'object' }, model: '', quick: true, signal: new AbortController().signal };
 
 test('a request to OpenRouter asks for our exact shape, from free models first', async () => {
   let init: RequestInit | undefined;
