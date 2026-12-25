@@ -5,9 +5,8 @@ import { api } from '../lib/api.ts';
 import { useApp, useKeys } from '../lib/app.tsx';
 import { guessMarks, lineAudio, prepare, say, stopSaying } from '../lib/say.ts';
 import { Stage } from './Stage.tsx';
-import { Button, Choice, Icon } from './ui.tsx';
+import { Button, Choice, Icon, Speed } from './ui.tsx';
 
-const RATES = [0.75, 0.9, 1, 1.15];
 export const LOOK_NAMES: Record<Look, string> = { text: 'Text', cartoon: 'Cartoon', '3d': '3D' };
 
 export function LessonPlayer({ lesson, onEnd }: { lesson: Lesson; onEnd?: () => void }) {
@@ -46,7 +45,6 @@ export function LessonPlayer({ lesson, onEnd }: { lesson: Lesson; onEnd?: () => 
   const pause = () => { run.current++; stopSaying(); setPlaying(false); setTurn(null); setWaiting(false); };
   const toggle = () => { if (playing) pause(); else void play(ended ? 0 : scene, ended ? 0 : position.current); };
   const jump = (i: number) => { const to = Math.min(lesson.scenes.length - 1, Math.max(0, i)); position.current = 0; if (playing) { stopSaying(); void play(to); } else { setScene(to); setT(1e4); setEnded(false); } }; // a scene you only look at is complete
-  const speed = () => { pause(); setRate(RATES[(RATES.indexOf(RATES.reduce((a, b) => Math.abs(b - rate) < Math.abs(a - rate) ? b : a)) + 1) % RATES.length]); };
   useKeys({ ' ': toggle, ArrowRight: () => jump(scene + 1), ArrowLeft: () => jump(scene - 1) });
 
   /** The choice is kept for every lesson. If it cannot be saved it still holds for this one. */
@@ -65,7 +63,7 @@ export function LessonPlayer({ lesson, onEnd }: { lesson: Lesson; onEnd?: () => 
         <div className="player-scenes">
           {lesson.scenes.map((s, i) => <button type="button" key={i} data-on={i === scene} data-past={i < scene} aria-label={`Scene ${i + 1}: ${s.heading}`} title={s.heading} onClick={() => jump(i)} />)}
         </div>
-        <Button small look="plain" className="mono" onClick={speed} aria-label={`Speed ${rate}`}>{rate}x</Button>
+        <Speed rate={rate} onChange={r => { pause(); setRate(r); }} />
         <Choice label="Style of the lesson" look="bar" value={look} onChange={restyle} options={LOOKS.map(value => ({ value, label: LOOK_NAMES[value] }))} />
       </div>
     </div>

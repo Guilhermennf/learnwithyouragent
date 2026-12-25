@@ -4,7 +4,7 @@ import { sentences } from '../../shared/text.ts';
 import { ClipPlayer } from '../components/ClipPlayer.tsx';
 import { JobPanel } from '../components/JobPanel.tsx';
 import { HeadphoneNote, Shadower } from '../components/Shadower.tsx';
-import { Button, clock, Empty, Field, Problem } from '../components/ui.tsx';
+import { Button, clock, Empty, Field, PageHead, Problem } from '../components/ui.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp, useData, useJob } from '../lib/app.tsx';
 import { Remove } from './Topics.tsx';
@@ -14,7 +14,7 @@ export function ShadowScreen() {
   const [topicId, setTopicId] = useState<string | null>(null), chosen = topicId ?? current, [text, setText] = useState(''), [own, setOwn] = useState<string | null>(null), lines = useMemo(() => (own ? sentences(own).map(t => ({ text: t })) : []), [own]);
   return (
     <>
-      <header className="page-head"><div><h1>Shadow</h1><p className="lead">Pick one short clip and stay with it for three or four days. Copy the pauses and the stress, not only the words.</p></div></header>
+      <PageHead title="Shadow" lead="Pick one short clip and stay with it for three or four days. Copy the pauses and the stress, not only the words." />
       <Problem error={error} onRetry={reload} />
       <section>
         <h2>Real speakers</h2>
@@ -66,7 +66,7 @@ export function ClipPage({ id }: { id: string }) {
   if (!clip) return <Empty title="This clip was removed."><Button onClick={() => go('/shadow')}>All clips</Button></Empty>;
   return (
     <>
-      <header className="page-head"><div><a className="crumb" href="#/shadow">Shadow</a><h1 className="clip-title">{clip.title}</h1><p>{clip.channel}</p></div></header>
+      <PageHead back={['#/shadow', 'Shadow']} title={<span className="clip-title">{clip.title}</span>} lead={clip.channel} />
       <ClipPlayer clip={clip} />
       <section className="topic-foot"><Remove label="Remove this clip" onConfirm={async () => { await api(`/clips/${id}`, { method: 'DELETE' }); go('/shadow'); }} /></section>
     </>

@@ -1,5 +1,4 @@
-import '@fontsource-variable/atkinson-hyperlegible-next';
-import '@fontsource-variable/atkinson-hyperlegible-mono';
+import '@fontsource-variable/inter/opsz.css';
 import './styles/base.css';
 import './styles/app.css';
 import './styles/stage.css';
@@ -32,7 +31,7 @@ function Shell() {
   return (
     <div className="shell">
       <nav className="rail" aria-label="Main">
-        <a className="brand" href="#/"><Logo /><span>Learn With Your Agent</span></a>
+        <a className="brand" href="#/"><Logo size={32} /><span>Learn With<br />Your Agent</span></a>
         <ul>{NAV.map(([path, label, icon]) => <li key={path}><a href={`#/${path}`} aria-current={current === path ? 'page' : undefined}><Icon name={icon} size={22} /><span>{label}</span>{path === 'cards' && due > 0 && <b className="mono" aria-label={`${due} due`}>{due}</b>}</a></li>)}</ul>
       </nav>
       <main className="page">

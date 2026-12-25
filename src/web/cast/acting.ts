@@ -101,7 +101,7 @@ export function act({ scene, cues, marks, t, clock, turn, spots, height }: Momen
   const glance = way.to.on ? during(t, way.to.at, way.to.at + 1.2) : guest ? during(t, 0.3, 2.4) : 0, aim = towards(way.to.on ? way.to : guest ?? coach, coach);
   const end = marks.at(-1)?.end ?? 0, cheer = scene.kind === 'recap' ? smooth((t - end + 0.8) / 0.4) : 0, nod = marks.reduce((n, m) => n + during(t, m.start - 0.05, m.start + 0.18, 0.18), 0);
   return {
-    room, waves: scene.kind === 'quote' && !tall ? '#ffffff' : '#cf341b',
+    room, waves: scene.kind === 'quote' && !tall ? '#ffffff' : '#cc1027',
     coach: {
       x: coach.x, y: coach.y + sway * 0.5 + nod * 0.45 - cheer * Math.abs(Math.sin(clock * 6)) * 1.4, size: u,
       tilt: Math.sin(clock * 1.1) * 1.2 + beat * 1.6 - glance * 4 - listening * 7, voice: voice.open, listening,

@@ -9,7 +9,7 @@ import { LessonPlayer, LOOK_NAMES } from '../components/LessonPlayer.tsx';
 import { Gapped } from '../components/Reviewer.tsx';
 import { Shadower } from '../components/Shadower.tsx';
 import { Recording } from '../components/tape.tsx';
-import { Button, day, Empty, Field, Problem, Sheet } from '../components/ui.tsx';
+import { Button, day, Empty, Field, Icon, PageHead, Problem, Sheet } from '../components/ui.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp, useData, useJob } from '../lib/app.tsx';
 import { WriteLesson } from './SessionScreen.tsx';
@@ -22,14 +22,14 @@ export function Topics() {
   const groups = [...new Set(data?.map(t => t.group || 'Topics'))], planned = new Set(state.plan?.units.map(u => u.topicId));
   return (
     <>
-      <header className="page-head"><div><h1>Topics</h1><p className="lead">Every topic has a short lesson to watch, sentences to shadow and a conversation to practise.</p></div><Button icon="plus" onClick={() => setAdding(true)}>Add a topic</Button></header>
+      <PageHead title="Topics" lead="Every topic has a short lesson to watch, sentences to shadow and a conversation to practise."><Button icon="plus" onClick={() => setAdding(true)}>Add a topic</Button></PageHead>
       <Problem error={error} onRetry={reload} />
       {groups.map(g => (
-        <section key={g} className="group">
+        <section key={g}>
           <h2>{g}</h2>
           <ul className="topic-list">
             {data!.filter(t => (t.group || 'Topics') === g).map(t => (
-              <li key={t.id}><a href={`#/topics/${encodeURIComponent(t.id)}`}><strong>{t.title}</strong><span>{t.outcome}</span><small>{[planned.has(t.id) && 'In your plan', !t.lesson && 'No lesson yet', t.lessonBy && t.lessonBy !== 'pack' && `Lesson by ${AUTHOR[t.lessonBy] ?? 'your agent'}`].filter(Boolean).join(' · ')}</small></a></li>
+              <li key={t.id}><a href={`#/topics/${encodeURIComponent(t.id)}`}><span><strong>{t.title}</strong><em>{t.outcome}</em><small>{[planned.has(t.id) && 'In your plan', !t.lesson && 'No lesson yet', t.lessonBy && t.lessonBy !== 'pack' && `Lesson by ${AUTHOR[t.lessonBy] ?? 'your agent'}`].filter(Boolean).join(' · ')}</small></span><Icon name="chevron" size={18} /></a></li>
             ))}
           </ul>
         </section>
@@ -63,7 +63,7 @@ export function TopicPage({ id }: { id: string }) {
   if (!topic) return <Empty title="This topic does not exist any more."><Button onClick={() => go('/topics')}>All topics</Button></Empty>;
   return (
     <>
-      <header className="page-head"><div><a className="crumb" href="#/topics">Topics</a><h1>{topic.title}</h1><p className="lead">{topic.outcome || lesson?.outcome}</p></div></header>
+      <PageHead back={['#/topics', 'Topics']} title={topic.title} lead={topic.outcome || lesson?.outcome} />
       {!lesson ? <WriteLesson topic={topic} title={topic.title} onDone={reload} /> : (
         <>
           <div className="tabs" role="tablist" aria-label="Practice">{TABS.map(([k, label]) => <button type="button" role="tab" key={k} aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
@@ -75,7 +75,7 @@ export function TopicPage({ id }: { id: string }) {
             </>}
             {tab === 'talk' && <TalkDrill topic={topic} sessionId={null} short={false} mode="free" />}
             {tab === 'roleplay' && <RoleplayDrill topic={topic} sessionId={null} short={false} />}
-            {tab === 'keep' && <><ul className="phrases">{lesson.phrases.map(p => <li key={p.text}><p className="hint">{p.situation}</p><Gapped text={makeGap(p.text, p.gap)} /></li>)}</ul><h2>Add to your cards</h2><KeepList talks={mine} lesson={lesson} topicId={id} /></>}
+            {tab === 'keep' && <><ul className="group phrases">{lesson.phrases.map(p => <li key={p.text}><p className="hint">{p.situation}</p><Gapped text={makeGap(p.text, p.gap)} /></li>)}</ul><h2>Add to your cards</h2><KeepList talks={mine} lesson={lesson} topicId={id} /></>}
           </div>
         </>
       )}
@@ -90,7 +90,7 @@ export function TopicPage({ id }: { id: string }) {
 
 export function Remove({ label, onConfirm }: { label: string; onConfirm: () => Promise<void> | void }) {
   const [sure, setSure] = useState(false);
-  return sure ? <div className="row"><Button small look="voice" onClick={() => void onConfirm()}>Yes, remove it</Button><Button small look="plain" onClick={() => setSure(false)}>Keep it</Button></div> : <Button small look="plain" icon="trash" onClick={() => setSure(true)}>{label}</Button>;
+  return sure ? <div className="row"><Button small look="ink" onClick={() => void onConfirm()}>Yes, remove it</Button><Button small look="plain" onClick={() => setSure(false)}>Keep it</Button></div> : <Button small look="plain" icon="trash" onClick={() => setSure(true)}>{label}</Button>;
 }
 
 function VideoExport({ topic, look }: { topic: Topic; look: Look }) {
@@ -112,7 +112,7 @@ function VideoExport({ topic, look }: { topic: Topic; look: Look }) {
 export function TalkList({ talks, onChange }: { talks: Talk[]; onChange?: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <ul className="talks">
+    <ul className="group talks">
       {talks.map(t => (
         <li key={t.id}>
           <div className="talk-row">

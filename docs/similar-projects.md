@@ -43,4 +43,4 @@ Checked on 24 December 2026, from each project's own page. If something here is 
 
 ## Built on
 
-This app would not exist without [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs), [Kokoro](https://github.com/hexgrad/kokoro), [Whisper](https://github.com/openai/whisper), [Transformers.js](https://github.com/huggingface/transformers.js), [Hono](https://hono.dev), [React](https://react.dev), [three.js](https://threejs.org), [Vite](https://vite.dev), the [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) typeface, [ffmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+This app would not exist without [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs), [Kokoro](https://github.com/hexgrad/kokoro), [Whisper](https://github.com/openai/whisper), [Transformers.js](https://github.com/huggingface/transformers.js), [Hono](https://hono.dev), [React](https://react.dev), [three.js](https://threejs.org), [Vite](https://vite.dev), the [Inter](https://rsms.me/inter/) typeface, [ffmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).

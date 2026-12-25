@@ -1,5 +1,5 @@
 import type { Talk } from '../../shared/schema.ts';
-import { Empty, Problem } from '../components/ui.tsx';
+import { Empty, PageHead, Problem } from '../components/ui.tsx';
 import { useApp, useData } from '../lib/app.tsx';
 import { TalkList } from './Topics.tsx';
 
@@ -9,17 +9,17 @@ export function Progress() {
   const early = average(spoken.slice(-5)), late = average(spoken.slice(0, 5));
   return (
     <>
-      <header className="page-head"><div><h1>Progress</h1><p className="lead">One number matters here: minutes of your own voice.</p></div></header>
+      <PageHead title="Progress" lead="One number matters here: minutes of your own voice." />
       <Problem error={error} onRetry={reload} />
-      {data && <Weeks weeks={data.weekly} />}
+      {data && <div className="card"><Weeks weeks={data.weekly} /></div>}
       {spoken.length >= 6 && early && late && (
         <section>
           <h2>How your speech changed</h2>
-          <table className="change"><thead><tr><th scope="col">Average of 5 talks</th><th scope="col">First</th><th scope="col">Latest</th></tr></thead>
+          <div className="card"><table className="change"><thead><tr><th scope="col">Average of 5 talks</th><th scope="col">First</th><th scope="col">Latest</th></tr></thead>
             <tbody>
               <tr><th scope="row">Words a minute</th><td className="mono">{Math.round(early.wpm)}</td><td className="mono">{Math.round(late.wpm)}</td></tr>
               <tr><th scope="row">Long pauses per minute</th><td className="mono">{early.pauses.toFixed(1)}</td><td className="mono">{late.pauses.toFixed(1)}</td></tr>
-            </tbody></table>
+            </tbody></table></div>
           <p className="hint">Conversation in English usually runs at 120 to 160 words a minute. Clear beats fast.</p>
         </section>
       )}

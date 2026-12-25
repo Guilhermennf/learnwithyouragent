@@ -23,7 +23,7 @@ export function CardSheet({ card, onClose }: { card?: Card; onClose: (changed: b
         <div className="row">
           <Button type="submit" disabled={!front.trim() || !back.trim()}>Save</Button>
           {card && <Button look="line" onClick={() => void act(() => api(`/cards/${card.id}`, { method: 'PATCH', json: { suspended: !card.suspended } }))}>{card.suspended ? 'Bring back' : 'Pause card'}</Button>}
-          {card && (sure ? <Button look="voice" icon="trash" onClick={() => void act(() => api(`/cards/${card.id}`, { method: 'DELETE' }))}>Delete for good</Button> : <Button look="plain" icon="trash" onClick={() => setSure(true)}>Delete</Button>)}
+          {card && (sure ? <Button look="ink" icon="trash" onClick={() => void act(() => api(`/cards/${card.id}`, { method: 'DELETE' }))}>Delete for good</Button> : <Button look="plain" icon="trash" onClick={() => setSure(true)}>Delete</Button>)}
         </div>
       </form>
     </Sheet>

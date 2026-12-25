@@ -1,7 +1,7 @@
 // The coach's face is a screen. What is on it is the same in every look, so both casts draw these few paths.
 import type { Face } from './acting.ts';
 
-export const GLOW = '#eaf0ff', SKY = '#84a9ff';
+export const GLOW = '#eaf3ff', SKY = '#84baff';
 export type Line = { d: string; fill?: string; stroke?: string; width?: number };
 
 export const round = (v: number) => Math.round(v * 100) / 100;

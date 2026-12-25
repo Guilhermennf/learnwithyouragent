@@ -17,7 +17,7 @@ export function RenderScreen({ topicId, look }: { topicId: string; look: Look })
     if (!data) return;
     // Returns whether anything changed since the last request, so still moments cost nothing.
     window.lessonFrame = (scene, t, turn, clock = 0) => { flushSync(() => setAt({ scene, t, turn, clock })); const now = box.current!.innerHTML, changed = look === '3d' || now !== last.current; last.current = now; return changed; };
-    void document.fonts.load('600 40px "Atkinson Hyperlegible Next Variable"').then(() => { window.lessonReady = true; });
+    void document.fonts.load('600 40px "Inter Variable"').then(() => { window.lessonReady = true; });
   }, [data, look]);
   return data && <div ref={box} className="render"><Stage look={look} lesson={data.lesson} scene={at.scene} t={at.t} turn={at.turn} clock={at.clock} marks={data.marks[at.scene] ?? guessMarks(data.lesson.scenes[at.scene].say)} /></div>;
 }

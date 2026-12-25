@@ -11,8 +11,8 @@ export function SessionTape({ minutes, done = {}, at }: { minutes: Record<Block,
     <ol className="tape">
       {BLOCKS.filter(b => minutes[b] > 0).map(b => (
         <li key={b} className={`tape-${b}`} style={{ flexGrow: minutes[b] }} data-done={done[b] !== undefined} data-at={at === b}>
-          <span className="tape-bar">{done[b] !== undefined && <Icon name="check" size={16} />}</span>
-          <span className="tape-name">{BLOCK_INFO[b].name}</span><span className="tape-min">{minutes[b]} min</span>
+          <span className="tape-bar" />
+          <span className="tape-name">{done[b] !== undefined && <Icon name="check" size={16} />}{BLOCK_INFO[b].name}</span><span className="tape-min">{minutes[b]} min</span>
         </li>
       ))}
     </ol>

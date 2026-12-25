@@ -70,7 +70,8 @@ Every change should help somebody **speak more or speak more clearly**. Before y
 
 - **No streaks, points or guilt.** Missing a day costs nothing.
 - **The learner's data stays with the learner.** Nothing new leaves the computer without a clear choice, and the README table lists it.
-- **Blue is the model voice, red is your voice.** Nothing else uses these two colours.
+- **Blue is the app and its coach. Red is your own voice, and nothing else.** A button that removes something is grey, a problem is yellow.
+- **Light and dark.** Every colour is one `light-dark()` value at the top of `src/web/styles/base.css`. `test/contrast.test.ts` checks that text can be read on it.
 - **It must work with a keyboard, a screen reader and a small phone**, in light and dark.
 - **Words in the app are short and plain.** Many people here read English as a second language.
 - Few dependencies. Explain a new one in the pull request.

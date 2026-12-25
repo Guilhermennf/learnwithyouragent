@@ -6,7 +6,7 @@ import { ART, TONES } from './art.ts';
 import { GLOW, mouthPath, round as n, screenFace, SKY } from './face.ts';
 import type { Person } from './people.ts';
 
-const BLUE = '#1f4fd8', DEEP = '#173da8', LIFT = '#3a6af0', INK = '#12201d', VOICE = '#ff8f78';
+const BLUE = '#0a62ea', DEEP = '#0848b0', LIFT = '#3b8aff', INK = '#1c1c1e', VOICE = '#ff8a92';
 const place = (a: { x: number; y: number; size: number }) => `translate(${n(a.x)} ${n(a.y)}) scale(${n(a.size)})`;
 
 export function Cartoon({ act, height, person, dark }: { act: Act; height: number; person: Person; /** the words stand on a dark background */ dark: boolean }) {
@@ -55,7 +55,7 @@ function Coach({ a, voice, listening }: { a: Actor; voice: number; listening: nu
 /* ---------- hands ---------- */
 
 type Skin = { main: string; front: string; cuff: string };
-const GLOVE: Skin = { main: BLUE, front: LIFT, cuff: SKY }, LIGHT_GLOVE: Skin = { main: '#5a87ff', front: SKY, cuff: GLOW };
+const GLOVE: Skin = { main: BLUE, front: LIFT, cuff: SKY }, LIGHT_GLOVE: Skin = { main: '#5c9fff', front: SKY, cuff: GLOW };
 
 function HandShape({ hand, size, flip, skin = GLOVE }: { hand: Hand; size: number; flip?: boolean; skin?: Skin }) {
   return <g transform={`translate(${n(hand.x)} ${n(hand.y)}) scale(${n(flip ? -size : size)} ${n(size)}) rotate(${n(flip ? -hand.turn : hand.turn)})`}>{hand.shape === 'point' ? <Pointing skin={skin} /> : hand.shape === 'hold' ? <Holding skin={skin} /> : <Open skin={skin} />}</g>;

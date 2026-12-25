@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp, useKeys } from '../lib/app.tsx';
 import { useRecorder, type Take } from '../lib/recorder.ts';
 import { LiveTape } from './tape.tsx';
@@ -16,13 +16,16 @@ export function RecordPanel({ seconds, onTake, starters, label = 'Start talking'
   const lines = starters?.length ? starters : lang.startsWith('en') ? RESCUE : [], [line, setLine] = useState(0);
   const stuck = on && (rec.silent > 2.5 || rec.waiting > 4) && lines.length > 0;
   useEffect(() => { if (stuck) setLine(n => n + 1); }, [stuck]);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (on) box.current?.scrollIntoView({ block: 'nearest' }); }, [on]); // on a phone the button may sit half under the bar
 
   const toggle = async () => { if (on) { const take = await rec.stop(); if (take) onTake(take); } else if (rec.status === 'idle') await rec.start(); };
   useEffect(() => { if (on && autoStop && left <= 0) void toggle(); }, [on, autoStop, left <= 0]);
   useKeys({ ' ': () => void toggle(), Escape: on && rec.cancel });
 
   return (
-    <div className="record" data-on={on}>
+    <div className="record" data-on={on} ref={box}>
+      <p className="record-time mono">{clock(rec.elapsed)}<small> of {clock(seconds)}</small></p>
       <LiveTape level={rec.level} active={on} />
       <p className="record-help" aria-live="polite">
         {stuck ? <>Stuck? Say: <strong>{lines[line % lines.length]}</strong></>
@@ -30,9 +33,8 @@ export function RecordPanel({ seconds, onTake, starters, label = 'Start talking'
           : rec.status === 'working' ? 'Writing down what you said...' : <span className="no-touch">Press <Key>Space</Key> to start and to stop.</span>}
       </p>
       <div className="record-row">
-        <Button look="voice" className="btn-record" icon={on ? 'stop' : 'mic'} disabled={rec.status === 'starting' || rec.status === 'working'} onClick={() => void toggle()}>{on ? 'Stop' : label}</Button>
-        <span className="record-time mono" data-over={left < 0}>{clock(rec.elapsed)}<small> of {clock(seconds)}</small></span>
-        {on && <Button look="plain" onClick={rec.cancel}>Discard</Button>}
+        <button type="button" className="shutter" data-on={on} disabled={rec.status === 'starting' || rec.status === 'working'} onClick={() => void toggle()}><i aria-hidden="true" />{on ? 'Stop' : label}</button>
+        {on && <Button small look="plain" onClick={rec.cancel}>Discard</Button>}
       </div>
       {rec.error && <div className="problem" role="alert"><p>{rec.error}</p><Button small look="line" onClick={() => onTake(SPOKEN_ONLY)}>Say it now, then type it</Button></div>}
       {!rec.transcribes && !on && <p className="hint"><Icon name="mic" size={15} /> This browser cannot write down speech. You can type a short version after you record, or run <code>npm run voice</code> once for offline transcription.</p>}

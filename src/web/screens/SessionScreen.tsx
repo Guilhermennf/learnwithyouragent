@@ -10,7 +10,7 @@ import { LessonPlayer } from '../components/LessonPlayer.tsx';
 import { Reviewer } from '../components/Reviewer.tsx';
 import { HeadphoneNote, Shadower } from '../components/Shadower.tsx';
 import { SessionTape } from '../components/tape.tsx';
-import { Button, clock, plural, Problem } from '../components/ui.tsx';
+import { Button, Choice, clock, plural, Problem } from '../components/ui.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp, useData, useJob } from '../lib/app.tsx';
 
@@ -27,7 +27,7 @@ export function SessionScreen() {
   if (finished !== null) return <Finished seconds={finished} />;
   if (!session || !unit) return null;
 
-  const at = BLOCKS.indexOf(block), target = session.minutes[block] * 60, last = at === BLOCKS.length - 1;
+  const at = BLOCKS.indexOf(block), target = session.minutes[block] * 60, last = at === BLOCKS.length - 1, over = elapsed > target; // until then the work itself is the main button
   const advance = async () => {
     try {
       if (last) await save.current?.();
@@ -44,12 +44,12 @@ export function SessionScreen() {
   return (
     <div className="session">
       <header className="session-top">
-        <Button small look="plain" icon="close" onClick={() => { void refresh(); go('/'); }}>Leave</Button>
+        <Button small look="line" icon="close" aria-label="Leave the session" onClick={() => { void refresh(); go('/'); }} />
         <SessionTape minutes={session.minutes} done={session.done} at={block} />
-        <span className="mono session-clock" data-over={elapsed > target}>{clock(elapsed)}<small> of {clock(target)}</small></span>
+        <span className="mono session-clock" data-over={over}>{clock(elapsed)}<small> of {clock(target)}</small></span>
       </header>
       <main className="session-main" key={block}>
-        <p className="session-kicker">{unit.title}</p>
+        <p className="over">{unit.title}</p>
         <h1>{block === 'speak' ? DRILL_INFO[session.drill].name : BLOCK_INFO[block].name}</h1>
         <p className="lead">{block === 'speak' ? DRILL_INFO[session.drill].how : BLOCK_INFO[block].how + '.'}</p>
         {block === 'recall' && <Reviewer limit={session.short ? 8 : Math.max(8, session.minutes.recall * 5)} onDone={() => void advance()} doneLabel="Go to listening" />}
@@ -58,9 +58,9 @@ export function SessionScreen() {
         {block === 'keep' && talks && <KeepList talks={mine} lesson={topic?.lesson ?? null} topicId={topic?.id ?? null} keeper={{ save, onCount: setKeeping }} />}
         <Problem error={error} />
       </main>
-      <footer className="session-next">
-        <p>{elapsed > target ? 'Time is up for this part. Finish what you are doing.' : `About ${plural(Math.max(1, Math.round((target - elapsed) / 60)), 'minute')} left in this part.`}</p>
-        <Button icon={last ? 'check' : 'next'} onClick={() => void advance()}>{last ? (keeping ? `Keep ${plural(keeping, 'sentence')} and finish` : 'Finish session') : `Next: ${BLOCK_INFO[BLOCKS[at + 1]].name}`}</Button>
+      <footer className="session-next" data-last={last}>
+        <p>{over ? 'Time is up. Finish what you are doing.' : `About ${plural(Math.max(1, Math.round((target - elapsed) / 60)), 'minute')} left in this part.`}</p>
+        <Button look={over || last ? 'solid' : 'tint'} icon={last ? 'check' : 'next'} onClick={() => void advance()}>{last ? (keeping ? `Keep ${plural(keeping, 'sentence')} and finish` : 'Finish session') : `Next: ${BLOCK_INFO[BLOCKS[at + 1]].name}`}</Button>
       </footer>
     </div>
   );
@@ -74,10 +74,10 @@ function ListenBlock({ topic, title, session, talks, onLesson }: { topic: Topic 
   const preferred: Source = session.drill === 'talk' ? 'lesson' : session.drill === 'respond' && clip ? 'clip' : session.drill === '432' && lines.length ? 'mine' : 'phrases';
   const [chosen, setChosen] = useState<Source | null>(null), source = chosen ?? preferred;
   if (!lesson) return <WriteLesson topic={topic} title={title} onDone={onLesson} />;
-  const options: { id: Source; label: string }[] = [{ id: 'lesson', label: 'Watch the lesson' }, { id: 'phrases', label: 'Shadow the sentences' }, ...(lines.length ? [{ id: 'mine' as const, label: 'Shadow your last talk' }] : []), ...(clip ? [{ id: 'clip' as const, label: 'Shadow a real speaker' }] : [])];
+  const options: { value: Source; label: string }[] = [{ value: 'lesson', label: 'Lesson' }, { value: 'phrases', label: 'Sentences' }, ...(lines.length ? [{ value: 'mine' as const, label: 'Your last talk' }] : []), ...(clip ? [{ value: 'clip' as const, label: 'Real speaker' }] : [])];
   return (
     <>
-      <div className="picker" role="group" aria-label="What to listen to">{options.map(o => <Button small key={o.id} look={source === o.id ? 'solid' : 'line'} onClick={() => setChosen(o.id)}>{o.label}</Button>)}</div>
+      <Choice label="What to listen to" look="bar" value={source} onChange={setChosen} options={options} />
       {source === 'lesson' && <LessonPlayer lesson={lesson} onEnd={() => { if (!chosen) setChosen('phrases'); }} />}
       {source === 'phrases' && <><Shadower key="phrases" lines={phrases} topicId={topic!.id} sessionId={session.id} /><HeadphoneNote /></>}
       {source === 'mine' && <Shadower key="mine" lines={lines} topicId={topic!.id} sessionId={session.id} />}
@@ -103,7 +103,7 @@ function Finished({ seconds }: { seconds: number }) {
   return (
     <main className="finished">
       <h1>Session done.</h1>
-      <p className="finished-number"><strong className="mono">{number}</strong> {number === 1 ? unit : `${unit}s`} of your own voice</p>
+      <p className="number number-voice"><strong>{number}</strong> {number === 1 ? unit : `${unit}s`} of your own voice</p>
       <p>{state.next ? <>Next time: <strong>{state.next.title}</strong>, {DRILL_INFO[state.next.drill].name.toLowerCase()}.</> : 'That was the last session of this plan. Plan the next topics when you are ready.'} It waits for you, whenever you come back.</p>
       <div className="row"><Button icon="today" onClick={() => go('/')}>Back to today</Button><Button look="line" onClick={() => go('/progress')}>Listen to your recordings</Button></div>
     </main>

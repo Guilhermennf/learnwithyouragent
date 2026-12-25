@@ -92,8 +92,8 @@ export function RespondDrill(p: Common) {
     <>
       {questions.length > 0 && (
         <div className="picker" role="group" aria-label="What to answer">
-          <Button small look={pick === 0 ? 'solid' : 'line'} onClick={() => setPick(0)}>React</Button>
-          {questions.map((q, i) => <Button small key={i} look={pick === i + 1 ? 'solid' : 'line'} title={q} onClick={() => setPick(i + 1)}>Question {i + 1}</Button>)}
+          <Button small look={pick === 0 ? 'tint' : 'line'} aria-pressed={pick === 0} onClick={() => setPick(0)}>React</Button>
+          {questions.map((q, i) => <Button small key={i} look={pick === i + 1 ? 'tint' : 'line'} aria-pressed={pick === i + 1} title={q} onClick={() => setPick(i + 1)}>Question {i + 1}</Button>)}
         </div>
       )}
       <OneTalk key={pick} {...p} mode="respond" task={task} />

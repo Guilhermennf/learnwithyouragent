@@ -56,7 +56,7 @@ export function ClipPlayer({ clip: first, sessionId = null }: { clip: Clip; sess
         <span className="mono">{clock(now)}</span>
         <Button small look="line" disabled={!ready} onClick={() => mark('loopStart')}>Loop from {a > 0 ? clock(a) : 'here'}</Button>
         <Button small look="line" disabled={!ready} onClick={() => mark('loopEnd')}>to {b > 0 ? clock(b) : 'here'}</Button>
-        {b > a && <Button small look={looping ? 'model' : 'line'} icon="loop" onClick={() => { setLooping(!looping); if (!looping) send('seekTo', [a, true]); }}>{looping ? 'Looping' : 'Loop off'}</Button>}
+        {b > a && <Button small look={looping ? 'tint' : 'line'} icon="loop" onClick={() => { setLooping(!looping); if (!looping) send('seekTo', [a, true]); }}>{looping ? 'Looping' : 'Loop off'}</Button>}
         {(a > 0 || b > 0) && <Button small look="plain" onClick={() => { setLooping(false); void save({ loopStart: 0, loopEnd: 0 }); }}>Clear</Button>}
       </div>
       {clip.focus && <p><strong>Copy this:</strong> {clip.focus}</p>}

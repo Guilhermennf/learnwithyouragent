@@ -7,13 +7,14 @@ const ICONS = {
   topics: 'M5 5h14v5H5zM5 14h14v5H5z',
   cards: 'M7 4h13v12M4 8h12v12H4z',
   progress: 'M5 20v-8M12 20V4M19 20v-5',
-  settings: 'M4 7h8M18 7h2M4 17h2M12 17h8M15 4.5v5M9 14.5v5',
+  settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10.3 3.5h3.4l.6 2.5 1.7 1 2.5-.7 1.7 2.9-1.9 1.8v2l1.9 1.8-1.7 2.9-2.5-.7-1.7 1-.6 2.5h-3.4l-.6-2.5-1.7-1-2.5.7-1.7-2.9L5.7 13v-2L3.8 9.2l1.7-2.9 2.5.7 1.7-1z',
   play: 'M8 5v14l11-7z',
   pause: 'M8 5v14M16 5v14',
   stop: 'M7 7h10v10H7z',
   mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
   next: 'M5 12h14M13 6l6 6-6 6',
-  back: 'M19 12H5M11 6l-6 6 6 6',
+  back: 'M15 5l-7 7 7 7',
+  chevron: 'M9.5 6l6 6-6 6',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   plus: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
@@ -25,6 +26,7 @@ const ICONS = {
   download: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   upload: 'M12 16V5M7 10l5-5 5 5M4 20h16',
   headphones: 'M4 15v-2a8 8 0 0 1 16 0v2M4 15h3v5H4zM17 15h3v5h-3z',
+  more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -34,12 +36,19 @@ export const Icon = ({ name, size = 20 }: { name: IconName; size?: number }) => 
   </svg>
 );
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { look?: 'solid' | 'line' | 'plain' | 'model' | 'voice'; icon?: IconName; small?: boolean };
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { /** solid is the one main action of a view, voice starts your own voice, ink removes something */ look?: 'solid' | 'tint' | 'line' | 'plain' | 'voice' | 'ink'; icon?: IconName; small?: boolean };
 export const Button = ({ look = 'solid', icon, small, className = '', children, ...rest }: ButtonProps) => (
-  <button type="button" className={`btn btn-${look} ${small ? 'btn-small' : ''} ${className}`} {...rest}>
+  <button type="button" className={`btn btn-${look} ${small ? 'btn-small' : ''} ${children ? '' : 'btn-round'} ${className}`} {...rest}>
     {icon && <Icon name={icon} size={small ? 17 : 20} />}{children && <span>{children}</span>}
   </button>
 );
+
+const RATES = [0.75, 0.9, 1, 1.15];
+/** One small button, as in a podcast player: every press is the next speed. */
+export function Speed({ rate, onChange }: { rate: number; onChange: (rate: number) => void }) {
+  const nearest = RATES.reduce((a, b) => (Math.abs(b - rate) < Math.abs(a - rate) ? b : a));
+  return <Button small look="line" className="mono" aria-label={`Speed ${rate}`} onClick={() => onChange(RATES[(RATES.indexOf(nearest) + 1) % RATES.length])}>{rate}x</Button>;
+}
 
 export const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
 
@@ -91,13 +100,14 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
-    if (matchMedia('(pointer: fine)').matches) d.querySelector<HTMLElement>('textarea, select, input:not([type=file], [type=checkbox])')?.focus(); // ready to type, not on the close button
+    const field = matchMedia('(pointer: fine)').matches && d.querySelector<HTMLElement>('textarea, select, input:not([type=file], [type=checkbox])');
+    (field || d.querySelector<HTMLElement>('h2')!).focus(); // ready to type with a keyboard; on a phone nothing jumps up, and the ring is not on the close button
     return () => d.close();
   }, []);
   return (
     <dialog ref={ref} className={`sheet ${wide ? 'sheet-wide' : ''}`} aria-label={title} onCancel={e => { e.preventDefault(); onClose(); }} onPointerDown={e => { if (e.target === ref.current) onClose(); }}>
       <div className="sheet-body">
-        <header><h2>{title}</h2><Button look="plain" icon="close" aria-label="Close" onClick={onClose} /></header>
+        <header><h2 tabIndex={-1}>{title}</h2><Button small look="line" icon="close" aria-label="Close" onClick={onClose} /></header>
         {children}
       </div>
     </dialog>
@@ -109,6 +119,17 @@ export const Problem = ({ error, onRetry, action = 'Try again' }: { error: Pick<
     <p><strong>{error.message}</strong>{error.hint && <> {error.hint}</>}</p>
     {onRetry && <Button small look="line" onClick={onRetry}>{action}</Button>}
   </div>
+);
+
+/** The top of a page. On a phone it also carries the way to Settings, which the tab bar has no room for. */
+export const PageHead = ({ title, over, lead, back, children }: { title: ReactNode; over?: ReactNode; lead?: ReactNode; back?: [href: string, label: string]; children?: ReactNode }) => (
+  <header className="page-head">
+    {back && <a className="back" href={back[0]}><Icon name="back" size={20} />{back[1]}</a>}
+    <div>{over && <p className="over">{over}</p>}<h1>{title}</h1></div>
+    {!back && <a className="page-gear" href="#/settings" aria-label="Settings"><Icon name="settings" size={24} /></a>}
+    {lead && <p className="lead">{lead}</p>}
+    {children && <div className="page-actions">{children}</div>}
+  </header>
 );
 
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><h3>{title}</h3>{children}</div>;

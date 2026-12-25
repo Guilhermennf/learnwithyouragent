@@ -40,7 +40,7 @@ export function KeepList({ talks, lesson, topicId, keeper }: { talks: Talk[]; le
   const keep = async () => { try { await save(); void refresh(); } catch (e) { setError(e as ApiError); } };
   return (
     <div className="keep">
-      <ul>
+      <ul className="group">
         {list.map(c => (
           <li key={c.text}>
             <label data-on={on.has(c.text)}>

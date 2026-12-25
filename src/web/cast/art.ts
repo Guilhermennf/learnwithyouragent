@@ -2,7 +2,7 @@
 // The cartoon draws them flat, and the 3D cast gives the same shapes some depth. Drawn for this project, so they share its licence.
 import type { Picture } from '../../shared/pictures.ts';
 
-export const TONES = { ink: '#12201d', sage: '#7fa093', pale: '#dbe6e1', gold: '#eba93b' } as const;
+export const TONES = { ink: '#1c1c1e', sage: '#7a9a96', pale: '#dde4ea', gold: '#eba93b' } as const;
 export type Shape = [tone: keyof typeof TONES, path: string];
 
 const box = (x: number, y: number, w: number, h: number, r = 0.8) => `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;

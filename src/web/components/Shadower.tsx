@@ -6,7 +6,7 @@ import { useApp, useKeys } from '../lib/app.tsx';
 import { useRecorder, type Take } from '../lib/recorder.ts';
 import { guessMarks, lineAudio, playUrl, prepare, say, stopSaying } from '../lib/say.ts';
 import { LiveTape } from './tape.tsx';
-import { Button, Choice, Icon, Key } from './ui.tsx';
+import { Button, Choice, Icon, Key, Speed } from './ui.tsx';
 
 export type Line = { text: string; tip?: string };
 type Result = { take: Take; words: HeardWord[] | null; score: number };
@@ -82,7 +82,7 @@ export function Shadower({ lines, topicId = null, sessionId = null, playModel }:
     <section className="shadower" data-phase={phase}>
       <div className="shadower-top">
         <Choice label="How to shadow" look="bar" value={mode} onChange={m => { reset(); setMode(m); }} options={[{ value: 'echo', label: 'After the voice' }, { value: 'along', label: 'With the voice' }]} />
-        <Choice label="Speed" look="bar" value={rate} onChange={r => { reset(); setRate(r); }} options={[0.75, 0.9, 1].map(v => ({ value: v, label: `${v}x` }))} />
+        <Speed rate={rate} onChange={r => { reset(); setRate(r); }} />
       </div>
 
       <div className="tracks">
@@ -103,7 +103,7 @@ export function Shadower({ lines, topicId = null, sessionId = null, playModel }:
       {phase === 'idle' && !note && missed.length > 0 && <p className="hint">Heard: {last!.take.transcript.slice(0, 200)}</p>}
 
       <div className="shadower-actions">
-        <Button look="voice" icon={recording ? 'stop' : phase === 'idle' ? 'mic' : 'close'} disabled={phase === 'checking'} onClick={main}>{recording ? 'Done' : phase === 'idle' ? (mine.length ? 'Again' : 'Shadow it') : 'Cancel'}</Button>
+        <Button look={recording || phase === 'idle' ? 'voice' : 'line'} icon={recording ? 'stop' : phase === 'idle' ? 'mic' : 'close'} disabled={phase === 'checking'} onClick={main}>{recording ? 'Done' : phase === 'idle' ? (mine.length ? 'Again' : 'Shadow it') : 'Cancel'}</Button>
         <Button look="line" icon="play" onClick={() => void listen()}>Hear it</Button>
         <Button look="line" icon="headphones" disabled={!last} onClick={() => void both()}>Compare</Button>
         <span className="takes" aria-label={`${mine.length} of ${GOAL} tries`}>{Array.from({ length: Math.max(GOAL, mine.length) }, (_, k) => <i key={k} data-on={k < mine.length} data-good={(mine[k]?.score ?? 0) >= 0.9} />)}</span>
@@ -111,9 +111,9 @@ export function Shadower({ lines, topicId = null, sessionId = null, playModel }:
       {rec.error && <p className="problem" role="alert">{rec.error}</p>}
 
       <nav className="shadower-lines" aria-label="Lines">
-        <Button small look="plain" icon="back" aria-label="Previous line" disabled={i === 0} onClick={() => move(i - 1)} />
+        <Button small look="line" icon="back" aria-label="Previous line" disabled={i === 0} onClick={() => move(i - 1)} />
         <span className="mono">{i + 1} of {lines.length}</span>
-        <Button small look={mine.length >= GOAL && i < lines.length - 1 ? 'solid' : 'plain'} icon="next" aria-label="Next line" disabled={i >= lines.length - 1} onClick={() => move(i + 1)} />
+        <Button small look={mine.length >= GOAL && i < lines.length - 1 ? 'solid' : 'line'} icon="next" aria-label="Next line" disabled={i >= lines.length - 1} onClick={() => move(i + 1)} />
         <p className="hint keys"><Key>Space</Key> shadow <Key>R</Key> hear it <Key>B</Key> compare <Key>→</Key> next line</p>
       </nav>
     </section>

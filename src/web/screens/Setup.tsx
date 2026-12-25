@@ -53,9 +53,9 @@ export function Setup({ onClose }: { onClose?: () => void }) {
     <Frame step={5} onClose={undefined}>
       <h1>Your first {plural(plan.units.length, 'topic')}</h1>
       <p className="lead">{plan.summary}</p>
-      <ol className="unit-list">{plan.units.map((u, i) => <li key={i}><strong>{u.title}</strong><p>{u.outcome}</p>{u.why && <p className="hint">{u.why}</p>}</li>)}</ol>
+      <ol className="group unit-list">{plan.units.map((u, i) => <li key={i}><strong>{u.title}</strong><p>{u.outcome}</p>{u.why && <p className="hint">{u.why}</p>}</li>)}</ol>
       <h2>What to work on every day</h2>
-      <ul className="focus">{plan.focus.map(f => <li key={f.name}><strong>{f.name}.</strong> {f.why}</li>)}</ul>
+      <ul className="group focus">{plan.focus.map(f => <li key={f.name}><strong>{f.name}</strong><span>{f.why}</span></li>)}</ul>
       <div className="row"><Button icon="next" onClick={() => void leave('/')}>Go to today</Button></div>
     </Frame>
   );
@@ -129,7 +129,7 @@ export function Setup({ onClose }: { onClose?: () => void }) {
 
 const Frame = ({ step, children, onClose }: { step: number; children: React.ReactNode; onClose?: () => void }) => (
   <main className="setup">
-    <header><Logo /><strong>Learn With Your Agent</strong><span className="setup-steps" aria-label={`Step ${Math.min(5, step + 1)} of 5`}>{[0, 1, 2, 3, 4].map(i => <i key={i} data-on={i <= step} />)}</span>{onClose && <Button small look="plain" icon="close" aria-label="Close" onClick={onClose} />}</header>
+    <header><Logo /><strong>Learn With<br />Your Agent</strong><span className="setup-steps" aria-label={`Step ${Math.min(5, step + 1)} of 5`}>{[0, 1, 2, 3, 4].map(i => <i key={i} data-on={i <= step} />)}</span>{onClose && <Button small look="line" icon="close" aria-label="Close" onClick={onClose} />}</header>
     {children}
   </main>
 );

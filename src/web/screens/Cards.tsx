@@ -4,7 +4,7 @@ import { AnkiImport } from '../components/AnkiImport.tsx';
 import { CardSheet } from '../components/CardSheet.tsx';
 import { JobPanel } from '../components/JobPanel.tsx';
 import { Reviewer } from '../components/Reviewer.tsx';
-import { Button, day, Empty, Field, plural, Problem, Sheet } from '../components/ui.tsx';
+import { Button, day, Empty, Field, Icon, PageHead, plural, Problem, Sheet } from '../components/ui.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp, useData, useJob } from '../lib/app.tsx';
 
@@ -19,27 +19,29 @@ export function Cards() {
   const total = state.due + state.fresh;
   return (
     <>
-      <header className="page-head">
-        <div><h1>Cards</h1><p className="lead">Whole sentences you answer out loud. They come back right before you would forget them.</p></div>
+      <PageHead title="Cards" lead="Whole sentences you answer out loud. They come back right before you would forget them.">
         <Button icon="cards" disabled={!total} onClick={() => go('/review')}>{total ? `Review ${plural(total, 'card')}` : 'Nothing due'}</Button>
-      </header>
-      <div className="row card-tools">
-        <Button look="line" icon="plus" onClick={() => setEditing('new')}>New card</Button>
-        <Button look="line" icon="spark" onClick={() => setSheet('agent')}>Cards from my notes</Button>
-        <Button look="line" icon="upload" onClick={() => setSheet('anki')}>Import from Anki</Button>
-        <a className="btn btn-plain" href="/api/export/anki" download>Export to Anki</a>
+      </PageHead>
+      <div className="card-tools">
+        <input type="search" aria-label="Search cards" placeholder="Search your cards" value={search} onChange={e => setSearch(e.target.value)} />
+        <div className="row">
+          <Button small look="line" icon="plus" onClick={() => setEditing('new')}>New card</Button>
+          <Button small look="line" icon="spark" onClick={() => setSheet('agent')}>From my notes</Button>
+          <Button small look="line" icon="upload" onClick={() => setSheet('anki')}>Import from Anki</Button>
+          <a className="btn btn-plain btn-small" href="/api/export/anki" download>Export to Anki</a>
+        </div>
       </div>
-      <input type="search" className="card-search" aria-label="Search cards" placeholder="Search your cards" value={search} onChange={e => setSearch(e.target.value)} />
       <Problem error={error} onRetry={reload} />
       {data?.length === 0 && <Empty title={query ? 'No card matches this search.' : 'No cards yet.'}>{!query && <p>Finish a session, paste your notes, or bring your Anki deck. Your review history comes with it.</p>}</Empty>}
-      <ul className="card-list">
-        {data?.map(c => (
+      {data && data.length > 0 && <ul className="group card-list">
+        {data.map(c => (
           <li key={c.id}><button type="button" onClick={() => setEditing(c)}>
             <span><strong>{c.kind === 'say' ? c.back : c.front.split('\n')[0]}</strong><small>{c.kind === 'say' ? c.front : c.back.split('\n')[0]}</small></span>
             <span className="card-state"><b data-state={strength(c)}>{strength(c)}</b><small className="mono">{c.state === 0 || c.suspended ? '' : c.due <= Date.now() ? 'due' : day(c.due)}</small></span>
+            <Icon name="chevron" size={18} />
           </button></li>
         ))}
-      </ul>
+      </ul>}
       {editing && <CardSheet card={editing === 'new' ? undefined : editing} onClose={did => { setEditing(null); if (did) void changed(); }} />}
       {sheet === 'agent' && <FromNotes onClose={did => { setSheet(null); if (did) void changed(); }} />}
       {sheet === 'anki' && <AnkiImport onClose={did => { setSheet(null); if (did) void changed(); }} />}
@@ -62,7 +64,7 @@ function FromNotes({ onClose }: { onClose: (changed: boolean) => void }) {
         </>
       ) : (
         <>
-          <div className="keep"><ul>{drafts.map((d, i) => <li key={i}><label data-on={d.on}><input type="checkbox" checked={d.on} onChange={() => setDrafts(drafts.map((x, k) => (k === i ? { ...x, on: !x.on } : x)))} /><span><strong>{d.text}</strong><small>{d.situation}</small></span></label></li>)}</ul></div>
+          <div className="keep"><ul className="group">{drafts.map((d, i) => <li key={i}><label data-on={d.on}><input type="checkbox" checked={d.on} onChange={() => setDrafts(drafts.map((x, k) => (k === i ? { ...x, on: !x.on } : x)))} /><span><strong>{d.text}</strong><small>{d.situation}</small></span></label></li>)}</ul></div>
           <Problem error={bad} />
           <Button icon="plus" disabled={!chosen.length} onClick={() => void add()}>Add {plural(chosen.length, 'card')}</Button>
         </>

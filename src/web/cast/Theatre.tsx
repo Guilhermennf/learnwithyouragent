@@ -25,12 +25,12 @@ function theatre(host: HTMLElement, person: Person, onLost: () => void) {
 
   const scene = new Scene(), camera = new PerspectiveCamera(), maker = new PMREMGenerator(renderer), light = maker.fromScene(new RoomEnvironment(), 0.03);
   scene.environment = light.texture; scene.environmentIntensity = 0.55; maker.dispose();
-  const key = new DirectionalLight('#ffffff', 2.3), rim = new DirectionalLight('#a9c2ff', 1.2);
+  const key = new DirectionalLight('#ffffff', 2.3), rim = new DirectionalLight('#a9caff', 1.2);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.08;
   for (const l of [key, rim]) { l.layers.enableAll(); scene.add(l, l.target); }
 
   const inside = (o: Object3D, ...layers: number[]) => { o.traverse(x => { x.layers.set(layers[0]); for (const l of layers.slice(1)) x.layers.enable(l); }); scene.add(o); return o; };
-  const paper = new Mesh(new PlaneGeometry(260, 260), new ShadowMaterial({ opacity: 0.24, color: '#0b1a3c' })); paper.receiveShadow = true; inside(paper, WORDS);
+  const paper = new Mesh(new PlaneGeometry(260, 260), new ShadowMaterial({ opacity: 0.24, color: '#0b1f3c' })); paper.receiveShadow = true; inside(paper, WORDS);
 
   // The set: a floor that bends up into a wall, as in a photo studio.
   const steps = 40, shape = new PlaneGeometry(260, 1, 1, steps), spots = shape.getAttribute('position') as BufferAttribute, bend = 13, back = -19;
@@ -40,7 +40,7 @@ function theatre(host: HTMLElement, person: Person, onLost: () => void) {
     spots.setXYZ(i, spots.getX(i), y, z);
   }
   shape.computeVertexNormals();
-  const paint = new MeshStandardMaterial({ color: '#dbe5ff', roughness: 0.95, side: DoubleSide }), set = new Mesh(shape, paint); set.receiveShadow = true; inside(set, ROOM);
+  const paint = new MeshStandardMaterial({ color: '#dbe8ff', roughness: 0.95, side: DoubleSide }), set = new Mesh(shape, paint); set.receiveShadow = true; inside(set, ROOM);
 
   const coach = makeCoach(), guest = makeGuest(person), card = makeCard(), waves = makeWaves(), left = makeHand(BLUE, SKY), right = makeHand(BLUE, SKY);
   for (const o of [coach.root, guest.root, card.root, right.root]) inside(o, ROOM);
@@ -64,13 +64,13 @@ function theatre(host: HTMLElement, person: Person, onLost: () => void) {
       key.target.position.set(middle.x, middle.y, 0); key.position.set(middle.x - 38, middle.y + 62, 88); rim.target.position.copy(key.target.position); rim.position.set(middle.x + 55, middle.y + 35, -45);
       if (eyes.right !== reach) { eyes.left = eyes.bottom = -reach; eyes.right = eyes.top = reach; eyes.near = 10; eyes.far = 260; eyes.updateProjectionMatrix(); }
 
-      set.position.set(eye.x, act.guest ? -height - 14 : -(c.y + 33.5 * u), 0); paint.color.set(warm ? '#ffd9d0' : '#d6e1ff');
+      set.position.set(eye.x, act.guest ? -height - 14 : -(c.y + 33.5 * u), 0); paint.color.set(warm ? '#ffdde0' : '#d6e6ff');
       coach.pose(c);
       guest.root.visible = !!act.guest;
       if (act.guest) guest.pose(act.guest);
 
       const pointing = l.shape === 'point';
-      left.pose(l.shape, l.turn); left.tint(dark && pointing ? '#4f7dff' : BLUE, dark && pointing ? '#dfe8ff' : SKY); put(left.root, l.x, l.y, pointing ? 3.2 : 7 * u, u);
+      left.pose(l.shape, l.turn); left.tint(dark && pointing ? '#4f95ff' : BLUE, dark && pointing ? '#dfecff' : SKY); put(left.root, l.x, l.y, pointing ? 3.2 : 7 * u, u);
       if (pointing) left.root.rotation.set(0.12, -0.16, left.root.rotation.z);
       else left.root.rotation.set(-0.15, 0.3, left.root.rotation.z);
       right.pose(r.shape, r.turn); put(right.root, r.x, r.y, r.shape === 'hold' ? 7 : 7 * u, u); right.root.scale.x *= -1;

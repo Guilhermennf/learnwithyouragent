@@ -12,9 +12,9 @@ import { ART, TONES } from './art.ts';
 import { screenFace } from './face.ts';
 import type { Person } from './people.ts';
 
-const INK = '#12201d';
+const INK = '#1c1c1e';
 /** Light makes colours brighter, so this is a little darker than the blue of the page. */
-export const BLUE = '#1b48c6';
+export const BLUE = '#0a55d2';
 const vinyl = (color: string, more: MeshPhysicalMaterialParameters = {}) => new MeshPhysicalMaterial({ color, roughness: 0.46, clearcoat: 0.35, clearcoatRoughness: 0.35, ...more });
 
 /** The same, but a little darker, because the light is strong on large soft shapes. */
@@ -102,10 +102,10 @@ function faceScreen() {
 }
 
 export function makeCoach() {
-  const root = new Group(), body = new Group(), head = new Group(), blue = vinyl(BLUE), deep = vinyl('#143896'), ink = vinyl(INK, { roughness: 0.38 }), pad = vinyl('#2f403b', { roughness: 0.8, clearcoat: 0 });
+  const root = new Group(), body = new Group(), head = new Group(), blue = vinyl(BLUE), deep = vinyl('#08409a'), ink = vinyl(INK, { roughness: 0.38 }), pad = vinyl('#3a3a40', { roughness: 0.8, clearcoat: 0 });
   root.add(body, head);
   add(body, new LatheGeometry([...BELLY].reverse(), 64), blue);
-  const voice = belt(body, -17.35, vinyl('#f4f7ff', { emissive: '#cfdcff', emissiveIntensity: 0.45 })), ear = belt(body, -21.65, vinyl('#ff7d61', { emissive: '#ff5a38', emissiveIntensity: 0.4 }));
+  const voice = belt(body, -17.35, vinyl('#f4f7ff', { emissive: '#cfe1ff', emissiveIntensity: 0.45 })), ear = belt(body, -21.65, vinyl('#ff6b76', { emissive: '#ff3b4b', emissiveIntensity: 0.4 }));
 
   head.position.y = -8; // it turns around the neck
   const at = (shape: BufferGeometry, material: Material, x: number, y: number, z: number) => add(head, shape, material, x, y + 8, z);
@@ -194,7 +194,7 @@ export function makeCard() {
 
 /** Your voice, on its way to the coach. */
 export function makeWaves() {
-  const root = new Group(), red = new MeshBasicMaterial({ color: '#cf341b', toneMapped: false });
+  const root = new Group(), red = new MeshBasicMaterial({ color: '#cc1027', toneMapped: false });
   for (const [r, x] of [[4.4, 3.6], [8.2, 3.8]]) add(root, new TorusGeometry(r, 0.72, 10, 28, 1.7), red, x, 0, 0).rotation.z = Math.PI - 0.85;
   return { root, tint: (color: string) => red.color.set(color) };
 }
