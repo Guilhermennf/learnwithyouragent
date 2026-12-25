@@ -1,5 +1,5 @@
 // Runs speech models in a separate process, so the app stays responsive and memory is freed when idle.
-// The models live in the learner's own folder and are installed with `npm run voice`.
+// The models live in the learner's own folder and are installed with a button in Settings.
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import type { Mark } from '../shared/cues.ts';

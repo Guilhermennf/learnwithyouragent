@@ -39,17 +39,18 @@
     "vite": "^8.4.6"
   },
   "scripts": {
-    "start": "vite build --logLevel warn && node --disable-warning=ExperimentalWarning src/server/cli.ts",
+    "start": "node --disable-warning=ExperimentalWarning scripts/start.js",
     "dev": "node --disable-warning=ExperimentalWarning scripts/dev.ts",
     "voice": "node --disable-warning=ExperimentalWarning src/server/cli.ts voice",
     "mcp": "node --disable-warning=ExperimentalWarning src/server/cli.ts mcp",
     "pack": "node --disable-warning=ExperimentalWarning scripts/build-pack.ts",
     "check": "tsc -p .",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.ts\"",
-    "test:site": "npm run site && node --disable-warning=ExperimentalWarning --test \"e2e/*.test.ts\"",
+    "test:e2e": "npm run site && node --disable-warning=ExperimentalWarning --test \"e2e/*.test.ts\"",
     "build": "vite build --logLevel warn && tsc -p tsconfig.build.json",
     "site": "vite build --mode site --logLevel warn",
     "site:look": "vite preview --mode site",
+    "release": "node --disable-warning=ExperimentalWarning scripts/release.ts",
     "prepack": "npm run build"
   },
   "keywords": [

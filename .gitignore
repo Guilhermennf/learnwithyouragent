@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-site/
+release/
 *.log
 .DS_Store
 .claude/settings.local.json

@@ -7,6 +7,8 @@ import { parseArgs } from 'node:util';
 import { serve } from '@hono/node-server';
 import { ensureFolders, HOME, paths, ROOT } from './paths.ts';
 
+if (Number(process.versions.node.split('.')[0]) < 24) { console.error(`Learn With Your Agent needs Node.js 24 or newer. This is version ${process.versions.node}.\nIt is free: https://nodejs.org/en/download`); process.exit(1); }
+
 // node:sqlite still announces itself as experimental on every start. Nobody learning English needs to read that,
 // so the warning is filtered first and the database is only loaded after it.
 process.removeAllListeners('warning');
@@ -23,7 +25,7 @@ const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const HELP = `Learn With Your Agent ${version}
 
   learnwithyouragent          start the app and open it in the browser
-  learnwithyouragent voice    install the natural voice and offline transcription (optional)
+  learnwithyouragent voice    install the natural voice and offline transcription (also a button in Settings)
   learnwithyouragent mcp      let your agent use the app over MCP (started by the agent, not by hand)
 
   --port 4747                 use another port
@@ -36,9 +38,18 @@ Your data: ${HOME}`;
 if (!values.help) ensureFolders();
 if (values.help) console.log(HELP);
 else if (command === 'start') await start();
-else if (command === 'voice') await (await import('./voice.ts')).installVoice(console.log).catch((e: Error) => { console.error(e.message); process.exitCode = 1; });
+else if (command === 'voice') await voice();
 else if (command === 'mcp') { const { db, packs } = await data(); await (await import('./mcp.ts')).serveMcp(db, packs, version); }
 else { console.error(`Unknown command "${command}".\n\n${HELP}`); process.exitCode = 1; }
+
+async function voice() {
+  const { installVoice } = await import('./voice.ts'), live = process.stdout.isTTY;
+  let last = '';
+  try {
+    await installVoice((step, part) => { if (live) process.stdout.write(`\r${`${step}... ${Math.round(part * 100)}%`.padEnd(60)}`); else if (step !== last) console.log(`${step}...`); last = step; });
+    console.log(`${live ? '\n' : ''}Done. The app can use it right away.`);
+  } catch (e) { console.error(`${live ? '\n' : ''}${(e as Error).message}\n${(e as { hint?: string }).hint ?? ''}`); process.exitCode = 1; }
+}
 
 async function start() {
   const { createApp } = await import('./http.ts');
@@ -51,10 +62,14 @@ async function start() {
     if (phones.length) console.log(`On your phone: ${phones.join('  or  ')}\nPhone code: ${phoneCode()}`);
     void links.resume();
     if (!values['no-open']) openBrowser(url);
+    console.log('Keep this window open while you learn. Close it to stop the app.');
   });
-  server.on('error', (e: NodeJS.ErrnoException) => {
-    console.error(e.code === 'EADDRINUSE' ? `Port ${port} is busy. The app may already be running at ${url}. Use --port to pick another one.` : e.message);
-    process.exit(1);
+  server.on('error', async (e: NodeJS.ErrnoException) => {
+    // Opening the start file twice is normal. The second time only brings the page back.
+    const twice = e.code === 'EADDRINUSE' && await fetch(`${url}/app.webmanifest`, { signal: AbortSignal.timeout(3000) }).then(r => r.json()).then((m: { name?: string }) => m.name === 'Learn With Your Agent', () => false);
+    if (twice) { console.log(`The app is already running at ${url}`); if (!values['no-open']) openBrowser(url); }
+    else console.error(e.code === 'EADDRINUSE' ? `Another program uses port ${port}. Pick another one, for example --port ${port + 1}.` : e.message);
+    process.exit(twice ? 0 : 1);
   });
   const tick = () => { try { sync.run(); } catch (e) { console.error(`Sync: ${(e as Error).message}`); } };
   tick();

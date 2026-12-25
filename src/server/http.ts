@@ -2,6 +2,7 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { agents } from '../core/agents.ts';
 import { appRoutes, failed, missing } from '../core/api.ts';
@@ -18,6 +19,7 @@ import { voiceEngine } from './voice.ts';
 import { renderVideo, videoFile, videoInfo, videoTools } from './video.ts';
 import { lookup, search } from './youtube.ts';
 
+const CLI = fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './cli.ts' : './cli.js', import.meta.url));
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.webm': 'audio/webm', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.aac': 'audio/aac', '.mp4': 'video/mp4',
@@ -49,7 +51,7 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
     on: 'computer', agents: agent, voice: { status: voice.status, speak: speech }, youtube: { lookup, search },
     recordings: { ...recordingsFolder, send: (c, name) => sendFile(c, recordingFile(name)) },
     anki: { profiles: () => findProfiles().map(p => p.name), readProfile: name => readProfile(findProfiles().find(p => p.name === name)!.file), readPackage },
-    setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, mcp: `node --disable-warning=ExperimentalWarning "${process.argv[1]}" mcp` }),
+    setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, mcp: `node --disable-warning=ExperimentalWarning "${CLI}" mcp` }),
     check: (changes, c) => (!changes.syncDir ? null : gate.here(c) ? sync.check(changes.syncDir) : 'Choose the sync folder on the computer.'),
     changed: () => { setTimeout(() => sync.run(), 200); },
   });
@@ -94,6 +96,9 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
 
   /* ---------- voice ---------- */
 
+  app.get('/api/voice', c => c.json(voice.status()));
+  app.post('/api/voice/install', atHome, c => { voice.install(); return c.json(voice.status()); });
+  app.delete('/api/voice/install', atHome, c => { voice.cancel(); return c.json(voice.status()); });
   app.get('/api/voice/audio/:key', c => { const s = voice.byKey(c.req.param('key')!); return s ? sendFile(c, s.file, 'private, max-age=31536000, immutable') : missing(c); });
   app.post('/api/voice/transcribe', async c => {
     if (!voice.status().transcribe) return c.json({ error: 'Local transcription is not installed.' }, 409);

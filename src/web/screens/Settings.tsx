@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Settings as Values } from '../../shared/schema.ts';
 import { AgentPicker, type SetupInfo } from '../components/AgentPicker.tsx';
 import { PhoneSection, ThisDevice } from '../components/Phone.tsx';
+import { VoiceInstall } from '../components/VoiceInstall.tsx';
 import { Button, Choice, Field, Icon, PageHead, plural, Problem } from '../components/ui.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useApp, useData } from '../lib/app.tsx';
@@ -55,22 +56,23 @@ export function Settings() {
         <p className="hint">You can also switch under any lesson, even while it plays. Saved videos get the style you chose.</p>
       </section>
 
-      <section>
+      <section id="voice-section">
         <h2>Voice</h2>
         <div className="card">
           {!website && <div className="setting"><label htmlFor="voice">Voice</label><select id="voice" value={s.voice} disabled={!state.voice.speech || !english} onChange={e => void save({ voice: e.target.value })}>{info?.voices.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}</select></div>}
           <div className="setting"><span>Normal speed</span><Choice label="Normal speed" look="bar" value={s.rate} onChange={rate => void save({ rate })} options={[0.75, 0.9, 1].map(v => ({ value: v, label: `${v}x` }))} /></div>
           {english && <div className="setting"><span>Hear how it sounds</span><Button small look="tint" icon="play" onClick={() => say('Could we check that assumption before we decide?', { lang: target.code, rate: s.rate })}>Try it</Button></div>}
         </div>
-        <p className="hint">{website ? 'Starter lessons come with a recorded natural voice. Everything else is read by the voice of your browser, so it sounds different on every device.' : !english ? <>Your browser reads the {target.name} lessons. The natural voice only speaks English for now, but <code>npm run voice</code> still gives you offline transcription.</>
-          : state.voice.speech ? 'The natural voice is installed. It runs on this computer.' : <>Lessons in the pack come with a natural voice. For everything else your browser's voice is used. For a natural voice everywhere, run <code>npm run voice</code> once. It downloads about 600 MB.</>}</p>
+        {website ? <p className="hint">Starter lessons come with a recorded natural voice. Everything else is read by the voice of your browser, so it sounds different on every device.</p>
+          : state.voice.speech ? <p className="hint">{english ? `The natural voice is installed. It runs on ${computer}.` : `Your browser reads the ${target.name} lessons. The natural voice only speaks English for now.`}</p>
+          : info && <VoiceInstall here={info.here} english={english} />}
       </section>
 
       <section>
         <h2>From speech to text</h2>
         <Choice label="Who writes down what you say" value={s.transcriber} onChange={transcriber => void save({ transcriber })} options={[
-          { value: 'auto', label: 'Choose for me', hint: local ? 'Uses the offline transcriber.' : website ? (browserCanTranscribe ? 'Uses this browser.' : 'This browser cannot do it, so you type.') : browserCanTranscribe ? 'Uses this browser. Offline as soon as you install it.' : 'You type, until you install the offline transcriber.' },
-          ...(website ? [] : [{ value: 'local' as const, label: `Offline, on ${computer}`, hint: local ? 'Private. Takes a few seconds per recording.' : 'Run "npm run voice" first.', disabled: !local }]),
+          { value: 'auto', label: 'Choose for me', hint: local ? 'Uses the offline transcriber.' : website ? (browserCanTranscribe ? 'Uses this browser.' : 'This browser cannot do it, so you type.') : browserCanTranscribe ? 'Uses this browser, until you install the offline one.' : 'You type, until you install the offline transcriber.' },
+          ...(website ? [] : [{ value: 'local' as const, label: `Offline, on ${computer}`, hint: local ? 'Private. Takes a few seconds per recording.' : 'Install it first, under Voice.', disabled: !local }]),
           { value: 'browser', label: 'This browser', hint: browserCanTranscribe ? 'Instant. Most browsers send the audio to their maker for this: Google, Microsoft or Apple.' : 'Not available in this browser.', disabled: !browserCanTranscribe },
           { value: 'type', label: 'I type it myself' },
         ]} />

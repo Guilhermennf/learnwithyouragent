@@ -32,7 +32,7 @@ export async function renderVideo({ topicId, title, lesson, look, sound, base, s
   const ffmpeg = findFfmpeg(), file = videoFile(topicId, look), voices = sound.filter(s => s !== null);
   if (!ffmpeg || !findBrowser()) throw new HintError(`To make videos, install ${videoTools().missing.join(' and ')}.`, 'Then start the app again.');
   if (!file) throw new Error('This topic cannot be saved as a video.');
-  if (voices.length < lesson.scenes.length) throw new HintError('This lesson has no natural voice yet.', 'Run "npm run voice" once, then make the video.');
+  if (voices.length < lesson.scenes.length) throw new HintError('This lesson has no natural voice yet.', 'Install the natural voice in Settings first. Then make the video.');
 
   // Every scene lasts as long as its narration, plus a breath. Quotes leave room to say the sentence out loud.
   const scenes = lesson.scenes.map((s, i) => {

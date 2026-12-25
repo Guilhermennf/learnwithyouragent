@@ -2,14 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PhoneInfo } from '../../shared/schema.ts';
 import { api, type ApiError } from '../lib/api.ts';
-import { useData } from '../lib/app.tsx';
+import { useApp, useData } from '../lib/app.tsx';
 import { Button, Choice, day, Logo, Problem, Sheet } from './ui.tsx';
 
 const used = (at: number) => { const minutes = Math.round((Date.now() - at) / 60_000); return minutes < 3 ? 'In use now' : minutes < 60 ? `Last used ${minutes} minutes ago` : minutes < 1440 ? `Last used at ${new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : `Last used on ${day(at)}`; };
 
 /** In Settings, on the computer. */
 export function PhoneSection() {
-  const { data, error, reload, set } = useData<PhoneInfo>('/phone'), [open, setOpen] = useState(false);
+  const { state } = useApp(), { data, error, reload, set } = useData<PhoneInfo>('/phone'), [open, setOpen] = useState(false);
   const act = async (path: string, method: 'POST' | 'DELETE') => set(await api<PhoneInfo>(path, { method }));
   const on = data?.link.state === 'on';
   return (
@@ -22,6 +22,7 @@ export function PhoneSection() {
         {data?.devices.map(d => <div className="setting" key={d.id}><span>{d.name}<small>{used(d.seenAt)}</small></span><Button small look="line" aria-label={`Remove ${d.name}`} onClick={() => void act(`/phone/devices/${d.id}`, 'DELETE')}>Remove</Button></div>)}
         {data && <div className="row"><Button look="tint" onClick={() => setOpen(true)}>{on ? 'Connect a device' : 'Open on my phone'}</Button></div>}
       </div>
+      {!state.voice.transcribe && <p className="hint">For an iPhone, install the natural voice and private transcription first, under Voice. An iPhone can record you, but often it cannot write down what you say. Then your computer does it.</p>}
       {open && data && <PhoneSheet info={data} set={set} onClose={() => { setOpen(false); void reload(); }} />}
     </section>
   );

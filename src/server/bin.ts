@@ -21,3 +21,10 @@ export function findBin(command: string, path = process.env.PATH ?? ''): Bin | n
   }
   return null;
 }
+
+/** npm comes with Node.js. The npm on the PATH goes first, then the one next to the Node.js that runs this. */
+export function findNpm(): Bin | null {
+  const near = dirname(process.execPath), cli = join('node_modules', 'npm', 'bin', 'npm-cli.js');
+  const file = [process.env.npm_execpath, join(near, cli), join(near, '..', 'lib', cli)].find(f => f?.endsWith('npm-cli.js') && existsSync(f));
+  return findBin('npm') ?? (file ? { file: process.execPath, prefix: [file] } : null);
+}

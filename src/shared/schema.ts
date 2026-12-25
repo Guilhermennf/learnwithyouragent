@@ -190,7 +190,7 @@ export type Job = {
   id: string; label: string; status: 'running' | 'paste' | 'done' | 'error'; agent: string; startedAt: number;
   prompt?: string; note?: string; result?: unknown; error?: string; hint?: string; /** the agent whose sign-in would solve the error */ signIn?: string;
 };
-export type VoiceStatus = { speech: boolean; transcribe: boolean; loading: boolean };
+export type VoiceStatus = { speech: boolean; transcribe: boolean; loading: boolean; /** while the natural voice installs; `part` goes from 0 to 1 */ install?: { step: string; part: number }; problem?: { message: string; hint: string } };
 
 export type AppState = {
   /** where the app runs: on the learner's computer, or inside a page of the website */ on: 'computer' | 'website';
