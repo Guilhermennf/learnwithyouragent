@@ -14,7 +14,8 @@ import { loadPacks } from '../src/server/packs.ts';
 test('the invented learner opens on every day of the week, in the middle of a plan', () => {
   assert.deepEqual(ProfileSchema.parse(SAMPLE_PROFILE), SAMPLE_PROFILE);
   const db = openFile(':memory:'), topics = topicStore(db, loadPacks()), plans = planStore(db, topics), cards = cardStore(db), talks = talkStore(db, NO_RECORDINGS);
-  assert.ok(mergeAll(db, sampleBackup()) > 40);
+  const now = Date.now();
+  assert.ok(mergeAll(db, sampleBackup(now)) > 40);
   const next = plans.next()!;
   assert.equal(next.topicId, 'incidents');
   assert.equal(next.drill, '432');
@@ -28,7 +29,7 @@ test('the invented learner opens on every day of the week, in the middle of a pl
   }
   const weeks = talks.weekly(8).map(w => w.minutes);
   assert.ok(weeks.filter(m => m > 0).length >= 5, `the chart has something to show: ${weeks}`);
-  assert.equal(mergeAll(db, sampleBackup()), 0, 'opening it twice changes nothing');
+  assert.equal(mergeAll(db, sampleBackup(now)), 0, 'opening it twice changes nothing');
 });
 
 test('its last talk was today, on every day and at every hour', () => {
