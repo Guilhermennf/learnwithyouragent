@@ -1,8 +1,6 @@
-import { home, lesson } from './home.ts';
+import { home, lesson, standIn } from './home.ts';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
@@ -90,20 +88,9 @@ test('learner text cannot close its data block and pose as instructions', () => 
   assert.equal(prompt.match(/<\/data>/g)!.length, 1);
 });
 
-/** Puts a stand-in for Claude Code on the PATH: it is signed in as soon as its own sign-in ran. */
-function fakeClaude() {
-  ensureFolders();
-  const dir = join(home, 'fake bin'), script = join(dir, 'claude.cjs'), flag = join(dir, 'signed-in'), node = process.execPath;
-  mkdirSync(dir, { recursive: true });
-  const code = `const fs = require('node:fs'), flag = ${JSON.stringify(flag)}, args = process.argv.slice(2).join(' ');
-if (args === 'auth login') fs.writeFileSync(flag, ''); else if (args === 'auth status') console.log(JSON.stringify({ loggedIn: fs.existsSync(flag) })); else console.log(JSON.stringify({ result: 'Not logged in. Please run /login' }));`;
-  writeFileSync(script, code);
-  if (process.platform === 'win32') writeFileSync(join(dir, 'claude.cmd'), '@"%~dp0\\claude.cjs" %*');
-  else writeFileSync(join(dir, 'claude'), `#!${node}\n${code}`, { mode: 0o755 });
-  const before = process.env.PATH;
-  process.env.PATH = [dir, before].filter(Boolean).join(delimiter);
-  return { flag, remove: () => { process.env.PATH = before; rmSync(dir, { recursive: true, force: true }); } };
-}
+/** Signed in as soon as its own sign-in ran. */
+const fakeClaude = () => { ensureFolders(); return standIn('claude', `const fs = require('node:fs'), flag = require('node:path').join(__dirname, 'signed-in'), args = process.argv.slice(2).join(' ');
+if (args === 'auth login') fs.writeFileSync(flag, ''); else if (args === 'auth status') console.log(JSON.stringify({ loggedIn: fs.existsSync(flag) })); else console.log(JSON.stringify({ result: 'Not logged in. Please run /login' }));`); };
 const never = new Promise<void>(() => {});
 
 test('one button signs in: the window runs the program itself, and the app only asks whether it worked', async () => {

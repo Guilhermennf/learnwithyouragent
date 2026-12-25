@@ -100,7 +100,7 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
-    const field = matchMedia('(pointer: fine)').matches && d.querySelector<HTMLElement>('textarea, select, input:not([type=file], [type=checkbox])');
+    const field = matchMedia('(pointer: fine)').matches && d.querySelector<HTMLElement>('textarea, select, input:not([type=file], [type=checkbox], [type=radio])');
     (field || d.querySelector<HTMLElement>('h2')!).focus(); // ready to type with a keyboard; on a phone nothing jumps up, and the ring is not on the close button
     return () => d.close();
   }, []);

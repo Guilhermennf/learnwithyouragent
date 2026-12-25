@@ -2,14 +2,15 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
-import { Hono, type Context } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { agents } from '../core/agents.ts';
 import { appRoutes, failed, missing } from '../core/api.ts';
 import type { DB } from '../core/db.ts';
-import { LOOKS, type Pack } from '../shared/schema.ts';
+import { LOOKS, type Pack, type PhoneInfo } from '../shared/schema.ts';
 import { access, secureHeaders } from './access.ts';
 import { programs, signIn } from './agent/programs.ts';
 import { findProfiles, readPackage, readProfile } from './anki-files.ts';
+import { phoneLink } from './links.ts';
 import { HOME, paths } from './paths.ts';
 import { recordingFile, recordingsFolder } from './recordings.ts';
 import { folderSync } from './sync.ts';
@@ -37,8 +38,10 @@ function sendFile(c: Context, file: string, cache = 'no-cache') {
   });
 }
 
-export function createApp({ db, packs, lan = false, hosts = [], port = 4747 }: { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number }) {
-  const agent = agents(db, programs), voice = voiceEngine(), sync = folderSync(db), gate = access(db, { lan, hosts });
+type Options = { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number; /** other ways to reach a phone, for tests */ phone?: Pick<Parameters<typeof phoneLink>[0], 'programs' | 'works'> };
+
+export function createApp({ db, packs, lan = false, hosts = [], port = 4747, phone: ways }: Options) {
+  const agent = agents(db, programs), voice = voiceEngine(), sync = folderSync(db), gate = access(db, { lan, hosts }), links = phoneLink({ db, port, gate, ...ways });
   for (const p of packs) voice.addPackAudio(p.id);
   const speech = async (text: string, name: string, fallback: string, urgent: boolean) => { const s = await voice.speak(text, name, fallback, urgent); return s && { ...s, url: `/api/voice/audio/${s.key}` }; };
 
@@ -47,7 +50,7 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747 }: {
     recordings: { ...recordingsFolder, send: (c, name) => sendFile(c, recordingFile(name)) },
     anki: { profiles: () => findProfiles().map(p => p.name), readProfile: name => readProfile(findProfiles().find(p => p.name === name)!.file), readPackage },
     setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, mcp: `node --disable-warning=ExperimentalWarning "${process.argv[1]}" mcp` }),
-    check: changes => (changes.syncDir ? sync.check(changes.syncDir) : null),
+    check: (changes, c) => (!changes.syncDir ? null : gate.here(c) ? sync.check(changes.syncDir) : 'Choose the sync folder on the computer.'),
     changed: () => { setTimeout(() => sync.run(), 200); },
   });
 
@@ -72,14 +75,31 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747 }: {
     return c.json(job);
   });
 
+  /* ---------- the app on a phone ---------- */
+
+  // A device may leave by itself. Everything else about the link is decided at the computer.
+  app.delete('/api/phone/me', c => { const me = gate.deviceOf(c); if (!me) return missing(c); gate.remove(me.id); c.header('Set-Cookie', 'phone=; Path=/; HttpOnly; Max-Age=0'); return c.json({ ok: true }); });
+  const atHome: MiddlewareHandler = async (c, next) => (gate.here(c) ? next() : c.json({ error: 'Do this on the computer where the app runs.' }, 403));
+  app.use('/api/phone', atHome);
+  app.use('/api/phone/*', atHome);
+  const phone = (): PhoneInfo => {
+    const link = links.status(), open = link.url ? gate.invited() : null;
+    return { programs: links.programs(), link, invite: open && { url: `${link.url}/#/join/${open.ticket}`, code: open.code, until: open.until }, devices: gate.devices() };
+  };
+  app.get('/api/phone', c => c.json(phone()));
+  app.post('/api/phone/open/:program', c => { void links.open(c.req.param('program')!); return c.json(phone()); });
+  app.post('/api/phone/close', async c => { await links.close(); return c.json(phone()); });
+  app.post('/api/phone/invite', c => { if (links.status().state !== 'on') return c.json({ error: 'Open the link first.' }, 409); gate.invite(); return c.json(phone()); });
+  app.delete('/api/phone/devices/:id', c => { gate.remove(c.req.param('id')!); return c.json(phone()); });
+
   /* ---------- voice ---------- */
 
   app.get('/api/voice/audio/:key', c => { const s = voice.byKey(c.req.param('key')!); return s ? sendFile(c, s.file, 'private, max-age=31536000, immutable') : missing(c); });
   app.post('/api/voice/transcribe', async c => {
     if (!voice.status().transcribe) return c.json({ error: 'Local transcription is not installed.' }, 409);
-    const raw = await c.req.arrayBuffer();
-    if (raw.byteLength > 16_000 * 4 * 600) return c.json({ error: 'Recordings can be at most ten minutes long.' }, 413);
-    return c.json(await voice.transcribe(new Float32Array(raw), english()));
+    const raw = await c.req.arrayBuffer(); // 16 kHz, 16 bits: half the size matters on a phone
+    if (raw.byteLength > 16_000 * 2 * 600) return c.json({ error: 'Recordings can be at most ten minutes long.' }, 413);
+    return c.json(await voice.transcribe(Float32Array.from(new Int16Array(raw, 0, raw.byteLength >> 1), v => v / 32768), english()));
   });
 
   /* ---------- lesson videos ---------- */
@@ -116,5 +136,5 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747 }: {
     return existsSync(index) ? c.html(readFileSync(index, 'utf8')) : c.text('The web app is not built yet. Run "npm run build".', 500);
   });
 
-  return { app, sync, voice, phoneCode: gate.code };
+  return { app, sync, voice, links, phoneCode: gate.code };
 }

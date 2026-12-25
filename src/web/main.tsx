@@ -5,8 +5,9 @@ import './styles/stage.css';
 import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Look } from '../shared/schema.ts';
+import { Pair } from './components/Phone.tsx';
 import { Button, Empty, Icon, Logo, Notice, Problem, type IconName } from './components/ui.tsx';
-import { api, type ApiError } from './lib/api.ts';
+import type { ApiError } from './lib/api.ts';
 import { AppProvider, go, useApp, useRoute } from './lib/app.tsx';
 import { place } from './lib/place.ts';
 import { setVoiceKey } from './lib/say.ts';
@@ -26,6 +27,7 @@ function Shell() {
   const { state } = useApp(), [screen = '', id] = useRoute();
   setVoiceKey(`${state.settings.voice}-${state.voice.speech}`);
   useEffect(() => { const name = NAV.find(n => n[0] === screen)?.[1] ?? { session: 'Session', review: 'Review' }[screen]; document.title = name ? `${name} · Learn With Your Agent` : 'Learn With Your Agent'; }, [screen]);
+  useEffect(() => { if (screen === 'join') location.replace('#/'); }, [screen]); // a phone that is connected already scanned a new code
   if (!state.profile || !state.plan) return <Setup />;
   if (screen === 'session') return <SessionScreen />;
   const due = state.due + state.fresh, current = screen === 'review' ? 'cards' : screen;
@@ -42,18 +44,6 @@ function Shell() {
           : <Empty title="There is nothing here."><Button onClick={() => go('/')}>Back to today</Button></Empty>}
       </main>
     </div>
-  );
-}
-
-function Pair() {
-  const [code, setCode] = useState(''), [error, setError] = useState<ApiError | null>(null);
-  const send = async () => { try { await api('/pair', { json: { code } }); location.reload(); } catch (e) { setError(e as ApiError); } };
-  return (
-    <main className="pair">
-      <Logo size={44} /><h1>Connect this phone</h1><p>Type the code shown in the terminal where the app is running.</p>
-      <form onSubmit={e => { e.preventDefault(); void send(); }}><input aria-label="Code" className="mono" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} autoFocus onChange={e => setCode(e.target.value)} /><Button type="submit" disabled={code.replace(/\D/g, '').length !== 6}>Connect</Button></form>
-      <Problem error={error} />
-    </main>
   );
 }
 

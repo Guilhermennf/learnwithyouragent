@@ -11,17 +11,17 @@ const Recognizer = (window as any).SpeechRecognition ?? (window as any).webkitSp
 export const browserCanTranscribe = !!Recognizer;
 const LONG_PAUSE = 2;
 
-/** 16 kHz mono samples, the format the offline transcriber expects. */
-async function pcm16k(blob: Blob): Promise<Float32Array> {
+/** 16 kHz mono samples of 16 bits, what the offline transcriber expects. */
+async function pcm16k(blob: Blob): Promise<Int16Array<ArrayBuffer>> {
   const context = new AudioContext();
   try {
     const audio = await context.decodeAudioData(await blob.arrayBuffer());
     const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(audio.duration * 16_000)), 16_000), source = offline.createBufferSource();
     source.buffer = audio; source.connect(offline.destination); source.start();
-    return (await offline.startRendering()).getChannelData(0);
+    return Int16Array.from((await offline.startRendering()).getChannelData(0), v => Math.max(-1, Math.min(1, v)) * 32767);
   } finally { void context.close(); }
 }
-export const transcribeLocally = async (blob: Blob) => (await api<{ text: string }>('/voice/transcribe', { body: (await pcm16k(blob)).buffer as ArrayBuffer, type: 'application/octet-stream' })).text;
+export const transcribeLocally = async (blob: Blob) => (await api<{ text: string }>('/voice/transcribe', { body: (await pcm16k(blob)).buffer, type: 'application/octet-stream' })).text;
 
 function listen(lang: string) {
   let text = '', live = true, partial = '', failed = false, ended = () => {}, heardAt = -Infinity, began = 0, short = 0;

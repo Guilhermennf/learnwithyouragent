@@ -13,7 +13,7 @@ export async function api<T>(path: string, o: Options = {}): Promise<T> {
   const res = await place.send(`/api${path}`, {
     method, signal: o.signal, body: o.json !== undefined ? JSON.stringify(o.json) : o.body,
     headers: { ...(method === 'GET' ? {} : { 'x-app': '1' }), ...(o.json !== undefined ? { 'content-type': 'application/json' } : o.type ? { 'content-type': o.type } : {}) },
-  }).catch((e: Error) => { if (e.name === 'AbortError') throw e; throw new ApiError('The app is not running.', 0, 'Start it again in your terminal, then reload this page.'); });
+  }).catch((e: Error) => { if (e.name === 'AbortError') throw e; throw new ApiError('The app is not running.', 0, 'Start it again on your computer, then reload this page.'); });
   const data = await res.json().catch(() => null) as { error?: string; hint?: string } | null;
   if (!res.ok) throw new ApiError(data?.error ?? `Something went wrong (${res.status}).`, res.status, data?.hint);
   return data as T;

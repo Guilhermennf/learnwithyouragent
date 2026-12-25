@@ -44,11 +44,12 @@ async function start() {
   const { createApp } = await import('./http.ts');
   const port = Number(values.port), ips = Object.values(networkInterfaces()).flat().filter(n => n?.family === 'IPv4' && !n.internal).map(n => n!.address);
   const names = values.host.map(h => h.toLowerCase().replace(/^https?:\/\//, '').replace(/[:/].*$/, '')), phones = [...(values.lan ? ips.map(ip => `http://${ip}:${port}`) : []), ...names.map(n => `https://${n}`)];
-  const { app, sync, phoneCode, voice } = createApp({ ...await data(), lan: phones.length > 0, hosts: [...(values.lan ? ips : []), ...names], port });
+  const { app, sync, phoneCode, voice, links } = createApp({ ...await data(), lan: phones.length > 0, hosts: [...(values.lan ? ips : []), ...names], port });
   const url = `http://localhost:${port}`;
   const server = serve({ fetch: app.fetch, port, hostname: values.lan ? '0.0.0.0' : '127.0.0.1' }, () => {
     console.log(`Learn With Your Agent is running at ${url}`);
     if (phones.length) console.log(`On your phone: ${phones.join('  or  ')}\nPhone code: ${phoneCode()}`);
+    void links.resume();
     if (!values['no-open']) openBrowser(url);
   });
   server.on('error', (e: NodeJS.ErrnoException) => {
@@ -58,7 +59,7 @@ async function start() {
   const tick = () => { try { sync.run(); } catch (e) { console.error(`Sync: ${(e as Error).message}`); } };
   tick();
   setInterval(tick, 5 * 60_000).unref();
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => { voice.stop(); process.exit(0); });
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => { voice.stop(); links.end(); process.exit(0); });
 }
 
 function openBrowser(url: string) {

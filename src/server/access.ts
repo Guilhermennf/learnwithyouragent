@@ -1,53 +1,91 @@
-// Who may talk to the app. By default only this computer. With --lan (or --host, for a proxy such as
-// Tailscale) a phone can join after typing the code shown in the terminal once.
-import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+// Who may talk to the app. By default only this computer. A phone joins with the QR code or the six digits that the
+// learner opens on the computer. After that it holds a key of its own, so every device can be removed alone.
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
-import type { DB } from '../core/db.ts';
+import { uid, type DB } from '../core/db.ts';
 
-const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
+type Device = { id: string; name: string; /** a fingerprint of its key, so this list opens nothing by itself */ print: string; host: string; addedAt: number; seenAt: number };
+type Invite = { ticket: string; code: string; until: number };
+
+const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']), MINUTE = 60_000, TRIES = 8;
 const loopback = (ip: string) => ip === '::1' || ip.startsWith('127.') || ip.startsWith('::ffff:127.');
-/** A proxy on this computer makes every visitor look local. The headers it adds give them away. */
-const proxied = (c: Context) => ['x-forwarded-for', 'x-forwarded-host', 'forwarded', 'tailscale-user-login'].some(h => c.req.header(h));
+/** A program on this computer that passes visitors on makes all of them look local. The headers it adds give them away. */
+const proxied = (c: Context) => ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'forwarded', 'cf-connecting-ip', 'tailscale-user-login'].some(h => c.req.header(h));
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const fingerprint = (key: string) => createHash('sha256').update(key).digest('hex');
+const sixDigits = () => String(randomInt(1_000_000)).padStart(6, '0');
+
+const deviceName = (agent: string) => {
+  const kind = /iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) ? 'iPad' : /Android/.test(agent) ? (/Mobile/.test(agent) ? 'Android phone' : 'Android tablet') : /Macintosh/.test(agent) ? 'Mac' : /Windows/.test(agent) ? 'Windows computer' : /Linux/.test(agent) ? 'Linux computer' : 'Device';
+  const browser = /Edg(A|iOS)?\//.test(agent) ? 'Edge' : /SamsungBrowser\//.test(agent) ? 'Samsung Internet' : /(CriOS|Chrome)\//.test(agent) ? 'Chrome' : /(FxiOS|Firefox)\//.test(agent) ? 'Firefox' : /Safari\//.test(agent) ? 'Safari' : '';
+  return browser ? `${kind}, ${browser}` : kind;
+};
 
 export function access(db: DB, options: { lan: boolean; hosts: string[] }) {
-  let token = db.local.get<string>('phoneToken');
-  if (!token) db.local.set('phoneToken', token = randomBytes(24).toString('hex'));
-  let code = String(randomInt(1_000_000)).padStart(6, '0'), tries = 0, pause = 0;
-  const allowed = new Set(options.hosts);
+  const named = new Set(options.hosts);
+  let linked = '', invite: Invite | null = null, tries = 0, pause = 0;
+  /** With --lan or --host the code is printed in the terminal and works for as long as the app runs. */
+  let standing = options.lan ? sixDigits() : '';
+  let devices = db.local.get<Device[]>('devices') ?? [];
+  const keep = (list: Device[]) => { devices = list; db.local.set('devices', list); };
 
   const hostOf = (c: Context) => (c.req.header('host') ?? '').replace(/:\d+$/, '').toLowerCase();
   /** The person is sitting at the computer the app runs on. */
   const here = (c: Context) => LOCAL.has(hostOf(c)) && loopback(remote(c)) && !proxied(c);
+  const deviceOf = (c: Context) => { const key = (c.req.header('cookie') ?? '').match(/(?:^|;\s*)phone=([0-9a-f]{48})/)?.[1], print = key && fingerprint(key); return devices.find(d => d.print === print); };
+  const invited = () => (invite && Date.now() < invite.until ? invite : invite = null);
+
+  const join = async (c: Context) => {
+    if (Date.now() < pause) return c.json({ error: 'Too many wrong codes.', hint: 'Wait five minutes, then try again.' }, 429);
+    const body = await c.req.json().catch(() => null) as { code?: unknown; ticket?: unknown } | null, ticket = String(body?.ticket ?? ''), code = String(body?.code ?? '').replace(/\D/g, ''), open = invited();
+    const welcome = !!open && (ticket ? same(ticket, open.ticket) : same(code, open.code));
+    if (!welcome && ticket) return c.json({ error: 'This QR code is too old, or it was used already.', hint: 'Show a new one on the computer.' }, 401);
+    if (!welcome && !(standing && same(code, standing))) {
+      if (++tries >= TRIES) {
+        tries = 0; pause = Date.now() + 5 * MINUTE; invite = null;
+        if (standing) { standing = sixDigits(); console.log(`New phone code: ${standing}`); }
+      }
+      return c.json({ error: 'That code is not right.', hint: 'Look at the code on the computer again.' }, 401);
+    }
+    tries = 0;
+    if (welcome) invite = null; // it works once
+    const key = randomBytes(24).toString('hex'), host = hostOf(c), secure = host === linked || c.req.header('x-forwarded-proto') === 'https';
+    keep([...devices, { id: uid(), name: deviceName(c.req.header('user-agent') ?? ''), print: fingerprint(key), host, addedAt: Date.now(), seenAt: Date.now() }]);
+    c.header('Set-Cookie', `phone=${key}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000${secure ? '; Secure' : ''}`);
+    return c.json({ ok: true });
+  };
 
   const guard: MiddlewareHandler = async (c, next) => {
     // A foreign Host header means another website is pointing its own name at this computer (DNS rebinding).
     const host = hostOf(c);
-    if (!LOCAL.has(host) && !(options.lan && allowed.has(host))) return c.text('This address may not open the app.', 403);
+    if (!LOCAL.has(host) && !(options.lan && named.has(host)) && !(linked && host === linked)) return c.text('This address may not open the app.', 403);
     // Other websites cannot send this header without permission we never give, so they cannot change anything.
     const reading = c.req.method === 'GET' || c.req.method === 'HEAD';
     if (!reading && c.req.header('x-app') !== '1') return c.text('Missing app header.', 403);
 
     if (here(c)) return next();
-    if (!options.lan) return c.text('The app only answers this computer. Start it with --lan to use your phone.', 403);
-    if (c.req.path === '/api/pair' && c.req.method === 'POST') {
-      if (Date.now() < pause) return c.json({ error: 'Too many tries. Wait five minutes.' }, 429);
-      const body = await c.req.json().catch(() => null) as { code?: unknown } | null;
-      const sent = String(body?.code ?? '').replace(/\D/g, '');
-      if (!same(sent, code)) {
-        if (++tries >= 8) { tries = 0; pause = Date.now() + 300_000; code = String(randomInt(1_000_000)).padStart(6, '0'); console.log(`New phone code: ${code}`); }
-        return c.json({ error: 'That code is not right.' }, 401);
-      }
-      tries = 0;
-      c.header('Set-Cookie', `phone=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`);
-      return c.json({ ok: true });
+    if (!options.lan && !linked) return c.text('The app only answers this computer. To use your phone, open Settings there.', 403);
+    if (c.req.path === '/api/pair' && c.req.method === 'POST') return join(c);
+    const device = deviceOf(c);
+    if (device) {
+      if (Date.now() - device.seenAt > MINUTE) { device.seenAt = Date.now(); keep(devices); }
+      return next();
     }
-    const cookie = (c.req.header('cookie') ?? '').match(/(?:^|;\s*)phone=([0-9a-f]+)/)?.[1] ?? '';
-    if (same(cookie, token!)) return next();
     return c.req.path.startsWith('/api/') ? c.json({ error: 'pair' }, 401) : next(); // the page itself holds no learner data and shows the code form
   };
-  return { guard, here, code: () => code };
+
+  return {
+    guard, here, deviceOf, code: () => standing,
+    /** The name under which the phone link answers. An empty name closes it. */
+    link: (host: string) => { linked = host.toLowerCase(); invite = null; },
+    invited, invite: () => (invite = { ticket: randomBytes(16).toString('base64url'), code: sixDigits(), until: Date.now() + 10 * MINUTE }),
+    devices: () => devices.map(({ id, name, addedAt, seenAt }) => ({ id, name, addedAt, seenAt })),
+    remove: (id: string) => keep(devices.filter(d => d.id !== id)),
+    /** Keys belong to one address. When an address is gone for good, they open nothing any more. */
+    forget: (gone: (host: string) => boolean) => { if (devices.some(d => gone(d.host))) keep(devices.filter(d => !gone(d.host))); },
+  };
 }
+export type Gate = ReturnType<typeof access>;
 
 const remote = (c: Context) => (c.env as { incoming?: { socket: { remoteAddress?: string } } } | undefined)?.incoming?.socket.remoteAddress ?? '127.0.0.1';
 

@@ -176,6 +176,10 @@ export type Clip = {
 };
 
 export type AgentStatus = { id: string; label: string; state: 'ready' | 'signed-out' | 'missing'; detail: string; /** where to get it, when it is missing */ help?: string };
+/** The app on a phone: an address for this computer, and the devices that may use it. */
+export type LinkProgram = { id: string; label: string; about: string; /** what the learner does on the phone */ phone: string; /** where to get it */ site: string; found: boolean; /** strangers can open the address, but not the app behind it */ public: boolean };
+export type PhoneLink = { state: 'off' | 'starting' | 'on'; program?: string; url?: string; note?: string; /** a page where the learner has to agree to something */ allow?: string; error?: string; hint?: string };
+export type PhoneInfo = { programs: LinkProgram[]; link: PhoneLink; /** works once */ invite: { url: string; code: string; until: number } | null; devices: { id: string; name: string; addedAt: number; seenAt: number }[] };
 /** How lessons look: only words, or with characters. */
 export const LOOKS = ['text', 'cartoon', '3d'] as const;
 export type Look = (typeof LOOKS)[number];

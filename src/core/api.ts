@@ -37,7 +37,7 @@ export type Host = {
   /** More for the settings screen. */
   setup: (c: Context) => object;
   /** Says what is wrong with new settings, or null. */
-  check?: (changes: Partial<Settings>) => string | null;
+  check?: (changes: Partial<Settings>, c: Context) => string | null;
   /** Called when there is something new to sync. */
   changed?: () => void;
 };
@@ -78,7 +78,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     transcriber: z.enum(['auto', 'browser', 'local', 'type']), syncDir: z.string().max(500),
   }).partial();
   app.put('/api/settings', async c => {
-    const s = await body(c, SettingsPatch), bad = host.check?.(s);
+    const s = await body(c, SettingsPatch), bad = host.check?.(s, c);
     if (bad) return c.json({ error: bad }, 400);
     const saved = db.settings.set(s);
     if (s.syncDir) host.changed?.();
