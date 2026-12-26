@@ -92,7 +92,7 @@ export function WriteLesson({ topic, title, onDone, again }: { topic: Topic | nu
   const write = async () => { if (topic && await run(() => api<Job>(`/topics/${topic.id}/lesson`, { method: 'POST' }))) await onDone(); };
   return (
     <div className="write-lesson">
-      {!again && <p>{t('There is no lesson about this yet: {title}. Your AI can write one for your level in about half a minute.', { title })}</p>}
+      {!again && <p>{t('There is no lesson about this yet: {title}. Your AI can write one for your level. This takes about a minute.', { title })}</p>}
       <JobPanel job={job} error={error} onRetry={() => void write()} />
       {!job && !error && <Button look={again ? 'line' : 'solid'} icon="spark" onClick={() => void write()}>{again ? t('Write this lesson again') : t('Write the lesson')}</Button>}
     </div>

@@ -1,7 +1,7 @@
 {
   "name": "learnwithyouragent",
-  "version": "0.2.0",
-  "description": "Learn anything out loud, with the AI agent you already have. A speak-first learning app that runs on your computer.",
+  "version": "0.3.0",
+  "description": "Learn a language by speaking it, with the AI you already use. Free, open source, and it runs on your computer.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -67,6 +67,8 @@
     "ai-agent",
     "claude-code",
     "codex",
+    "chatgpt",
+    "ollama",
     "mcp",
     "local-first"
   ]

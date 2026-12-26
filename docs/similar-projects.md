@@ -2,14 +2,14 @@
 
 Checked on 24 December 2026, from each project's own page. If something here is wrong or old, please open an issue.
 
-**In one line:** choose Learn With Your Agent if you want to *speak* more, at work, with the agent you already have, and without setting up servers. Choose one of these if your main goal is different.
+**In one line:** choose Learn With Your Agent if you want to *speak* more, with the AI you already use, and without setting up servers. Choose one of these if your main goal is different.
 
 ## The closest ones
 
 | Project | What it does well | What is different here |
 |---|---|---|
-| [Sotto](https://github.com/affromero/Sotto) | Full language courses with graded skills, made from your own notes by your Claude Code or Codex | Sotto needs Docker (and WSL2 on Windows), and its PolyForm licence does not allow commercial use. This app needs only Node.js, is MIT, and has one daily session built around speaking |
-| [FreeLingo](https://github.com/artcc/freelingo) | Self-hosted: study plans, AI tutor, voice conversations and flashcards. AGPL-3.0 | Runs with Docker and an API key or Ollama |
+| [Sotto](https://github.com/affromero/Sotto) | Full language courses with graded skills, made from your own notes by your Claude Code or Codex | Sotto needs Docker (and WSL2 on Windows), and its PolyForm licence does not allow commercial use. This app is one file to download, is MIT, and has one daily session built around speaking |
+| [FreeLingo](https://github.com/artcc/freelingo) | Self-hosted: study plans, AI tutor, voice conversations and flashcards. AGPL-3.0 | Runs with Docker and an API key or Ollama. This app needs no Docker, and can also use a Claude or ChatGPT plan |
 | [OpenLingo](https://github.com/pretzelai/openlingo) | AI chat tutor, exercises, flashcards and translated reading in 15+ languages. MIT, with a live version | Centred on chat and exercises |
 | [DeepInterview](https://github.com/ngoanpv/DeepInterview) | A voice mock interview made from your CV and a job description. Apache-2.0 | Interviews only. The live voice needs several API keys |
 
@@ -43,4 +43,4 @@ Checked on 24 December 2026, from each project's own page. If something here is 
 
 ## Built on
 
-This app would not exist without [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs), [Kokoro](https://github.com/hexgrad/kokoro), [Whisper](https://github.com/openai/whisper), [Transformers.js](https://github.com/huggingface/transformers.js), [Hono](https://hono.dev), [React](https://react.dev), [three.js](https://threejs.org), [Vite](https://vite.dev), the [Inter](https://rsms.me/inter/) typeface, [ffmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+This app would not exist without [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs), [Kokoro](https://github.com/hexgrad/kokoro), [Whisper](https://github.com/openai/whisper), [Transformers.js](https://github.com/huggingface/transformers.js), [Hono](https://hono.dev), [React](https://react.dev), [i18next](https://www.i18next.com), [three.js](https://threejs.org), [Vite](https://vite.dev), the [Inter](https://rsms.me/inter/) typeface, [ffmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).

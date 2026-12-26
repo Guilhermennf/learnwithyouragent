@@ -5,7 +5,7 @@ import { wordsOf } from './text.ts';
 export type Mark = { text: string; start: number; end: number };
 
 const SMALL = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'of', 'in', 'on', 'for', 'is', 'are', 'it', 'you', 'your', 'one', 'with', 'what', 'say']);
-const stem = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/(ing|ed|es|s)$/, '');
+const stem = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/(ing|ed|ers?|es|s)$/, '');
 const bag = (text: string) => wordsOf(text).map(stem).filter(w => w.length > 1 && !SMALL.has(w));
 
 /** Splits the narration into timed words, by letter count inside each sentence. */

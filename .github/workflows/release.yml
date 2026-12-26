@@ -1,9 +1,9 @@
-# A tag like v0.3.0 builds the app for every system, starts each one, and puts the files on the release page.
+# A tag like v0.3.0 tests the app on every system, builds it, starts each file, and then puts the files on the release page.
 name: Release
 on:
   push:
     tags: ['v*']
-  workflow_dispatch: # by hand it only builds and starts the files, and keeps them on the page of the run
+  workflow_dispatch: # by hand it does the same, but keeps the files on the page of the run
 permissions:
   contents: read
 jobs:
@@ -22,6 +22,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:e2e
       - run: npm run release
       - name: Unpack the file and start it, on a PATH without Node.js
         run: |

@@ -695,7 +695,7 @@
   "Your last talk": "Sua última fala",
   "Real speaker": "Pessoa de verdade",
   "What to listen to": "O que ouvir",
-  "There is no lesson about this yet: {title}. Your AI can write one for your level in about half a minute.": "Ainda não há uma aula sobre isto: {title}. Sua IA pode escrever uma para o seu nível em cerca de meio minuto.",
+  "There is no lesson about this yet: {title}. Your AI can write one for your level. This takes about a minute.": "Ainda não há uma aula sobre isto: {title}. Sua IA pode escrever uma para o seu nível. Leva cerca de um minuto.",
   "Write this lesson again": "Escrever esta aula de novo",
   "Write the lesson": "Escrever a aula",
   "Session done.": "Sessão concluída.",

@@ -13,7 +13,6 @@ import { Coach, Guest } from '../src/web/cast/Cartoon.tsx';
 import { PEOPLE } from '../src/web/cast/people.ts';
 import { clock, Icon, Logo } from '../src/web/components/ui.tsx';
 import desk from './screens/desk.webp';
-import phone from './screens/phone.webp';
 import { RIGHT, TEXT, WRONG, type Language } from './script.ts';
 import type { Sound, Track } from './voice.ts';
 
@@ -215,12 +214,18 @@ function End({ t }: { t: number }) {
 
 /* ---------- still pictures ---------- */
 
-/** On top of the README: the app on a computer and on a phone, and something to press. */
+const Fixed = () => (
+  <>
+    <p className="bubble red">I <span className="off">am</span> working <span className="off">in</span> this since Monday.</p>
+    <p className="bubble">I <span className="good">have been</span> working <span className="good">on</span> this since Monday.</p>
+  </>
+);
+/** On top of the README: the app, what it does with a sentence, and something to press. */
 const Readme = () => (
-  <div className="layer">
+  <div className="layer readme">
     <div className="window" style={at(box(110, 96, 1330, 877))}><p className="bar"><i /><i /><i /></p><img src={desk} alt="" /></div>
-    <div className="phone" style={at(box(1340, 150, 420, 876))}><img src={phone} alt="" /></div>
-    <p className="press"><Icon name="play" size={44} />Watch the demo<small className="mono">{clock(Math.round(track.seconds))}</small></p>
+    <Fixed />
+    <p className="press"><Icon name="play" size={44} />Watch how it works<small className="mono">{clock(Math.round(track.seconds))}</small></p>
   </div>
 );
 /** What people see when somebody sends them a link to the website: 1200 x 630. */
@@ -228,8 +233,7 @@ const Link = () => (
   <div className="link-card">
     <p className="brand"><Logo size={58} />Learn With Your Agent</p>
     <h1>Learn a language by speaking it, with the AI you already use</h1>
-    <p className="bubble red">I <span className="off">am</span> working <span className="off">in</span> this since Monday.</p>
-    <p className="bubble">I <span className="good">have been</span> working <span className="good">on</span> this since Monday.</p>
+    <Fixed />
   </div>
 );
 
@@ -281,7 +285,7 @@ window.demo = {
   start: async (voices, shape, language) => {
     track = voices; tall = shape === 'tall'; text = TEXT[language];
     document.documentElement.dataset.shape = shape;
-    await Promise.all([document.fonts.load('800 40px "Inter Variable"'), ...[desk, phone].map(src => { const i = new Image(); i.src = src; return i.decode(); })]);
+    await Promise.all([document.fonts.load('800 40px "Inter Variable"'), (() => { const i = new Image(); i.src = desk; return i.decode(); })()]);
     measure();
     window.demo.draw(0);
     return sounds();

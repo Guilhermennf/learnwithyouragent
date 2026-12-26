@@ -79,6 +79,25 @@ for (const [place, open] of Object.entries(places)) {
     assert.deepEqual([rag.lesson.title, rag.lessonBy], ['Test topic', 'manual']);
   });
 
+  test(`${place}: only the newest request for a plan counts`, async () => {
+    const { get } = await open();
+    await get('/api/profile', { method: 'PUT', json: profile });
+    await get('/api/settings', { method: 'PUT', json: { agent: 'manual' } });
+    const ask = async () => { const { job } = await get<{ job: Job }>('/api/plan', { json: { useAgent: true } }); return waitFor(get, job.id, 'paste'); };
+    const first = await ask();
+    await ask();
+    assert.equal((await waitFor(get, first.id, 'error')).error, 'Cancelled');
+  });
+
+  test(`${place}: cards need no notes, then they hold the words that people use most`, async () => {
+    const { get } = await open();
+    await get('/api/profile', { method: 'PUT', json: { ...profile, target: { code: 'fr-FR', name: 'French' }, packId: '' } });
+    await get('/api/settings', { method: 'PUT', json: { agent: 'manual' } });
+    const about = async (notes?: string) => (await waitFor(get, (await get<Job>('/api/cards/draft', { json: { notes } })).id, 'paste')).prompt!;
+    assert.match(await about(), /most used words of French/);
+    assert.match(await about('la gare = the station'), /la gare = the station/);
+  });
+
   test(`${place}: a wrong setting changes nothing`, async () => {
     const { call, get } = await open(), look = async () => (await get<AppState>('/api/state')).settings.look;
     assert.equal(await look(), 'text', 'plain text until you choose something else');

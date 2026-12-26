@@ -10,8 +10,9 @@ import { findNpm } from '../src/server/bin.ts';
 
 /** The website links to these names. */
 const SYSTEMS: Record<string, string> = { 'win32-x64': 'windows', 'darwin-arm64': 'mac', 'darwin-x64': 'mac-intel', 'linux-x64': 'linux' };
-const system = SYSTEMS[`${process.platform}-${process.arch}`], npm = findNpm()!, { name } = JSON.parse(readFileSync('package.json', 'utf8')) as { name: string };
+const system = SYSTEMS[`${process.platform}-${process.arch}`], npm = findNpm()!, { name, version } = JSON.parse(readFileSync('package.json', 'utf8')) as { name: string; version: string };
 if (!system) throw new Error(`No release for ${process.platform} ${process.arch}.`);
+if (!readFileSync('README.md', 'utf8').includes(`/v${version}/${name}-${version}.tgz`)) throw new Error(`The npx command in README.md is not the one of version ${version}.`);
 /** Every file of a folder, ready for a .zip. A Mac only starts a file that carries the mark of a program. */
 function all(folder: string, want = (_path: string) => true) {
   const files: Zippable = {};

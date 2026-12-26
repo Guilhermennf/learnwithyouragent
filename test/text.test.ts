@@ -18,6 +18,17 @@ test('missing and wrong words are marked, extra words are not punished', () => {
   assert.equal(compareSpoken('One two three four.', '').score, 0);
 });
 
+test('words are also found where nobody writes spaces between them', () => {
+  for (const [text, code] of [['昨日ログインのテストを終えました。', 'Japanese'], ['我昨天完成了登录测试。', 'Chinese'], ['เมื่อวานฉันทำการทดสอบเสร็จแล้ว', 'Thai']]) {
+    const { words, score } = compareSpoken(text, text);
+    assert.ok(words.length > 2, `${code} has more than one word`);
+    assert.equal(words.map(w => w.word).join(''), text, 'no letter gets lost');
+    assert.equal(score, 1);
+  }
+  const { words } = compareSpoken('我昨天完成了登录测试。', '我今天完成了登录测试');
+  assert.deepEqual(words.filter(w => !w.ok).map(w => w.word), ['昨天']);
+});
+
 test('the gap always comes from the real sentence', () => {
   const text = 'I need access to the test database before I can continue.';
   assert.equal(makeGap(text, 'I need ____ to the test ____ before I can continue.'), 'I need ____ to the test ____ before I can continue.');

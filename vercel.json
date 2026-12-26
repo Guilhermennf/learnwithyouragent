@@ -4,6 +4,7 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run site",
   "outputDirectory": "dist-site",
+  "redirects": [{ "source": "/demo.mp4", "destination": "/demo.en.mp4", "permanent": false }],
   "headers": [
     {
       "source": "/(.*)",

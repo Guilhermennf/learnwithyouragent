@@ -803,7 +803,7 @@
   "Your last talk": "حديثك الأخير",
   "Real speaker": "شخص حقيقي",
   "What to listen to": "ما تستمع إليه",
-  "There is no lesson about this yet: {title}. Your AI can write one for your level in about half a minute.": "لا يوجد درس عن هذا بعد: {title}. يمكن لمساعدك الذكي أن يكتب درسًا لمستواك في نحو نصف دقيقة.",
+  "There is no lesson about this yet: {title}. Your AI can write one for your level. This takes about a minute.": "لا يوجد درس عن هذا بعد: {title}. يمكن لمساعدك الذكي أن يكتب درسًا لمستواك. يستغرق ذلك نحو دقيقة.",
   "Write this lesson again": "كتابة هذا الدرس من جديد",
   "Write the lesson": "كتابة الدرس",
   "Session done.": "انتهت الجلسة.",

@@ -1,4 +1,4 @@
-// Makes the film: `npm run demo`, or only some of it with `npm run demo -- tall` or `npm run demo -- wide pt`.
+// Makes the film: `npm run demo`, or only some of it with `npm run demo -- tall`, `npm run demo -- wide pt` or `npm run demo -- pictures`.
 // It is a web page that is made of the app's own parts (demo/film.tsx). The voices come from the app too, or from you: see demo/script.ts.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -53,6 +53,7 @@ try {
           await picture('docs/images/demo.jpg', 'demo.picture("readme")', 1920, 1080, 5 / 6);
         }
       } finally { await page.close(); }
+      if (wanted.includes('pictures')) continue;
       await draw({
         ffmpeg, size, url, ready, prepare: start, frames: Math.round(track.seconds * FPS), picture: f => `demo.draw(${f / FPS})`,
         sound: [join(temp, 'sound.wav')], mix: [loudness(join(temp, 'sound.wav'))], output: ['-preset', 'slow', '-crf', '21', '-metadata', 'title=Learn With Your Agent', file], progress: say,

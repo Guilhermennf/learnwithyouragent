@@ -110,3 +110,10 @@ test('agents are always asked for pictures, and lessons from before the characte
   const { scenes, ...rest } = lessons[0].lesson, old = { ...rest, scenes: scenes.map(({ pictures: _, ...s }) => s) };
   assert.deepEqual(LessonSchema.parse(old).scenes[0].pictures, []);
 });
+
+test('an item lights up with the first word that means it, not only with its exact form', () => {
+  const scene: Scene = { kind: 'flow', heading: 'Build the update', say: '', items: ['Done', 'Blocked'], right: [], labels: [] };
+  const marks: Mark[] = [{ text: 'Say what is done.', start: 0, end: 2 }, { text: 'Then name the blocker.', start: 2, end: 4 }, { text: 'If nothing is blocked, say so.', start: 4, end: 6 }];
+  const [, blocked] = itemCues(scene, marks).items;
+  assert.ok(blocked > 2 && blocked < 4, `it lit up at second ${blocked}`);
+});

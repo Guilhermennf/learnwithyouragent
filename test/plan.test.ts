@@ -7,6 +7,7 @@ import { topicStore } from '../src/core/topics.ts';
 import { loadPacks } from '../src/server/packs.ts';
 import { NO_RECORDINGS, talkStore } from '../src/core/talks.ts';
 import { blockMinutes } from '../src/shared/drills.ts';
+import { PURPOSE_INFO } from '../src/shared/purposes.ts';
 
 const DAY = 86_400_000, none = { due: 0, fresh: 0 }, some = { due: 4, fresh: 2 };
 function setup(changes = {}) {
@@ -23,6 +24,15 @@ test('the starter plan needs no agent and begins with what the learner asked for
   assert.equal(plan.units[0].topicId, 'rag');
   assert.equal(plan.units[1].title, 'Event sourcing');
   assert.ok(topics.get(plan.units[1].topicId), 'an unknown topic is created');
+});
+
+test('the plan follows what the language is for', () => {
+  const titles = (changes: object) => setup(changes).plans.current()!.units.map(u => u.title), first = (purpose: keyof typeof PURPOSE_INFO) => PURPOSE_INFO[purpose].topics[0][0];
+  const spanish = { target: { code: 'es-ES', name: 'Spanish' }, packId: '' };
+  assert.deepEqual(titles({ ...spanish, purposes: ['travel'] }), PURPOSE_INFO.travel.topics.map(([title]) => title), 'nobody who learns for a holiday gets the words of an office');
+  assert.deepEqual(titles({ ...spanish, purposes: ['travel', 'exam'] }).slice(0, 2), [first('travel'), first('exam')], 'two goals take turns');
+  assert.equal(titles({ ...spanish, level: 'A1', purposes: ['software'] })[0], first('daily'), 'a beginner starts with everyday life');
+  assert.ok(setup({ purposes: ['software'] }).plans.current()!.units.every(u => u.topicId), 'English for software has ready-made lessons');
 });
 
 test('the plan moves by finished sessions, and days off change nothing', () => {
