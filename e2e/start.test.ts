@@ -29,12 +29,14 @@ test('a double-click starts the app, and a second one finds it', { timeout: 180_
   let page = '';
   while (!page) { page = await fetch(`http://127.0.0.1:${port}/`).then(r => r.text(), () => ''); if (!page) await sleep(200); }
   assert.match(page, /<title>Learn With Your Agent<\/title>/);
-  assert.match(app.said(), new RegExp(`running at http://localhost:${port}\\s+Keep this window open`));
+  assert.match(app.said(), new RegExp(`http://localhost:${port}\\s+\\p{L}`, 'u'), 'the address, and then what to do with this window, in the language of the computer');
+  const answer = await fetch(`http://127.0.0.1:${port}/api/plan`, { method: 'POST', headers: { 'x-app': '1', 'x-language': 'pt', 'content-type': 'application/json' }, body: '{"useAgent":false}' }).then(r => r.json() as Promise<{ error: string }>);
+  assert.equal(answer.error, 'Responda às primeiras perguntas antes disso.', 'the languages are in the package');
 
   const again = start();
   opened.push(again);
   assert.equal(await again.ended, 0, again.said());
-  assert.match(again.said(), new RegExp(`already running at http://localhost:${port}`));
+  assert.ok(again.said().includes(`http://localhost:${port}`), again.said());
 });
 
 test('without Node.js it says what to install', { skip: release && 'Node.js is inside' }, async () => {

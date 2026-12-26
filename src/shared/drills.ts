@@ -20,11 +20,12 @@ export const BLOCK_INFO: Record<Block, { name: string; how: string }> = {
   keep: { name: later('Keep'), how: later('Save the sentences you want to own.') },
 };
 
+/** The lesson speaks the language that the person learns, and our own words the one of the app. So each of them gets a line. */
 export const talkFor = (drill: Drill, lesson: Lesson | null, title: string): TalkTask => {
   const base = lesson?.talk ?? { prompt: t('Somebody has never heard of this: {title}. Explain it in your own words.', { title }), points: [t('What it is'), t('Why it matters'), t('One example')], seconds: 90 };
-  if (drill === 'anchor') return { prompt: `${base.prompt} ${t('No notes this time. Then compare it with your first recording.')}`, points: [], seconds: 90 };
+  if (drill === 'anchor') return { prompt: `${base.prompt}\n${t('No notes this time. Then compare it with your first recording.')}`, points: [], seconds: 90 };
   if (drill === 'respond') return { prompt: t('React to what you just heard. Sum it up in two sentences, then say what you agree with and what you would do differently.'), points: [t('In short'), t('What I agree with'), t('What I would do')], seconds: 90 };
-  if (drill === 'write') return { ...base, prompt: `${t('Write a short message about this, the way you would send it to somebody you know.')} ${base.prompt}` };
+  if (drill === 'write') return { ...base, prompt: `${t('Write a short message about this, the way you would send it to somebody you know.')}\n${base.prompt}` };
   return base;
 };
 

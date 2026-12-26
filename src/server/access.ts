@@ -17,7 +17,7 @@ const fingerprint = (key: string) => createHash('sha256').update(key).digest('he
 const sixDigits = () => String(randomInt(1_000_000)).padStart(6, '0');
 
 const deviceName = (agent: string) => {
-  const kind = /iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) ? 'iPad' : /Android/.test(agent) ? (/Mobile/.test(agent) ? 'Android phone' : 'Android tablet') : /Macintosh/.test(agent) ? 'Mac' : /Windows/.test(agent) ? 'Windows computer' : /Linux/.test(agent) ? 'Linux computer' : 'Device';
+  const kind = /iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) ? 'iPad' : /Android/.test(agent) ? (/Mobile/.test(agent) ? t('Android phone') : t('Android tablet')) : /Macintosh/.test(agent) ? 'Mac' : /Windows/.test(agent) ? t('Windows computer') : /Linux/.test(agent) ? t('Linux computer') : t('Device');
   const browser = /Edg(A|iOS)?\//.test(agent) ? 'Edge' : /SamsungBrowser\//.test(agent) ? 'Samsung Internet' : /(CriOS|Chrome)\//.test(agent) ? 'Chrome' : /(FxiOS|Firefox)\//.test(agent) ? 'Firefox' : /Safari\//.test(agent) ? 'Safari' : '';
   return browser ? `${kind}, ${browser}` : kind;
 };

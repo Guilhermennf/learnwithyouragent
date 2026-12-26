@@ -46,7 +46,8 @@ export function humanInterval(ms: number) {
   if (ms < DAY * 0.9) return t('{n} h', { n: Math.round(min / 60) });
   const days = Math.max(1, Math.round(ms / DAY));
   if (days < 45) return t('{n} d', { n: days });
-  return days < 365 ? t('{n} mo', { n: Math.round(days / 30.4) }) : t('{n} y', { n: number(days / 365, 1) });
+  const months = Math.round(days / 30.4), years = days / 365;
+  return days < 365 ? t('{number} mo', { count: months, number: months }) : t('{number} y', { count: years, number: number(years, 1) });
 }
 
 export function cardStore(db: DB) {

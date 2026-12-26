@@ -34,7 +34,7 @@ export function Setup({ onClose }: { onClose?: () => void }) {
   // Somebody who went to a sign-in page and came back has answered the questions already.
   const [step, setStep] = useState<'you' | 'agent'>(old && !state.plan ? 'agent' : 'you'), [error, setError] = useState<ApiError | null>(null), [own, setOwn] = useState(old?.topics.join('\n') ?? ''), [joining, setJoining] = useState(false), [picked, setPicked] = useState(!!old);
   const { run, job, error: jobError, clear } = useJob<Plan>();
-  const [p, setP] = useState<Profile>(() => old ?? { subject: '', packId: '', ...firstLanguages(navigator.languages), level: 'B1', purposes: [], explain: 'target', struggles: ['freeze'], goal: '', role: '', topics: [], minutes: 20, sessionsPerUnit: 5 });
+  const [p, setP] = useState<Profile>(() => old ?? { subject: '', packId: '', ...firstLanguages([locale(), ...navigator.languages]), level: 'B1', purposes: [], explain: 'target', struggles: ['freeze'], goal: '', role: '', topics: [], minutes: 20, sessionsPerUnit: 5 });
   const set = (c: Partial<Profile>) => setP(x => ({ ...x, ...c }));
   useEffect(() => { scrollTo(0, 0); }, [step]);
   useEffect(() => {
@@ -80,7 +80,7 @@ export function Setup({ onClose }: { onClose?: () => void }) {
           <Field label={t('How it goes today')}>{id => <select id={id} value={p.level} onChange={e => { const level = e.target.value as Profile['level']; set({ level, ...(picked ? {} : { explain: beginner(level) ? 'native' : 'target' }) }); }}>{LEVELS.map(l => <option key={l} value={l}>{t(LEVEL_TEXT[l])} ({l})</option>)}</select>}</Field>
         </div>
         <Checks label={t('What do you need it for?')} value={p.purposes} onChange={purposes => set({ purposes })} options={PURPOSES.map(x => ({ value: x, label: t(PURPOSE_INFO[x].name) }))} />
-        <Field label={t('In your own words (optional)')} hint={t('Your AI uses this to choose the topics of your plan.')}>{id => <textarea id={id} rows={2} maxLength={600} value={p.goal} placeholder={t('For example: in June I start a new job with a meeting every morning.')} onChange={e => set({ goal: e.target.value })} />}</Field>
+        <Field label={t('In your own words (optional)')} hint={t('Your AI uses this to choose the topics of your plan.')}>{id => <textarea id={id} rows={3} maxLength={600} value={p.goal} placeholder={t('For example: in June I start a new job with a meeting every morning.')} onChange={e => set({ goal: e.target.value })} />}</Field>
         <details className="more">
           <summary>{t('More options')}</summary>
           <div className="card">
@@ -91,8 +91,8 @@ export function Setup({ onClose }: { onClose?: () => void }) {
           </div>
           <Checks label={t('What gets in your way?')} value={p.struggles} onChange={struggles => set({ struggles })} options={STRUGGLES.map(s => ({ value: s, label: t(STRUGGLE_TEXT[s]) }))} />
           <Choice label={t('Tips and corrections')} value={p.explain} onChange={explain => { setPicked(true); set({ explain }); }} options={[
-            { value: 'native', label: t('In {language}', { language: languageName(p.native.code) }), hint: t('Easier to understand. What you say and hear is always in the language you learn.') },
-            { value: 'target', label: t('In {language}', { language: languageName(p.target.code) }), hint: t('More practice, for people who understand it well.') },
+            { value: 'native', label: t('In {language}', { language: languageName(p.native.code, true) }), hint: t('Easier to understand. What you say and hear is always in the language you learn.') },
+            { value: 'target', label: t('In {language}', { language: languageName(p.target.code, true) }), hint: t('More practice, for people who understand it well.') },
           ]} />
           <Field label={t('Topics you want first')} hint={t('One in each line.')}>{id => <textarea id={id} rows={3} value={own} placeholder={t('For example: how our payment system works')} onChange={e => setOwn(e.target.value)} />}</Field>
         </details>

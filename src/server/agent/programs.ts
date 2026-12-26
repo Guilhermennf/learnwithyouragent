@@ -56,7 +56,7 @@ const claude: Program = {
       '--tools', '', '--safe-mode', '--strict-mcp-config', '--no-session-persistence', ...(quick ? ['--effort', 'low'] : []), ...(model ? ['--model', model] : []),
     ], prompt, signal);
     let reply: { is_error?: boolean; result?: string; structured_output?: unknown; usage?: Record<string, unknown>; modelUsage?: Record<string, { outputTokens: number }> };
-    try { reply = JSON.parse(out); } catch { throw new Error(`Claude Code stopped: ${(err || out).trim().slice(0, 300) || 'no output'}`); }
+    try { reply = JSON.parse(out); } catch { throw new Error(t('{program} stopped: {problem}', { program: claude.label, problem: (err || out).trim().slice(0, 300) || '?' })); }
     if (/not logged in|\/login/i.test(reply.result ?? '')) throw signedOut(claude);
     if (reply.is_error) throw new Error(`Claude Code: ${reply.result?.slice(0, 300) ?? 'unknown error'}`);
     const used = (name: string) => Number(reply.usage?.[name] ?? 0);
@@ -88,7 +88,7 @@ const codex: Program = {
       ], `${system}\n\n${prompt}`, signal);
       if (!existsSync(answerFile)) {
         if (/not logged in|401 unauthorized|codex login/i.test(err + out)) throw signedOut(codex);
-        throw new Error(`Codex stopped (code ${code}): ${(problemOf(out) || err || out).trim().slice(-300)}`);
+        throw new Error(t('{program} stopped: {problem}', { program: codex.label, problem: (problemOf(out) || err || out).trim().slice(-300) || `code ${code}` }));
       }
       const usage = events(out).findLast(e => e.type === 'turn.completed')?.usage;
       return { answer: readFileSync(answerFile, 'utf8'), tokens: usage && { in: usage.input_tokens, out: usage.output_tokens } };
@@ -122,7 +122,7 @@ export async function signIn(ctx: JobContext, id: string, refresh: () => Promise
   const a = PROGRAMS.find(x => x.id === id), bin = a && findBin(a.command);
   if (!a || !bin) throw new HintError(t('{program} is not installed.', { program: a?.label ?? id }), t('Install it, then press "Check again".'));
   const alone = t('Try again, or type "{command}" in a terminal and press "Check again".', { command: [a.command, ...a.signIn].join(' ') });
-  const already = await a.signedIn(bin).catch(() => false), window = await open(`Sign in to ${a.label}`, [bin.file, ...bin.prefix, ...a.signIn], cleanEnv());
+  const already = await a.signedIn(bin).catch(() => false), window = await open(t('Sign in to {program}', { program: a.label }), [bin.file, ...bin.prefix, ...a.signIn], cleanEnv());
   if (!window) throw new HintError(t('No window could be opened on this computer.'), alone);
   for (const until = Date.now() + 15 * 60_000; Date.now() < until;) {
     const closed = await Promise.race([window.closed.then(() => true), sleep(pause, false, { signal: ctx.signal })]);

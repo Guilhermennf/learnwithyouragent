@@ -87,7 +87,7 @@ export function Shadower({ lines, topicId = null, sessionId = null, playModel }:
       </div>
 
       <div className="tracks">
-        <p className="track-model" data-on={phase === 'model' || (phase === 'you' && mode === 'along')} {...said}>{line.text}</p>
+        <p className="track-model" data-on={phase === 'model' || (phase === 'you' && mode === 'along')}><span {...said}>{line.text}</span></p>
         <div className="track-you" data-on={recording}>
           {recording || phase === 'checking' ? <LiveTape level={rec.level} active={recording} />
             : last?.words ? <p {...said}>{last.words.map((w, k) => <span key={k} data-ok={w.ok}>{w.word}{gapOf(line.text)}</span>)}</p>

@@ -21,7 +21,7 @@ const PAINTERS = Math.max(1, Math.min(3, Math.floor(availableParallelism() / 2))
 
 export const findFfmpeg = () => process.env.LEARNWITHYOURAGENT_FFMPEG ?? findBin('ffmpeg')?.file ?? null;
 export function videoTools() {
-  const missing = [findBrowser() ? '' : 'Chrome or Edge', findFfmpeg() ? '' : 'ffmpeg'].filter(Boolean);
+  const missing = [findBrowser() ? '' : t('Chrome or Edge'), findFfmpeg() ? '' : 'ffmpeg'].filter(Boolean);
   return { ready: !missing.length, missing };
 }
 /** Every look has its own file, so a new one never replaces a video you already have. */
@@ -112,13 +112,13 @@ export async function draw({ ffmpeg, size, url, browser = [], ready, prepare, fr
       }
       const image = await Promise.race([ahead.shift()!, finished.then(() => null)]);
       if (signal?.aborted) throw new Error('Cancelled');
-      if (ended || !image) throw new Error(`ffmpeg stopped: ${log.trim() || 'no reason given'}`);
+      if (ended || !image) throw new Error(t('{program} stopped: {problem}', { program: 'ffmpeg', problem: log.trim() || '?' }));
       if (!encoder.stdin!.write(image)) await Promise.race([once(encoder.stdin!, 'drain'), finished]);
       if (written % 15 === 0) progress(`${Math.floor(written / frames * 100)}%`);
     }
     encoder.stdin!.end();
     progress(t('Saving'));
-    if (await finished !== 0) throw new Error(`ffmpeg could not make the video: ${log.trim()}`);
+    if (await finished !== 0) throw new Error(t('{program} stopped: {problem}', { program: 'ffmpeg', problem: log.trim() || '?' }));
   } finally {
     if (!ended) { encoder.kill(); await finished.catch(() => {}); }
     await Promise.all(pages.map(p => p.close()));

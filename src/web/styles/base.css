@@ -73,7 +73,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0.08em 0.4em; border-rad
 /* Fields */
 .field { display: grid; gap: 0.45rem; } .field > label, .label, legend { font-weight: 600; font-size: 1rem; padding: 0; }
 input:not([type]), input:is([type='number'], [type='search'], [type='password'], [type='url']), select, textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.9rem; border: 1px solid transparent; border-radius: var(--radius); background: var(--control); }
-select { appearance: none; padding-inline-end: 2.4rem; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); background-position: right 1.25rem center, right 0.9rem center; background-size: 6px 6px; background-repeat: no-repeat; }
+select { appearance: none; padding-inline-end: 2.4rem; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); background-position: right 1.25rem center, right 0.9rem center; background-size: 6px 6px; background-repeat: no-repeat; }
 .language { width: auto; min-height: 40px; padding-block: 0.4rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 500; }
 textarea { resize: vertical; line-height: 1.5; }
 input[type='search'] { border-radius: 999px; padding-inline: 1.15rem; }
@@ -98,7 +98,7 @@ input[type='radio']:checked, input[type='checkbox']:checked { border-color: var(
 .choice-item[data-action='true'] { display: grid; align-items: center; } .choice-item[data-action='true'] > * { grid-area: 1 / 1; } .choice-item[data-action='true'] > label { padding-inline-end: 9.5rem; } .choice-item > .btn { justify-self: end; margin-inline-end: 1rem; }
 @media (max-width: 480px) { .choice-item[data-action='true'] > label { padding: 0.75rem 1.125rem 4rem; } .choice-item > .btn { place-self: end start; margin-block: 0 0.75rem; margin-inline: 3.5rem 0; } }
 
-.choice-bar { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 999px; background: var(--fill); justify-self: start; max-width: 100%; }
+.choice-bar { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 999px; background: var(--fill); justify-self: start; min-width: 0; max-width: 100%; }
 .choice-bar .choice-item { display: grid; min-width: 0; } .choice-bar label { position: relative; display: grid; place-items: center; min-height: 34px; padding: 0 1rem; border-radius: 999px; font-weight: 500; font-size: 0.9375rem; white-space: nowrap; cursor: pointer; }
 .choice-bar input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .choice-bar label[data-on='true'] { background: var(--thumb); font-weight: 600; box-shadow: 0 1px 4px var(--shade); }
 .choice label:has(:focus-visible), .checks label:has(:focus-visible) { outline: 3px solid var(--model); outline-offset: 1px; } .choice :focus-visible, .checks :focus-visible { outline: none; }
@@ -107,7 +107,7 @@ input[type='radio']:checked, input[type='checkbox']:checked { border-color: var(
 .checks label { display: inline-flex; gap: 0.55rem; align-items: center; min-height: 44px; padding-block: 0.4rem; padding-inline: 0.6rem 1.1rem; border-radius: 999px; background: var(--control); cursor: pointer; } .checks label[data-on='true'] { background: var(--model-soft); color: var(--model); font-weight: 600; }
 
 /* Messages */
-.problem { padding: 0.9rem 1.125rem; background: var(--warn-soft); border-radius: 16px; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; } .problem .btn { background: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.12)); color: var(--ink); }
+.problem { padding: 0.9rem 1.125rem; background: var(--warn-soft); border-radius: 16px; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; } .problem .btn { background: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.12)); color: var(--ink); }
 .notice { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; justify-content: space-between; padding-block: 0.8rem; padding-inline: 1.25rem 0.8rem; border-radius: 20px; background: var(--model-soft); } .notice p { flex: 1 1 16rem; font-size: 0.9375rem; line-height: 1.42; } .notice[data-short='true'] { padding-block: 0.6rem; } .notice[data-short='true'] p { flex-basis: 8rem; } .notice .btn { background: var(--surface); color: var(--model); }
 .empty { padding: 2.25rem 1.5rem; display: grid; gap: 0.6rem; justify-items: center; text-align: center; border-radius: var(--card); background: var(--surface); color: var(--muted); } .empty h3 { color: var(--ink); }
 .toast { position: fixed; inset: auto 1rem calc(1.5rem + env(safe-area-inset-bottom)) 1rem; margin-inline: auto; width: fit-content; max-width: 32rem; padding: 0.8rem 1.4rem; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 600; opacity: 0; transform: translateY(12px) scale(0.97); pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 50; } .toast[data-open='true'] { opacity: 1; transform: none; }
@@ -136,7 +136,7 @@ input[type='radio']:checked, input[type='checkbox']:checked { border-color: var(
 [dir='rtl'] select { background-position: left 0.9rem center, left 1.25rem center; }
 [dir='rtl'] :is(.icon-chevron, .icon-next, .icon-back) { transform: scaleX(-1); }
 [dir='rtl'] .switch input:checked::after { transform: translateX(-20px); }
-:where(h1, h2, h3, p, li, span, strong, em, small):where([dir='auto'], [lang][dir]) { text-align: match-parent; } /* a sentence in another language runs its own way, but starts where the page starts */
+:where(h1, h2, h3, p, li, span, strong, em, small):where([dir='auto'], [lang][dir]) { text-align: -webkit-match-parent; text-align: match-parent; } /* a sentence in another language runs its own way, but starts where the page starts */
 
 @media (forced-colors: active) { .choice-bar label[data-on='true'], .checks label[data-on='true'], .rail a[aria-current], .card, .group, .sheet { outline: 2px solid CanvasText; } input[type='radio']:checked, input[type='checkbox']:checked { background-color: Highlight; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }

@@ -6,7 +6,7 @@ export const LANGUAGES = ([
 ] as const).map(([code, name]) => ({ code: code as string, name: name as string }));
 
 const near = (code: string) => (l: { code: string }) => l.code.slice(0, 2) === code.slice(0, 2).toLowerCase();
-/** The first guess: people learn the language that their device does not speak. */
+/** The first guess: people learn the language that their device does not speak. If somebody picked a language for the app, it comes first in the list. */
 export function firstLanguages(device: readonly string[]) {
   const [english, spanish] = LANGUAGES, native = device.filter(d => !/^en\b/i.test(d)).map(d => LANGUAGES.find(near(d))).find(Boolean) ?? english;
   return { native, target: native === english ? spanish : english };

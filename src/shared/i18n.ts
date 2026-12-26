@@ -30,6 +30,8 @@ export const PLURALS: Record<string, [one: string, other: string]> = {
   'Keep {count} sentences and finish': ['Keep {count} sentence and finish', 'Keep {count} sentences and finish'],
   'Last used {count} minutes ago': ['Last used {count} minute ago', 'Last used {count} minutes ago'],
   'Review {count} cards': ['Review {count} card', 'Review {count} cards'],
+  '{number} mo': ['{number} mo', '{number} mo'],
+  '{number} y': ['{number} y', '{number} y'],
   '<n>{number}</n> cards to say today': ['<n>{number}</n> card to say today', '<n>{number}</n> cards to say today'],
   '<n>{number}</n> minutes of your own voice': ['<n>{number}</n> minute of your own voice', '<n>{number}</n> minutes of your own voice'],
   '<n>{number}</n> minutes of your own voice this week': ['<n>{number}</n> minute of your own voice this week', '<n>{number}</n> minutes of your own voice this week'],
@@ -46,19 +48,22 @@ let now = 'en';
 export const locale = () => now;
 /** Arabic runs from right to left, and the whole page turns with it. */
 export const direction = (code = now) => words.dir(code);
-export const has = (code: string) => code === 'en' || words.hasResourceBundle(code, 'translation');
+/** In Brazil people say "0 minutos". The counting rules of "pt" say "0 minuto", and the ones of "pt-PT" get it right. */
+const rules = (code: string) => (code === 'pt' ? 'pt-PT' : code);
+export const has = (code: string) => code === 'en' || words.hasResourceBundle(rules(code), 'translation');
 export function setLocale(code: string, texts?: Record<string, string>) {
-  if (texts) words.addResourceBundle(code, 'translation', texts, false, true);
+  if (texts) words.addResourceBundle(rules(code), 'translation', texts, false, true);
   now = has(code) ? code : 'en';
 }
 
 /** The sentence in the learner's language. A number that changes a word is called `count`. */
-export const t = (sentence: string, values: Record<string, string | number> = {}): string => words.t(sentence, { ...values, lng: now });
+export const t = (sentence: string, values: Record<string, string | number> = {}): string => words.t(sentence, { ...values, lng: rules(now) });
 /** Marks a sentence in a list that is written once. It goes through `t` at the place where it is shown. */
 export const later = (sentence: string) => sentence;
 
-/** "English" is "inglês" for a Portuguese speaker. The device knows these names already. */
-export const languageName = (code: string, inLocale = now) => { const name = new Intl.DisplayNames([inLocale], { type: 'language', languageDisplay: 'standard' }).of(code.split('-')[0]) ?? code; return name.charAt(0).toLocaleUpperCase(inLocale) + name.slice(1); };
-const region = () => (now === 'en' ? 'en-GB' : now);
+/** "English" is "inglês" for a Portuguese speaker, and "Inglês" at the start of a line. The device knows these names already. */
+export const languageName = (code: string, inSentence = false) => { const name = new Intl.DisplayNames([now], { type: 'language', languageDisplay: 'standard' }).of(code.split('-')[0]) ?? code; return inSentence ? name : name.charAt(0).toLocaleUpperCase(now) + name.slice(1); };
+/** The browsers do not agree about the digits of Arabic, and the numbers inside our sentences are always 1, 2, 3. */
+const region = () => (now === 'en' ? 'en-GB' : `${now}-u-nu-latn`);
 export const date = (at: number | Date, style: Intl.DateTimeFormatOptions) => new Date(at).toLocaleString(region(), style);
 export const number = (n: number, digits = 0) => n.toLocaleString(region(), { minimumFractionDigits: digits, maximumFractionDigits: digits });

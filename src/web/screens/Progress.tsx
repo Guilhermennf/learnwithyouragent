@@ -33,7 +33,7 @@ export function Progress() {
 function Weeks({ weeks }: { weeks: { from: number; minutes: number }[] }) {
   const last = weeks.length - 1, top = Math.max(...weeks.map(w => w.minutes)), best = top > 0 ? weeks.findIndex(w => w.minutes === top) : -1;
   const step = [2, 5, 10, 20, 30, 60, 120].find(s => top <= s * 3) ?? 240, lines = Math.max(1, Math.ceil(top / step)), max = step * lines;
-  const name = (i: number) => (i === last ? t('This week') : day(weeks[i].from));
+  const name = (i: number) => (i === last ? t('This week') : day(weeks[i].from)), said = (w: { minutes: number }) => number(w.minutes, Number.isInteger(w.minutes) ? 0 : 1);
   return (
     <figure className="weeks">
       <figcaption>{t('Minutes you spoke, week by week')}</figcaption>
@@ -41,16 +41,16 @@ function Weeks({ weeks }: { weeks: { from: number; minutes: number }[] }) {
         {Array.from({ length: lines + 1 }, (_, i) => <span className="weeks-line" key={i} style={{ bottom: `${i / lines * 100}%` }} aria-hidden="true"><small className="mono">{i * step}</small></span>)}
         <ol>
           {weeks.map((w, i) => (
-            <li key={w.from} tabIndex={0} aria-label={`${name(i)}: ${t('{n} min', { n: w.minutes })}`}>
-              <i style={{ height: `${w.minutes / max * 100}%` }}>{(i === last || i === best) && <b>{w.minutes}</b>}</i>
-              <span className="weeks-tip" aria-hidden="true"><strong>{t('{n} min', { n: w.minutes })}</strong> {name(i)}</span>
+            <li key={w.from} tabIndex={0} aria-label={`${name(i)}: ${t('{n} min', { n: said(w) })}`}>
+              <i style={{ height: `${w.minutes / max * 100}%` }}>{(i === last || i === best) && <b>{said(w)}</b>}</i>
+              <span className="weeks-tip" aria-hidden="true"><strong>{t('{n} min', { n: said(w) })}</strong> {name(i)}</span>
               <span className="weeks-name" aria-hidden="true">{name(i)}</span>
             </li>
           ))}
         </ol>
       </div>
       <details><summary>{t('Show as a table')}</summary>
-        <table className="change"><thead><tr><th scope="col">{t('Week from')}</th><th scope="col">{t('Minutes')}</th></tr></thead><tbody>{weeks.map((w, i) => <tr key={w.from}><th scope="row">{name(i)}</th><td className="mono">{w.minutes}</td></tr>)}</tbody></table>
+        <table className="change"><thead><tr><th scope="col">{t('Week from')}</th><th scope="col">{t('Minutes')}</th></tr></thead><tbody>{weeks.map((w, i) => <tr key={w.from}><th scope="row">{name(i)}</th><td className="mono">{said(w)}</td></tr>)}</tbody></table>
       </details>
     </figure>
   );

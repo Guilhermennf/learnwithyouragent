@@ -16,8 +16,8 @@ export function CardSheet({ card, onClose }: { card?: Card; onClose: (changed: b
   return (
     <Sheet title={card ? t('Edit card') : t('New card')} onClose={() => onClose(false)}>
       <form onSubmit={e => { e.preventDefault(); void save(); }}>
-        <Field label={say ? t('Situation') : t('Front')} hint={say ? t('When would you say it? For example: you need more time in a meeting.') : undefined}>{id => <textarea id={id} rows={2} dir="auto" value={front} onChange={e => setFront(e.target.value)} required />}</Field>
-        <Field label={say ? t('The sentence') : t('Back')}>{id => <textarea id={id} rows={3} dir="auto" value={back} onChange={e => setBack(e.target.value)} required />}</Field>
+        <Field label={say ? t('Situation') : t('Front of the card')} hint={say ? t('When would you say it? For example: you need more time in a meeting.') : undefined}>{id => <textarea id={id} rows={2} dir="auto" value={front} onChange={e => setFront(e.target.value)} required />}</Field>
+        <Field label={say ? t('The sentence') : t('Back of the card')}>{id => <textarea id={id} rows={3} dir="auto" value={back} onChange={e => setBack(e.target.value)} required />}</Field>
         {say && card && <Field label={t('Hint')} hint={t('Words written as ____ show up as gaps.')}>{id => <textarea id={id} rows={2} dir="auto" value={hint} onChange={e => setHint(e.target.value)} />}</Field>}
         <Field label={t('Note')}>{id => <input id={id} dir="auto" value={note} onChange={e => setNote(e.target.value)} />}</Field>
         <Problem error={error} />

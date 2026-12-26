@@ -119,7 +119,7 @@ if (args.includes('-m')) say({ type: 'turn.failed', error: { message: JSON.strin
 else require('node:fs').writeFileSync(args[args.indexOf('-o') + 1], '{"say":"Hi"}'), say({ type: 'turn.completed', usage: { input_tokens: 40, output_tokens: 6 } });`);
   try {
     assert.deepEqual(await by('codex').ask(request), { answer: '{"say":"Hi"}', tokens: { in: 40, out: 6 } });
-    await assert.rejects(() => by('codex').ask({ ...request, model: 'nope' }), /Codex stopped \(code 1\): This model does not exist\.$/);
+    await assert.rejects(() => by('codex').ask({ ...request, model: 'nope' }), /Codex stopped: This model does not exist\.$/);
   } finally { codex.remove(); }
 });
 

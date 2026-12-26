@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { preview } from 'vite';
+import { readLocale } from '../scripts/texts.ts';
 import { findBrowser, openPage } from '../src/server/browser.ts';
 
 const site = await preview({ mode: 'site', logLevel: 'warn', preview: { port: 0, host: '127.0.0.1' } }), base = site.resolvedUrls!.local[0].replace(/\/$/, '');
@@ -69,6 +70,22 @@ test('on a phone the demo shows a whole session, and saves nothing', { skip }, a
     assert.equal(await v.evaluate(`indexedDB.databases().then(d => d.length)`), 0);
     await v.send('Page.reload'); await v.evaluate(`location.hash = '#/cards'`); await v.sees('Review 8 cards'); // everything is new again
     await v.press('Get the app'); await v.sees('Start in a minute');
+    assert.deepEqual(v.problems, []);
+  } finally { await v.close(); }
+});
+
+test('the page speaks the language of the device, and the person can change it', { skip }, async () => {
+  const v = await visitor({ phone: true, language: 'pt-BR,pt,en' }), pt = readLocale('pt'), ar = readLocale('ar');
+  const page = () => v.evaluate<string[]>(`[document.documentElement.lang, document.documentElement.dir, document.querySelector('video')?.getAttribute('src') ?? '']`);
+  try {
+    await v.sees(pt['Learn a language by speaking it']); await v.fits('The page in Portuguese');
+    assert.deepEqual(await page(), ['pt', 'ltr', '/demo.pt.mp4']);
+    await v.press(pt['See a demo']); await v.sees(pt['Start session']); await v.fits('Today in Portuguese'); await v.press(pt['Get the app']);
+
+    await v.evaluate(`(() => { const s = document.querySelector('select.language'); s.value = 'ar'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await v.sees(ar['Learn a language by speaking it']); await v.fits('The page in Arabic');
+    assert.deepEqual(await page(), ['ar', 'rtl', '/demo.en.mp4'], 'Arabic runs from right to left');
+    await v.send('Page.reload'); await v.sees(ar['Learn a language by speaking it']);
     assert.deepEqual(v.problems, []);
   } finally { await v.close(); }
 });

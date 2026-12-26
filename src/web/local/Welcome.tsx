@@ -25,8 +25,8 @@ export function Welcome({ onDemo }: { onDemo: () => void }) {
   const steps = [
     [t('Say what you need'), t('Which language, and what for: your job, an interview, a trip. Your AI makes a plan for you.')],
     [t('Watch and repeat'), t('A short lesson about one topic. You listen, then you say it together with the voice.')],
-    [t('Speak'), t('You explain it in your own words. Your AI corrects what you said.')],
-    [t('Keep it'), t('Each correction becomes a card. It comes back shortly before you would forget it.')],
+    [t('Now you speak'), t('You explain it in your own words. Your AI corrects what you said.')],
+    [t('Remember it'), t('Each correction becomes a card. It comes back shortly before you would forget it.')],
   ];
   return (
     <div className="site">
@@ -42,7 +42,7 @@ export function Welcome({ onDemo }: { onDemo: () => void }) {
             {system ? <><Download /><Button look="tint" icon="play" onClick={onDemo}>{t('See a demo')}</Button></>
               : <><Button icon="play" onClick={onDemo}>{t('See a demo')}</Button><Button look="tint" onClick={share}>{copied ? t('Link copied') : t('Send the link to my computer')}</Button></>}
           </div>
-          <p className="hint">{system ? t('No account. No ads. Everything you say stays on your computer and with the AI you choose.') : t('The app runs on a computer with Windows, macOS or Linux.')}</p>
+          <p className="hint">{system ? t('No account. No ads. Your plan, your cards and your recordings are saved only on your computer.') : t('The app runs on a computer with Windows, macOS or Linux.')}</p>
         </section>
 
         <figure className="site-echo" aria-label={t('An example of a correction')}>
@@ -68,7 +68,7 @@ export function Welcome({ onDemo }: { onDemo: () => void }) {
               <p className="hint">{SYSTEMS.map((s, i) => <span key={s.id}>{i > 0 && ' · '}<a href={`${FILE}-${s.id}.zip`}>{s.name}</a></span>)} · <a href={`${FILE}-mac-intel.zip`}>Mac (Intel)</a></p>
             </li>
             <li className="card"><h3><Rich>{t('Open the file <code>start</code>')}</Rich></h3><p>{t('The app opens in your browser. There is nothing else to install.')}</p></li>
-            <li className="card"><h3>{t('Connect your AI')}</h3><p>{t('Claude, ChatGPT, Gemini, Grok, DeepSeek, OpenRouter, or a model on your own computer. If you have none, OpenRouter is free.')}</p></li>
+            <li className="card"><h3>{t('Connect your AI')}</h3><p>{t('Claude, ChatGPT, Gemini, Grok, DeepSeek, OpenRouter, or a model on your own computer. If you have none, OpenRouter has free ones.')}</p></li>
           </ol>
           <details><summary>{t('Your computer shows a warning?')}</summary><p>{t('That is normal for small free apps: a certificate for the file costs money every year. On Windows, press “More info” and then “Run anyway”. On a Mac, open System Settings, then “Privacy & Security”, and press “Open Anyway”. The code is public, so anybody can check what the app does.')}</p></details>
         </section>

@@ -51,6 +51,7 @@
     "build": "vite build --logLevel warn && vite build --mode server --logLevel warn",
     "site": "vite build --mode site --logLevel warn",
     "site:look": "vite preview --mode site",
+    "texts": "node --disable-warning=ExperimentalWarning scripts/texts.ts",
     "demo": "node --disable-warning=ExperimentalWarning scripts/demo.ts",
     "release": "node --disable-warning=ExperimentalWarning scripts/release.ts",
     "prepack": "npm run build"
