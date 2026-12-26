@@ -1,5 +1,5 @@
-// The learner's own agent on this computer. The app starts the official program that is already installed and signed in.
-// It never asks for, reads or stores a password, token or API key.
+// The learner's own agent on this computer. The app starts the official program that is already installed and signed in,
+// so the learner uses the plan they already pay for. The password and the sign-in stay between them and that program.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,9 +7,11 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Adapter, AgentRequest, Answer } from '../../core/agents.ts';
 import { HintError, type JobContext } from '../../core/jobs.ts';
+import { t } from '../../shared/i18n.ts';
 import type { AgentStatus } from '../../shared/schema.ts';
 import { findBin, type Bin } from '../bin.ts';
 import { paths } from '../paths.ts';
+import { slow } from './service.ts';
 import { openWindow } from './terminal.ts';
 
 type Program = {
@@ -30,7 +32,7 @@ function exec(bin: Bin, args: string[], input: string, signal?: AbortSignal, tim
     const child = spawn(bin.file, [...bin.prefix, ...args], { cwd: paths.agent, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     let out = '', err = '';
     const stop = () => child.kill();
-    const timer = setTimeout(() => { stop(); reject(new HintError('Your agent took too long to answer.', 'Try again, or pick a faster model in Settings.')); }, timeout);
+    const timer = setTimeout(() => { stop(); reject(slow()); }, timeout);
     signal?.addEventListener('abort', stop, { once: true });
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { err += d; });
@@ -43,7 +45,7 @@ function exec(bin: Bin, args: string[], input: string, signal?: AbortSignal, tim
 
 /* ---------- the two programs ---------- */
 
-const signedOut = (a: Program) => new HintError(`${a.label} is signed out.`, 'Sign in, and this continues where it stopped.', a.id);
+const signedOut = (a: Program) => new HintError(t('{program} is signed out.', { program: a.label }), t('Sign in, and this continues where it stopped.'), a.id);
 
 const claude: Program = {
   id: 'claude', label: 'Claude Code', command: 'claude', signIn: ['auth', 'login'], help: 'https://code.claude.com/docs/en/setup',
@@ -100,12 +102,12 @@ export const programs = PROGRAMS.map((p): Adapter => ({
   id: p.id, label: p.label,
   status: async () => {
     const bin = findBin(p.command), is = { id: p.id, label: p.label };
-    if (!bin) return { ...is, state: 'missing', detail: 'Not installed on this computer.', help: p.help };
-    return await p.signedIn(bin).catch(() => false) ? { ...is, state: 'ready', detail: 'Installed and signed in.' } : { ...is, state: 'signed-out', detail: 'Installed, but signed out.' };
+    if (!bin) return { ...is, state: 'missing', detail: t('Not installed on this computer.'), help: p.help };
+    return await p.signedIn(bin).catch(() => false) ? { ...is, state: 'ready', detail: t('Installed and signed in.') } : { ...is, state: 'signed-out', detail: t('Installed, but signed out.') };
   },
   ask: request => {
     const bin = findBin(p.command);
-    if (!bin) throw new HintError(`${p.label} is not installed.`, 'Choose another agent in Settings.');
+    if (!bin) throw new HintError(t('{program} is not installed.', { program: p.label }), t('Choose another AI in Settings.'));
     return p.ask(bin, request);
   },
 }));
@@ -118,15 +120,15 @@ export const programs = PROGRAMS.map((p): Adapter => ({
  */
 export async function signIn(ctx: JobContext, id: string, refresh: () => Promise<AgentStatus[]>, open = openWindow, pause = 2000): Promise<AgentStatus> {
   const a = PROGRAMS.find(x => x.id === id), bin = a && findBin(a.command);
-  if (!a || !bin) throw new HintError(`${a?.label ?? 'This agent'} is not installed.`, 'Install it, then press "Check again".');
-  const alone = `Try again, or type "${a.command} ${a.signIn.join(' ')}" in a terminal and press "Check again".`;
+  if (!a || !bin) throw new HintError(t('{program} is not installed.', { program: a?.label ?? id }), t('Install it, then press "Check again".'));
+  const alone = t('Try again, or type "{command}" in a terminal and press "Check again".', { command: [a.command, ...a.signIn].join(' ') });
   const already = await a.signedIn(bin).catch(() => false), window = await open(`Sign in to ${a.label}`, [bin.file, ...bin.prefix, ...a.signIn], cleanEnv());
-  if (!window) throw new HintError('No window could be opened on this computer.', alone);
+  if (!window) throw new HintError(t('No window could be opened on this computer.'), alone);
   for (const until = Date.now() + 15 * 60_000; Date.now() < until;) {
     const closed = await Promise.race([window.closed.then(() => true), sleep(pause, false, { signal: ctx.signal })]);
     // An expired sign-in can still call itself signed in. Then only the end of the window says that it was renewed.
     if ((closed || !already) && await a.signedIn(bin).catch(() => false)) return (await refresh()).find(x => x.id === id)!;
-    if (closed) throw new HintError(`The window closed, and ${a.label} is still signed out.`, alone);
+    if (closed) throw new HintError(t('The window closed, and {program} is still signed out.', { program: a.label }), alone);
   }
-  throw new HintError('That took longer than 15 minutes.', alone);
+  throw new HintError(t('That took longer than 15 minutes.'), alone);
 }

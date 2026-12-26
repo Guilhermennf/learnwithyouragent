@@ -1,29 +1,30 @@
+import { number, t } from '../../shared/i18n.ts';
 import type { Talk } from '../../shared/schema.ts';
-import { Empty, PageHead, Problem } from '../components/ui.tsx';
+import { day, Empty, PageHead, Problem } from '../components/ui.tsx';
 import { useApp, useData } from '../lib/app.tsx';
 import { TalkList } from './Topics.tsx';
 
 export function Progress() {
   const { data, error, reload } = useData<{ weekly: { from: number; minutes: number }[]; talks: Talk[] }>('/progress'), { state } = useApp();
-  const spoken = data?.talks.filter(t => t.wpm > 0 && t.mode !== 'human' && t.mode !== 'write') ?? [];
+  const spoken = data?.talks.filter(x => x.wpm > 0 && x.mode !== 'human' && x.mode !== 'write') ?? [];
   const early = average(spoken.slice(-5)), late = average(spoken.slice(0, 5));
   return (
     <>
-      <PageHead title="Progress" lead="One number matters here: minutes of your own voice." />
+      <PageHead title={t('Progress')} lead={t('One number matters here: minutes of your own voice.')} />
       <Problem error={error} onRetry={reload} />
       {data && <div className="card"><Weeks weeks={data.weekly} /></div>}
       {spoken.length >= 6 && early && late && (
         <section>
-          <h2>How your speech changed</h2>
-          <div className="card"><table className="change"><thead><tr><th scope="col">Average of 5 talks</th><th scope="col">First</th><th scope="col">Latest</th></tr></thead>
+          <h2>{t('How your speech changed')}</h2>
+          <div className="card"><table className="change"><thead><tr><th scope="col">{t('Average of 5 talks')}</th><th scope="col">{t('First')}</th><th scope="col">{t('Latest')}</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Words a minute</th><td className="mono">{Math.round(early.wpm)}</td><td className="mono">{Math.round(late.wpm)}</td></tr>
-              <tr><th scope="row">Long pauses per minute</th><td className="mono">{early.pauses.toFixed(1)}</td><td className="mono">{late.pauses.toFixed(1)}</td></tr>
+              <tr><th scope="row">{t('Words a minute')}</th><td className="mono">{number(early.wpm)}</td><td className="mono">{number(late.wpm)}</td></tr>
+              <tr><th scope="row">{t('Long pauses a minute')}</th><td className="mono">{number(early.pauses, 1)}</td><td className="mono">{number(late.pauses, 1)}</td></tr>
             </tbody></table></div>
-          <p className="hint">Conversation in English usually runs at 120 to 160 words a minute. Clear beats fast.</p>
+          {state.profile?.target.code.startsWith('en') && <p className="hint">{t('Conversation in English usually runs at 120 to 160 words a minute. Clear beats fast.')}</p>}
         </section>
       )}
-      {data && <section><h2>Your recordings</h2>{data.talks.length ? <TalkList talks={data.talks} onChange={reload} /> : <Empty title="Nothing recorded yet."><p>{state.next ? `Your first talk is about "${state.next.title}".` : 'Start a session and say something.'}</p></Empty>}</section>}
+      {data && <section><h2>{t('Your recordings')}</h2>{data.talks.length ? <TalkList talks={data.talks} onChange={reload} /> : <Empty title={t('Nothing recorded yet.')}><p>{t('Start a session and say something.')}</p></Empty>}</section>}
     </>
   );
 }
@@ -32,27 +33,27 @@ export function Progress() {
 function Weeks({ weeks }: { weeks: { from: number; minutes: number }[] }) {
   const last = weeks.length - 1, top = Math.max(...weeks.map(w => w.minutes)), best = top > 0 ? weeks.findIndex(w => w.minutes === top) : -1;
   const step = [2, 5, 10, 20, 30, 60, 120].find(s => top <= s * 3) ?? 240, lines = Math.max(1, Math.ceil(top / step)), max = step * lines;
-  const name = (i: number) => (i === last ? 'This week' : new Date(weeks[i].from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+  const name = (i: number) => (i === last ? t('This week') : day(weeks[i].from));
   return (
     <figure className="weeks">
-      <figcaption>Minutes you spoke, week by week</figcaption>
+      <figcaption>{t('Minutes you spoke, week by week')}</figcaption>
       <div className="weeks-plot">
         {Array.from({ length: lines + 1 }, (_, i) => <span className="weeks-line" key={i} style={{ bottom: `${i / lines * 100}%` }} aria-hidden="true"><small className="mono">{i * step}</small></span>)}
         <ol>
           {weeks.map((w, i) => (
-            <li key={w.from} tabIndex={0} aria-label={`${name(i)}: ${w.minutes} minutes`}>
+            <li key={w.from} tabIndex={0} aria-label={`${name(i)}: ${t('{n} min', { n: w.minutes })}`}>
               <i style={{ height: `${w.minutes / max * 100}%` }}>{(i === last || i === best) && <b>{w.minutes}</b>}</i>
-              <span className="weeks-tip" aria-hidden="true"><strong>{w.minutes} min</strong> {name(i)}</span>
+              <span className="weeks-tip" aria-hidden="true"><strong>{t('{n} min', { n: w.minutes })}</strong> {name(i)}</span>
               <span className="weeks-name" aria-hidden="true">{name(i)}</span>
             </li>
           ))}
         </ol>
       </div>
-      <details><summary>Show as a table</summary>
-        <table className="change"><thead><tr><th scope="col">Week from</th><th scope="col">Minutes</th></tr></thead><tbody>{weeks.map((w, i) => <tr key={w.from}><th scope="row">{name(i)}</th><td className="mono">{w.minutes}</td></tr>)}</tbody></table>
+      <details><summary>{t('Show as a table')}</summary>
+        <table className="change"><thead><tr><th scope="col">{t('Week from')}</th><th scope="col">{t('Minutes')}</th></tr></thead><tbody>{weeks.map((w, i) => <tr key={w.from}><th scope="row">{name(i)}</th><td className="mono">{w.minutes}</td></tr>)}</tbody></table>
       </details>
     </figure>
   );
 }
 
-const average = (talks: Talk[]) => talks.length ? { wpm: talks.reduce((n, t) => n + t.wpm, 0) / talks.length, pauses: talks.reduce((n, t) => n + t.pauses / Math.max(0.2, t.seconds / 60), 0) / talks.length } : null;
+const average = (talks: Talk[]) => talks.length ? { wpm: talks.reduce((n, x) => n + x.wpm, 0) / talks.length, pauses: talks.reduce((n, x) => n + x.pauses / Math.max(0.2, x.seconds / 60), 0) / talks.length } : null;

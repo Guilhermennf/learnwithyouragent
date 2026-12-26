@@ -3,6 +3,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
 import { uid, type DB } from '../core/db.ts';
+import { t } from '../shared/i18n.ts';
 
 type Device = { id: string; name: string; /** a fingerprint of its key, so this list opens nothing by itself */ print: string; host: string; addedAt: number; seenAt: number };
 type Invite = { ticket: string; code: string; until: number };
@@ -36,16 +37,16 @@ export function access(db: DB, options: { lan: boolean; hosts: string[] }) {
   const invited = () => (invite && Date.now() < invite.until ? invite : invite = null);
 
   const join = async (c: Context) => {
-    if (Date.now() < pause) return c.json({ error: 'Too many wrong codes.', hint: 'Wait five minutes, then try again.' }, 429);
+    if (Date.now() < pause) return c.json({ error: t('Too many wrong codes.'), hint: t('Wait five minutes, then try again.') }, 429);
     const body = await c.req.json().catch(() => null) as { code?: unknown; ticket?: unknown } | null, ticket = String(body?.ticket ?? ''), code = String(body?.code ?? '').replace(/\D/g, ''), open = invited();
     const welcome = !!open && (ticket ? same(ticket, open.ticket) : same(code, open.code));
-    if (!welcome && ticket) return c.json({ error: 'This QR code is too old, or it was used already.', hint: 'Show a new one on the computer.' }, 401);
+    if (!welcome && ticket) return c.json({ error: t('This QR code is too old, or it was used already.'), hint: t('Show a new one on the computer.') }, 401);
     if (!welcome && !(standing && same(code, standing))) {
       if (++tries >= TRIES) {
         tries = 0; pause = Date.now() + 5 * MINUTE; invite = null;
         if (standing) { standing = sixDigits(); console.log(`New phone code: ${standing}`); }
       }
-      return c.json({ error: 'That code is not right.', hint: 'Look at the code on the computer again.' }, 401);
+      return c.json({ error: t('That code is not right.'), hint: t('Look at the code on the computer again.') }, 401);
     }
     tries = 0;
     if (welcome) invite = null; // it works once

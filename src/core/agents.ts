@@ -1,6 +1,7 @@
 // Bring your own agent. Every AI answer in this app goes through `ask` below: it checks the answer against a schema,
 // says what was wrong and asks again. How an agent is reached is somebody else's job, see Adapter.
 import { z } from 'zod';
+import { locale, t } from '../shared/i18n.ts';
 import type { AgentJob, AgentStatus, AgentUse } from '../shared/schema.ts';
 import type { DB } from './db.ts';
 import { HintError, type JobContext } from './jobs.ts';
@@ -15,11 +16,11 @@ const QUICK: AgentJob[] = ['feedback', 'roleplay', 'cards', 'videos'];
 export type AgentRequest = { /** a small job that needs little thinking */ quick: boolean; system: string; prompt: string; schema: object; model: string; signal: AbortSignal };
 /** Not every agent says which model answered, or how many tokens that took. */
 export type Answer = { answer: unknown; model?: string; tokens?: { in: number; out: number } };
-/** One way to reach an AI: a program on this computer, or a service that the learner connected on the website. */
+/** One way to reach an AI: a program on this computer, or a service that the learner connected. */
 export type Adapter = { id: string; label: string; status: () => Promise<AgentStatus>; ask: (request: AgentRequest) => Promise<Answer> };
 
 /** Always there, and free: the learner carries the request to any chatbot and brings the answer back. */
-export const MANUAL: AgentStatus = { id: 'manual', label: 'Any chatbot (copy and paste)', state: 'ready', detail: 'Copy the request, paste the answer back.' };
+export const manual = (): AgentStatus => ({ id: 'manual', label: t('Any chatbot (copy and paste)'), state: 'ready', detail: t('Works with every free chatbot, but you copy each request and answer yourself.') });
 
 /** Chatbots like to wrap JSON in prose or code fences. */
 export function parseAnswer(raw: unknown): unknown {
@@ -37,18 +38,20 @@ export function agentSchema(schema: z.ZodType) {
   return walk(z.toJSONSchema(schema)) as object;
 }
 
-export function agents(db: DB, adapters: Adapter[]) {
-  let cache: { at: number; list: AgentStatus[] } | null = null, checking: Promise<AgentStatus[]> | null = null;
+/** `adapters` is asked every time, because the learner can connect and disconnect services while the app runs. */
+export function agents(db: DB, adapters: () => Adapter[]) {
+  let cache: { at: number; language: string; list: AgentStatus[] } | null = null, checking: Promise<AgentStatus[]> | null = null;
 
   const look = async () => {
-    cache = { at: Date.now(), list: [...await Promise.all(adapters.map(a => a.status())), MANUAL] };
+    const language = locale();
+    cache = { at: Date.now(), language, list: [...await Promise.all(adapters().map(a => a.status())), manual()] };
     return cache.list;
   };
   const check = () => (checking ??= look().finally(() => { checking = null; }));
   /** Asking every agent whether it is signed in takes about a second. Screens get the last answer at once while a new one is on its way. */
   const list = async (fresh = false): Promise<AgentStatus[]> => {
     if (fresh) await checking?.catch(() => {}); // a check that already runs may have started before the change we want to see
-    if (fresh || !cache) return check();
+    if (fresh || cache?.language !== locale()) return check();
     if (Date.now() - cache.at > 60_000) void check().catch(() => {});
     return cache.list;
   };
@@ -62,12 +65,12 @@ export function agents(db: DB, adapters: Adapter[]) {
   const ask = async <T>(ctx: JobContext, job: AgentJob, schema: z.ZodType<T>, system: string, prompt: string): Promise<{ data: T; by: string }> => {
     const chosen = await current(), json = agentSchema(schema), started = Date.now();
     ctx.agent(chosen.label);
-    const adapter = adapters.find(a => a.id === chosen.id);
+    const adapter = adapters().find(a => a.id === chosen.id);
     let tries = 0, model = db.settings.get().model, tokens: Answer['tokens'], problem = '';
     const once = async () => {
       tries++;
       if (!adapter) return parseAnswer(await ctx.paste(`${system}\n\n${prompt}${problem}\n\nAnswer with one JSON object that matches this JSON Schema, and nothing else:\n${JSON.stringify(json)}`,
-        problem ? 'The app could not read that answer. This new request tells your chatbot what to fix: copy it, send it in the same chat, and paste the next answer.' : undefined));
+        problem ? t('The app could not read that answer. This new request tells your chatbot what to fix: copy it, send it in the same chat, and paste the next answer.') : undefined));
       const reply = await adapter.ask({ system, prompt: prompt + problem, schema: json, model, quick: QUICK.includes(job), signal: ctx.signal });
       model = reply.model ?? model;
       if (reply.tokens) tokens = { in: (tokens?.in ?? 0) + reply.tokens.in, out: (tokens?.out ?? 0) + reply.tokens.out };
@@ -90,7 +93,7 @@ export function agents(db: DB, adapters: Adapter[]) {
       }
     }
     note('unreadable');
-    throw new HintError('Your agent answered in a shape the app could not read.', 'Try again, or pick another model in Settings.');
+    throw new HintError(t('Your AI answered in a shape the app could not read.'), t('Try again, or pick another model in Settings.'));
   };
 
   /** What the agents did lately, one line for each kind of request. */

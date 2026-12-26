@@ -1,5 +1,6 @@
 // Your voice: records, measures how much you really spoke, and turns it into text.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t } from '../../shared/i18n.ts';
 import type { Settings, VoiceStatus } from '../../shared/schema.ts';
 import { api, wait } from './api.ts';
 import { stopSaying } from './say.ts';
@@ -68,13 +69,13 @@ export function useRecorder(o: { lang: string; settings: Settings; voice: VoiceS
       const name = (e as DOMException).name;
       if (alive.current) {
         setStatus('idle');
-        setError(name === 'NotAllowedError' ? 'The browser blocked the microphone. Allow it in the address bar, then try again.' : name === 'NotFoundError' ? 'No microphone found. Plug one in, then try again.'
-          : name === 'InsecureContext' ? 'Browsers only open the microphone on this computer or over HTTPS.' : 'The microphone did not start. Close other apps that use it, then try again.');
+        setError(name === 'NotAllowedError' ? t('The browser blocked the microphone. Allow it in the address bar, then try again.') : name === 'NotFoundError' ? t('No microphone found. Plug one in, then try again.')
+          : name === 'InsecureContext' ? t('Browsers only open the microphone on this computer or over HTTPS.') : t('The microphone did not start. Close other apps that use it, then try again.'));
       }
       return;
     }
     if (!alive.current) { stream.getTracks().forEach(t => t.stop()); return; }
-    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)) ?? '';
+    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(x => MediaRecorder.isTypeSupported(x)) ?? '';
     const media = new MediaRecorder(stream, type ? { mimeType: type } : undefined), chunks: Blob[] = [];
     const context = new AudioContext(), analyser = context.createAnalyser(), samples = new Float32Array(1024);
     analyser.fftSize = 1024;

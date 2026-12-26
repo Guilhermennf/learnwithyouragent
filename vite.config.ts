@@ -2,7 +2,7 @@ import { cpSync, existsSync, readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
-const URL = 'https://learnwithyouragent.vercel.app', TITLE = 'Learn With Your Agent', ABOUT = 'Speak English at work, with the AI agent you already have. Free and open source.';
+const URL = 'https://learnwithyouragent.vercel.app', TITLE = 'Learn With Your Agent', ABOUT = 'Learn a language by speaking it, with the AI you already use. Free and open source.';
 
 /** The website also needs the starter lessons and its own pictures and video, as plain files next to the page. */
 const website = (): Plugin => ({

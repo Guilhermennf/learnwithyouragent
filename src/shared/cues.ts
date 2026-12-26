@@ -1,16 +1,17 @@
 // When each item of a scene appears: at the moment the narrator mentions it.
 import type { Scene } from './schema.ts';
+import { wordsOf } from './text.ts';
 
 export type Mark = { text: string; start: number; end: number };
 
 const SMALL = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'of', 'in', 'on', 'for', 'is', 'are', 'it', 'you', 'your', 'one', 'with', 'what', 'say']);
 const stem = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/(ing|ed|es|s)$/, '');
-const bag = (text: string) => text.split(/\s+/).map(stem).filter(w => w.length > 1 && !SMALL.has(w));
+const bag = (text: string) => wordsOf(text).map(stem).filter(w => w.length > 1 && !SMALL.has(w));
 
 /** Splits the narration into timed words, by letter count inside each sentence. */
 function timed(marks: Mark[]) {
   return marks.flatMap(m => {
-    const words = m.text.split(/\s+/).filter(Boolean), letters = words.reduce((n, w) => n + w.length + 1, 0);
+    const words = wordsOf(m.text), letters = words.reduce((n, w) => n + w.length + 1, 0);
     let at = m.start;
     return words.map(w => { const start = at; at += (w.length + 1) / letters * (m.end - m.start); return { word: stem(w), start }; });
   });

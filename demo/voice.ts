@@ -6,12 +6,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { paths } from '../src/server/paths.ts';
-import { VOICES, type Line, type Who } from './script.ts';
+import { VOICES, type Language, type Line, type Who } from './script.ts';
 
 export const RATE = 24_000, FPS = 30;
 export type Word = { text: string; start: number; end: number };
 /** `loud` has one number from 0 to 1 for every picture of the line. */
-export type Said = { id: string; who: Who; text: string; start: number; end: number; words: Word[]; loud: number[] };
+export type Said = { id: string; who?: Who; text: string; start: number; end: number; words: Word[]; loud: number[] };
 export type Track = { lines: Said[]; seconds: number };
 export type Sound = { at: number; kind: keyof typeof EFFECTS };
 
@@ -36,7 +36,7 @@ function tidy(sound: Float32Array) {
   return part.map(x => x * gain);
 }
 
-export async function record(script: Line[]): Promise<{ track: Track; tape: Float32Array }> {
+export async function record(script: Line[], language: Language): Promise<{ track: Track; tape: Float32Array }> {
   const cache = join(tmpdir(), 'learnwithyouragent-demo');
   mkdirSync(cache, { recursive: true });
   const worker = fork(fileURLToPath(new URL('../src/server/voice-worker.ts', import.meta.url)), [paths.voice, 'offline'], { serialization: 'advanced', execArgv: ['--disable-warning=ExperimentalWarning'] });
@@ -49,29 +49,32 @@ export async function record(script: Line[]): Promise<{ track: Track; tape: Floa
     }));
     return tidy(readWav(file));
   };
+  const own = (id: string) => [`voice/${language}/${id}.wav`, `voice/${id}.wav`].map(f => fileURLToPath(new URL(f, import.meta.url))).find(f => existsSync(f));
 
-  const pieces: { at: number; sound: Float32Array; volume: number }[] = [], lines: Said[] = [];
+  const pieces: Piece[] = [], lines: Said[] = [];
   let end = 0;
-  for (const { id, who, wait, say, rest = 0, along, volume = 1 } of script) {
-    const start = (along ? lines.at(-1)!.start : end) + wait, words: Word[] = [], own = fileURLToPath(new URL(`voice/${id}.wav`, import.meta.url)), text = say.filter(x => typeof x === 'string').join(' ');
+  for (const { id, who, wait, say = [], quiet = 0, rest = 0 } of script) {
+    const start = end + wait, words: Word[] = [], mine: Piece[] = [], recording = own(id), text = say.filter(x => typeof x === 'string').join(' ');
     let at = start;
     /** Longer words take longer, and a comma or a full stop needs a moment. */
     const add = (part: string, sound: Float32Array) => {
       const long = part.split(' ').map(w => w.length + (/[.,?:]$/.test(w) ? 3 : 1)), all = long.reduce((a, b) => a + b, 0), seconds = sound.length / RATE;
-      let from = at; part.split(' ').forEach((w, i) => { const to = from + long[i] / all * seconds; words.push({ text: w, start: from, end: to }); from = to; });
-      pieces.push({ at, sound, volume }); at += seconds;
+      let from = at; if (part) part.split(' ').forEach((w, i) => { const to = from + long[i] / all * seconds; words.push({ text: w, start: from, end: to }); from = to; });
+      mine.push({ at, sound, volume: 1 }); at += seconds;
     };
-    if (existsSync(own)) add(text, tidy(readWav(own)));
-    else for (const part of say) { if (typeof part === 'number') at += part; else add(part, await speak(part, VOICES[who])); }
-    const heard = mix(pieces.slice(-say.filter(x => typeof x === 'string').length).map(p => ({ ...p, at: p.at - start, volume: 1 })), at - start), step = RATE / FPS;
+    if (recording) add(text, tidy(readWav(recording)));
+    else for (const part of say) { if (typeof part === 'number') at += part; else add(part, await speak(part, VOICES[who!])); }
+    at = Math.max(at + (quiet && recording ? 0.25 : 0), start + quiet);
+    const heard = mix(mine.map(p => ({ ...p, at: p.at - start })), at - start), step = RATE / FPS;
     lines.push({ id, who, text, start, end: at, words, loud: Array.from({ length: Math.ceil(heard.length / step) }, (_, i) => Math.min(1, strength(heard.slice(i * step, (i + 1) * step)) / 0.22)) });
-    end = Math.max(along ? end : 0, at) + rest;
+    pieces.push(...mine); end = at + rest;
   }
   worker.disconnect();
   return { track: { lines, seconds: end }, tape: mix(pieces, end) };
 }
 
-export function mix(pieces: { at: number; sound: Float32Array; volume: number }[], seconds: number) {
+type Piece = { at: number; sound: Float32Array; volume: number };
+export function mix(pieces: Piece[], seconds: number) {
   const tape = new Float32Array(Math.ceil(seconds * RATE));
   for (const { at, sound, volume } of pieces) { const from = Math.round(at * RATE); for (let i = 0; i < sound.length && from + i < tape.length; i++) tape[from + i] += sound[i] * volume; }
   return tape;
@@ -85,5 +88,7 @@ export const EFFECTS = {
   tap: make(0.12, (t, i) => (tone(170 - 260 * t, t) + noise(i) * 0.25 * Math.exp(-t * 300)) * Math.exp(-t * 42) * 0.16),
   pop: make(0.12, t => tone(380 + 1900 * t, t) * Math.exp(-t * 38) * 0.09),
   slide: make(0.34, (t, i) => (noise(i) + noise(i + 1) + noise(i + 2) + noise(i + 3)) / 4 * Math.sin(Math.PI * t / 0.34) ** 2 * 0.035),
+  tick: make(0.05, (t, i) => (tone(2300, t) * 0.5 + noise(i) * 0.3) * Math.exp(-t * 190) * 0.1),
+  thud: make(0.42, t => (tone(120 - 90 * t, t) * 0.7 + tone(240 - 160 * t, t) * 0.3) * Math.exp(-t * 12) * 0.2),
   chime: make(1.4, t => (tone(659.26, t) * Math.exp(-t * 4) + (t > 0.11 ? tone(987.77, t - 0.11) * Math.exp(-(t - 0.11) * 3.4) : 0)) * 0.06),
 };

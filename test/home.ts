@@ -23,7 +23,7 @@ export function standIn(command: string, code: string) {
 
 export const profile: Profile = {
   subject: 'English for software engineers', packId: 'english-for-software-engineers', target: { code: 'en-US', name: 'English' }, native: { code: 'pt-BR', name: 'Portuguese' },
-  level: 'B2', struggles: ['freeze'], goal: 'Work in an international team', role: 'Full-stack developer', topics: [], minutes: 30, sessionsPerUnit: 5,
+  level: 'B2', purposes: ['software'], explain: 'target', struggles: ['freeze'], goal: 'Work in an international team', role: 'Full-stack developer', topics: [], minutes: 30, sessionsPerUnit: 5,
 };
 
 export const lesson: Lesson = {

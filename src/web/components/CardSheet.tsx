@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../shared/i18n.ts';
 import type { Card } from '../../shared/schema.ts';
 import { makeGap } from '../../shared/text.ts';
 import { api, type ApiError } from '../lib/api.ts';
@@ -13,17 +14,17 @@ export function CardSheet({ card, onClose }: { card?: Card; onClose: (changed: b
     ? api(`/cards/${card.id}`, { method: 'PATCH', json: { front, back, note, hint: say && back !== card.back && hint === card.hint ? makeGap(back) : hint } })
     : api('/cards', { json: { source: 'you', cards: [{ situation: front, text: back, tip: note, gap: hint }] } }));
   return (
-    <Sheet title={card ? 'Edit card' : 'New card'} onClose={() => onClose(false)}>
+    <Sheet title={card ? t('Edit card') : t('New card')} onClose={() => onClose(false)}>
       <form onSubmit={e => { e.preventDefault(); void save(); }}>
-        <Field label={say ? 'Situation' : 'Front'} hint={say ? 'When would you say it? "You need more time in a meeting."' : undefined}>{id => <textarea id={id} rows={2} value={front} onChange={e => setFront(e.target.value)} required />}</Field>
-        <Field label={say ? 'The sentence' : 'Back'}>{id => <textarea id={id} rows={3} value={back} onChange={e => setBack(e.target.value)} required />}</Field>
-        {say && card && <Field label="Hint" hint="Words written as ____ show up as gaps.">{id => <textarea id={id} rows={2} value={hint} onChange={e => setHint(e.target.value)} />}</Field>}
-        <Field label="Note">{id => <input id={id} value={note} onChange={e => setNote(e.target.value)} />}</Field>
+        <Field label={say ? t('Situation') : t('Front')} hint={say ? t('When would you say it? For example: you need more time in a meeting.') : undefined}>{id => <textarea id={id} rows={2} dir="auto" value={front} onChange={e => setFront(e.target.value)} required />}</Field>
+        <Field label={say ? t('The sentence') : t('Back')}>{id => <textarea id={id} rows={3} dir="auto" value={back} onChange={e => setBack(e.target.value)} required />}</Field>
+        {say && card && <Field label={t('Hint')} hint={t('Words written as ____ show up as gaps.')}>{id => <textarea id={id} rows={2} dir="auto" value={hint} onChange={e => setHint(e.target.value)} />}</Field>}
+        <Field label={t('Note')}>{id => <input id={id} dir="auto" value={note} onChange={e => setNote(e.target.value)} />}</Field>
         <Problem error={error} />
         <div className="row">
-          <Button type="submit" disabled={!front.trim() || !back.trim()}>Save</Button>
-          {card && <Button look="line" onClick={() => void act(() => api(`/cards/${card.id}`, { method: 'PATCH', json: { suspended: !card.suspended } }))}>{card.suspended ? 'Bring back' : 'Pause card'}</Button>}
-          {card && (sure ? <Button look="ink" icon="trash" onClick={() => void act(() => api(`/cards/${card.id}`, { method: 'DELETE' }))}>Delete for good</Button> : <Button look="plain" icon="trash" onClick={() => setSure(true)}>Delete</Button>)}
+          <Button type="submit" disabled={!front.trim() || !back.trim()}>{t('Save')}</Button>
+          {card && <Button look="line" onClick={() => void act(() => api(`/cards/${card.id}`, { method: 'PATCH', json: { suspended: !card.suspended } }))}>{card.suspended ? t('Bring back') : t('Pause')}</Button>}
+          {card && (sure ? <Button look="ink" icon="trash" onClick={() => void act(() => api(`/cards/${card.id}`, { method: 'DELETE' }))}>{t('Delete for good')}</Button> : <Button look="plain" icon="trash" onClick={() => setSure(true)}>{t('Delete')}</Button>)}
         </div>
       </form>
     </Sheet>

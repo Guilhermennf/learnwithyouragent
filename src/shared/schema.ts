@@ -6,20 +6,27 @@ import { PICTURES } from './pictures.ts';
 
 /* ---------- learner ---------- */
 
-export const LEVELS = ['A2', 'B1', 'B2', 'C1'] as const;
+export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'] as const;
+/** What somebody learns a language for. A plan starts from here. */
+export const PURPOSES = ['software', 'interview', 'work', 'travel', 'daily', 'exam'] as const;
+export type Purpose = (typeof PURPOSES)[number];
 export const STRUGGLES = ['freeze', 'mistakes', 'structure', 'pronunciation', 'vocabulary', 'listening'] as const;
 
 const Language = z.object({ code: z.string().min(2).max(20), name: z.string().min(1).max(40) });
 
 export const ProfileSchema = z.object({
-  subject: z.string().trim().min(2).max(120),
+  /** only older profiles have one. Today the language and the purposes say the same */
+  subject: z.string().trim().max(120).default(''),
   packId: z.string().max(80),
   target: Language,
   native: Language,
   level: z.enum(LEVELS),
+  purposes: z.array(z.enum(PURPOSES)).max(6).default([]),
+  /** the language of tips, corrections and instructions. What the learner says and hears is always in the target language */
+  explain: z.enum(['native', 'target']).default('target'),
   struggles: z.array(z.enum(STRUGGLES)).max(6),
   goal: z.string().trim().max(600),
-  role: z.string().trim().max(200),
+  role: z.string().trim().max(200).default(''),
   topics: z.array(z.string().trim().min(1).max(120)).max(20),
   minutes: z.number().int().min(10).max(60),
   sessionsPerUnit: z.number().int().min(3).max(7),
@@ -128,6 +135,8 @@ export const TopicSchema = z.object({
   title: z.string().min(1).max(120),
   group: z.string().max(60),
   outcome: z.string().max(200),
+  /** which kind of learner needs it first. Without one it suits every learner of the pack */
+  purpose: z.enum(PURPOSES).optional(),
   lesson: LessonSchema.nullable(),
 });
 export const PackSchema = z.object({
@@ -135,6 +144,8 @@ export const PackSchema = z.object({
   title: z.string(),
   description: z.string(),
   target: Language,
+  /** the learners it is made for */
+  purposes: z.array(z.enum(PURPOSES)).default([]),
   voice: z.string(),
   topics: z.array(TopicSchema).min(1),
 });
@@ -177,7 +188,12 @@ export type Clip = {
   why: string; focus: string; segments: Segment[]; loopStart: number; loopEnd: number; createdAt: number;
 };
 
-export type AgentStatus = { id: string; label: string; state: 'ready' | 'signed-out' | 'missing'; detail: string; /** where to get it, when it is missing */ help?: string };
+export type AgentStatus = {
+  id: string; label: string; state: 'ready' | 'signed-out' | 'missing'; detail: string; /** where to get it, when it is missing */ help?: string;
+  /** signing in opens a page of the service. Without this it opens a window of the program */ page?: boolean;
+  /** connected inside this app, so it can also be disconnected here */ connected?: boolean;
+  /** where the learner sees how much of the plan is left */ usage?: string;
+};
 /** The app on a phone: an address for this computer, and the devices that may use it. */
 export type LinkProgram = { id: string; label: string; about: string; /** what the learner does on the phone */ phone: string; /** where to get it */ site: string; found: boolean; /** strangers can open the address, but not the app behind it */ public: boolean };
 export type PhoneLink = { state: 'off' | 'starting' | 'on'; program?: string; url?: string; note?: string; /** a page where the learner has to agree to something */ allow?: string; error?: string; hint?: string };
@@ -188,8 +204,7 @@ export type Look = (typeof LOOKS)[number];
 export type Settings = {
   look: Look; agent: string; model: string; voice: string; rate: number; newPerDay: number; retention: number; transcriber: 'auto' | 'browser' | 'local' | 'type'; syncDir: string;
 };
-export const AGENT_JOBS = { plan: 'Learning plan', lesson: 'Lesson', cards: 'Cards', feedback: 'Feedback on a talk', roleplay: 'Roleplay', videos: 'Finding videos' } as const;
-export type AgentJob = keyof typeof AGENT_JOBS;
+export type AgentJob = 'plan' | 'lesson' | 'cards' | 'feedback' | 'roleplay' | 'videos';
 export type Job = {
   id: string; label: string; status: 'running' | 'paste' | 'done' | 'error'; agent: string; startedAt: number;
   prompt?: string; note?: string; result?: unknown; error?: string; hint?: string; /** the agent whose sign-in would solve the error */ signIn?: string;
@@ -199,9 +214,8 @@ export type AgentUse = { job: AgentJob; agent: string; model: string; requests: 
 export type VoiceStatus = { speech: boolean; transcribe: boolean; loading: boolean; /** while the natural voice installs; `part` goes from 0 to 1 */ install?: { step: string; part: number }; problem?: { message: string; hint: string } };
 
 export type AppState = {
-  /** where the app runs: on the learner's computer, or inside a page of the website */ on: 'computer' | 'website';
+  /** where the app runs: on the learner's computer, or as a demo inside the website */ on: 'computer' | 'demo';
   profile: Profile | null; plan: Plan | null; settings: Settings; voice: VoiceStatus;
   agent: AgentStatus | null; session: Session | null; next: { unit: number; step: number; steps: number; drill: Drill; topicId: string; title: string } | null;
   due: number; fresh: number; week: { minutes: number; sessions: number; days: boolean[] };
-  /** website only: an invented learner, and nothing is kept */ sample?: boolean; /** website only: it is time to save a backup */ backupDue?: boolean;
 };

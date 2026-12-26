@@ -4,12 +4,14 @@ import { existsSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { DB } from '../core/db.ts';
 import { HintError } from '../core/jobs.ts';
+import { later, t } from '../shared/i18n.ts';
 import type { LinkProgram, PhoneLink } from '../shared/schema.ts';
 import type { Gate } from './access.ts';
 import { findBin, type Bin } from './bin.ts';
 
 type Tell = (note: string, allow?: string) => void;
 type Opened = { url: string; close: () => unknown; /** the program ended by itself, and this is what it said last */ ended?: Promise<string> };
+/** `about` and `phone` go through t() where they are shown. */
 export type Linker = Omit<LinkProgram, 'found'> & { find: () => Bin | null; open: (bin: Bin, port: number, tell: Tell, signal: AbortSignal) => Promise<Opened>; /** the program keeps the address, also while the app is closed */ stays: boolean; /** addresses that never come back */ gone?: (host: string) => boolean };
 
 /** Starts a program and reads everything it says. */
@@ -33,8 +35,8 @@ function tunnel(label: string, bin: Bin, args: string[], address: (said: string)
   return new Promise<Opened>((resolve, reject) => {
     const p = run(bin, args, said => { const url = address(said); if (url) { clearTimeout(late); resolve({ url, close: p.stop, ended }); } }, signal);
     const ended = p.ended.then(r => why(r.said) || lastWords(r.said));
-    const late = setTimeout(() => { p.stop(); reject(new HintError(`${label} gave no address.`, 'Check your internet connection, then try again.')); }, 45_000);
-    void ended.then(reason => { clearTimeout(late); reject(new HintError(`${label} stopped.`, reason)); });
+    const late = setTimeout(() => { p.stop(); reject(new HintError(t('{program} gave no address.', { program: label }), t('Check your internet connection, then try again.'))); }, 45_000);
+    void ended.then(reason => { clearTimeout(late); reject(new HintError(t('{program} stopped.', { program: label }), reason)); });
   });
 }
 
@@ -42,32 +44,32 @@ type Served = { TCP?: Record<string, unknown>; Web?: Record<string, { Handlers?:
 
 const tailscale: Linker = {
   id: 'tailscale', label: 'Tailscale', public: false, stays: true, site: 'https://tailscale.com/download',
-  about: 'Private, and the address stays the same. Free for personal use.', phone: 'Your phone needs the Tailscale app too, turned on, with the same account.',
+  about: later('Private, and the address stays the same. Free for personal use.'), phone: later('Your phone needs the Tailscale app too, turned on, with the same account.'),
   find: () => findBin('tailscale') ?? known('C:\\Program Files\\Tailscale\\tailscale.exe', '/Applications/Tailscale.app/Contents/MacOS/Tailscale'),
   open: async (bin, port, tell, signal) => {
     const read = async <T>(...args: string[]) => { try { return JSON.parse((await run(bin, args, undefined, signal).ended).out) as T; } catch { return null; } };
     const status = await read<{ BackendState?: string; Self?: { DNSName?: string } }>('status', '--json');
-    if (status?.BackendState !== 'Running') throw new HintError('Tailscale is not connected.', 'Open Tailscale on this computer and sign in. Then try again.');
+    if (status?.BackendState !== 'Running') throw new HintError(t('Tailscale is not connected.'), t('Open Tailscale on this computer and sign in. Then try again.'));
     const name = (status.Self?.DNSName ?? '').replace(/\.$/, ''), target = `http://127.0.0.1:${port}`;
-    if (!name) throw new HintError('Tailscale gave this computer no name.', 'Turn on MagicDNS in your Tailscale settings. Then try again.');
+    if (!name) throw new HintError(t('Tailscale gave this computer no name.'), t('Turn on MagicDNS in your Tailscale settings. Then try again.'));
     const handlers = (s: Served | null, p: number) => Object.values(s?.Web?.[`${name}:${p}`]?.Handlers ?? {}), ours = (s: Served | null, p: number) => handlers(s, p).length > 0 && handlers(s, p).every(h => h.Proxy === target);
     // Another app may already answer on the usual port of this name. Then it keeps that port.
     const before = await read<Served>('serve', 'status', '--json'), https = [443, 8443, 10443].find(p => !before?.TCP?.[p] || ours(before, p));
-    if (!https) throw new HintError('Tailscale already uses its ports for other apps.', 'Type "tailscale serve status" in a terminal to see them.');
+    if (!https) throw new HintError(t('Tailscale already uses its ports for other apps.'), t('Type "{command}" in a terminal to see them.', { command: 'tailscale serve status' }));
     let allow: string | undefined;
     const { said } = await run(bin, ['serve', '--bg', `--https=${https}`, target], text => {
       allow = text.match(/https:\/\/login\.tailscale\.com\/\S+/)?.[0];
-      if (allow) tell('Tailscale asks you once if this computer may have a secure address. Allow it on its page. Then this continues by itself.', allow);
+      if (allow) tell(t('Tailscale asks you once if this computer may have a secure address. Allow it on its page. Then this continues by itself.'), allow);
     }, signal).ended;
     // It can end without a problem and without an address, so the result counts and not the exit code.
-    if (!ours(await read<Served>('serve', 'status', '--json'), https)) throw new HintError(allow ? 'Tailscale has not allowed the address yet.' : 'Tailscale did not open the address.', allow ? `Allow it at ${allow}, then try again.` : lastWords(said));
+    if (!ours(await read<Served>('serve', 'status', '--json'), https)) throw new HintError(allow ? t('Tailscale has not allowed the address yet.') : t('Tailscale did not open the address.'), allow ? t('Allow it at {address}, then try again.', { address: allow }) : lastWords(said));
     return { url: `https://${name}${https === 443 ? '' : `:${https}`}`, close: () => run(bin, ['serve', `--https=${https}`, 'off']).ended };
   },
 };
 
 const cloudflare: Linker = {
   id: 'cloudflare', label: 'Cloudflare Tunnel', public: true, stays: false, site: 'https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/',
-  about: 'No account needed. The address is new every time, so your phone connects again each time.', phone: '',
+  about: later('No account needed. The address is new every time, so your phone connects again each time.'), phone: '',
   find: () => findBin('cloudflared') ?? known('C:\\Program Files (x86)\\cloudflared\\cloudflared.exe', 'C:\\Program Files\\cloudflared\\cloudflared.exe'),
   // The address is printed before it works. The second line says that it does.
   open: (bin, port, _, signal) => tunnel('Cloudflare Tunnel', bin, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`], said => /Registered tunnel connection/.test(said) && said.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)?.[0], said => said.match(/ERR (.+)/)?.[1]?.slice(0, 300) ?? '', signal),
@@ -76,7 +78,7 @@ const cloudflare: Linker = {
 
 const ngrok: Linker = {
   id: 'ngrok', label: 'ngrok', public: true, stays: false, site: 'https://ngrok.com/download',
-  about: 'Needs a free account. The address is new every time, and it can contain the IP address of your internet connection.', phone: 'Your phone first shows a page of ngrok. Press "Visit Site" there.',
+  about: later('Needs a free account. The address is new every time, and it can contain the IP address of your internet connection.'), phone: later('Your phone first shows a page of ngrok. Press "Visit Site" there.'),
   find: () => findBin('ngrok'),
   // Its own recorder of requests stays off: they carry your voice.
   open: (bin, port, _, signal) => tunnel('ngrok', bin, ['http', `http://127.0.0.1:${port}`, '--inspect=false', '--log', 'stdout', '--log-format', 'json'], said => said.match(/"url":"(https:\/\/[^"]+)"/)?.[1], said => said.match(/ERROR:\s+(.+)/)?.[1]?.slice(0, 300) ?? '', signal),
@@ -106,11 +108,11 @@ export function phoneLink({ db, port, gate, programs = linkers, works = answers 
 
   const open = async (id: string) => {
     const stopped = stop(), program = programs.find(p => p.id === id), bin = program?.find();
-    if (!program || !bin) { link = { state: 'off', program: id, error: `${program?.label ?? 'This program'} is not on this computer.`, hint: 'Install it, then try again.' }; return; }
+    if (!program || !bin) { link = { state: 'off', program: id, error: t('{program} is not installed.', { program: program?.label ?? id }), hint: t('Install it, then try again.') }; return; }
     const mine: Turn = turn = { abort: new AbortController(), stays: program.stays };
     const say = (next: PhoneLink) => { if (turn === mine) link = next; };
     const over = (error: string, hint?: string) => { if (turn !== mine) return; turn = null; gate.link(''); link = { state: 'off', program: id, error, hint }; };
-    say({ state: 'starting', program: id, note: `${program.label} is making an address...` });
+    say({ state: 'starting', program: id, note: t('{program} is making an address...', { program: program.label }) });
     try {
       await stopped;
       const opened = await program.open(bin, port, (note, allow) => say({ state: 'starting', program: id, note, allow }), mine.abort.signal);
@@ -119,10 +121,10 @@ export function phoneLink({ db, port, gate, programs = linkers, works = answers 
       const { hostname } = new URL(opened.url);
       if (program.gone) gate.forget(host => host !== hostname && program.gone!(host));
       gate.link(hostname);
-      void opened.ended?.then(why => over(`${program.label} stopped.`, why));
-      say({ state: 'starting', program: id, note: 'Checking that the address works...' });
+      void opened.ended?.then(why => over(t('{program} stopped.', { program: program.label }), why));
+      say({ state: 'starting', program: id, note: t('Checking that the address works...') });
       const fine = await works(opened.url, mine.abort.signal);
-      say({ state: 'on', program: id, url: opened.url, note: fine ? undefined : 'This computer could not reach the address yet. It may need another minute.' });
+      say({ state: 'on', program: id, url: opened.url, note: fine ? undefined : t('This computer could not reach the address yet. It may need another minute.') });
       if (turn === mine) db.local.set('link', mine.stays ? id : null);
     } catch (e) { over((e as Error).message, (e as HintError).hint); }
   };
@@ -142,6 +144,6 @@ export function phoneLink({ db, port, gate, programs = linkers, works = answers 
     open, close, resume, status: () => link,
     /** When the app ends: tunnels end with it, an address that stays the same waits for the next start. */
     end: () => { if (turn && !turn.stays) { turn.abort.abort(); void turn.opened?.close(); } },
-    programs: (): LinkProgram[] => programs.map(p => ({ id: p.id, label: p.label, about: p.about, phone: p.phone, site: p.site, public: p.public, found: !!p.find() })),
+    programs: (): LinkProgram[] => programs.map(p => ({ id: p.id, label: p.label, about: t(p.about), phone: p.phone && t(p.phone), site: p.site, public: p.public, found: !!p.find() })),
   };
 }

@@ -3,6 +3,9 @@ import { uid, type DB } from './db.ts';
 
 type Row = { id: string; title: string; grp: string; outcome: string; notes: string; source: Topic['source']; lesson: string | null; lesson_by: string | null };
 
+/** The group of everything that is not from a pack. It is kept in English and translated where it is shown. */
+export const YOURS = 'Your topics';
+
 export function topicStore(db: DB, packs: Pack[]) {
   const pack = () => packs.find(p => p.id === db.kv.get<{ packId: string }>('profile')?.packId);
   const toTopic = (r: Row): Topic => ({
@@ -23,7 +26,7 @@ export function topicStore(db: DB, packs: Pack[]) {
 
   const create = (t: { title: string; outcome?: string; notes?: string; source: Topic['source'] }): Topic => {
     const now = Date.now(), id = uid();
-    db.put('topics', { id, title: t.title.trim(), grp: 'Your topics', outcome: t.outcome ?? '', notes: t.notes ?? '', source: t.source, lesson: null, lesson_by: null, created_at: now, updated_at: now, deleted_at: null });
+    db.put('topics', { id, title: t.title.trim(), grp: YOURS, outcome: t.outcome ?? '', notes: t.notes ?? '', source: t.source, lesson: null, lesson_by: null, created_at: now, updated_at: now, deleted_at: null });
     return get(id)!;
   };
   const saveLesson = (id: string, lesson: Lesson, by: string) => {

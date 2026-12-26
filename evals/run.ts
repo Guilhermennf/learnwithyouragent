@@ -30,7 +30,7 @@ const only = args.find(a => a.startsWith('--talks='))?.slice(8).split(','), chos
 const WAYS = {
   app: { schema: FeedbackSchema as z.ZodType<Answer>, system: coach(SAMPLE_PROFILE), prompt: (t: Talk) => {
     const wpm = 85, seconds = words(t.said).length / wpm * 60;
-    return feedbackPrompt({ mode: 'talk', prompt: t.task, transcript: t.said, seconds, wpm, pauses: 3, round: 1 });
+    return feedbackPrompt(SAMPLE_PROFILE, { mode: 'talk', prompt: t.task, transcript: t.said, seconds, wpm, pauses: 3, round: 1 });
   } },
   simple: { schema: LooseFeedback, system: 'You are a helpful assistant.', prompt: (t: Talk) => `Correct my English.\n\n${t.said}` },
 };
@@ -39,7 +39,7 @@ async function ask(adapter: Adapter, way: keyof typeof WAYS, talk: Talk): Promis
   const db = openFile(':memory:'), { schema, system, prompt } = WAYS[way];
   let answer: Answer | null = null;
   try {
-    ({ data: answer } = await agents(db, [adapter]).ask({ signal: new AbortController().signal, agent: () => {}, paste: () => Promise.reject(new Error('Nobody is here to paste.')) }, 'feedback', schema, system, prompt(talk)));
+    ({ data: answer } = await agents(db, () => [adapter]).ask({ signal: new AbortController().signal, agent: () => {}, paste: () => Promise.reject(new Error('Nobody is here to paste.')) }, 'feedback', schema, system, prompt(talk)));
   } catch (e) { console.error(`  ${talk.id}: ${(e as Error).message}`); }
   // The same log that the app keeps. It holds the numbers, also when the answer was not usable.
   const [log] = db.all<{ result: string; model: string; tries: number; seconds: number; tokens_in: number | null; tokens_out: number | null }>('SELECT * FROM agent_log');

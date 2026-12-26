@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Found } from '../core/clips.ts';
 import { HintError } from '../core/jobs.ts';
+import { t } from '../shared/i18n.ts';
 import { findBin } from './bin.ts';
 
 const run = promisify(execFile);
@@ -9,7 +10,7 @@ const run = promisify(execFile);
 /** Public, key-free lookup. Also proves that a video id is real and may be embedded. */
 export async function lookup(id: string): Promise<{ title: string; channel: string } | null> {
   const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
-  if (!res) throw new HintError('YouTube could not be reached.', 'Check your connection and try again.');
+  if (!res) throw new HintError(t('YouTube did not answer.'), t('Check your internet connection, then try again.'));
   if (!res.ok) return null;
   const j = await res.json() as { title: string; author_name: string };
   return { title: j.title.slice(0, 200), channel: j.author_name.slice(0, 100) };

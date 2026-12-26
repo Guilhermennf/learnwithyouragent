@@ -1,5 +1,5 @@
-// An invented learner, six weeks in. Nobody real said any of this. The website offers it as "Try it with sample data",
-// and the pictures and videos of this project are made with it, so no person's data is ever on screen.
+// An invented learner, six weeks in. Nobody real said any of this. The demo on the website shows it, and the pictures
+// and videos of this project are made with it, so no person's data is ever on screen.
 import { blockMinutes } from './drills.ts';
 import type { Drill, Feedback, Profile } from './schema.ts';
 import { makeGap } from './text.ts';
@@ -8,7 +8,7 @@ const DAY = 86_400_000, HOUR = 3_600_000;
 
 export const SAMPLE_PROFILE: Profile = {
   subject: 'English for software engineers', packId: 'english-for-software-engineers', target: { code: 'en-US', name: 'English' }, native: { code: 'pt-BR', name: 'Portuguese' },
-  level: 'B1', struggles: ['freeze', 'structure', 'mistakes'], goal: 'Join a team that works in English', role: 'Backend developer', topics: [], minutes: 30, sessionsPerUnit: 5,
+  level: 'B1', purposes: ['software', 'interview'], explain: 'target', struggles: ['freeze', 'structure', 'mistakes'], goal: 'Join a team that works in English', role: 'Backend developer', topics: [], minutes: 30, sessionsPerUnit: 5,
 };
 
 const PLAN = {

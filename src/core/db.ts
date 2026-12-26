@@ -1,4 +1,4 @@
-// Everything the app remembers. The same code runs on a computer, on the SQLite inside Node, and on the website, on SQLite inside the page.
+// Everything the app remembers. The same code runs on a computer, on the SQLite inside Node, and in the demo of the website, on SQLite inside the page.
 import type { Settings } from '../shared/schema.ts';
 
 export type Value = string | number | null | Uint8Array;

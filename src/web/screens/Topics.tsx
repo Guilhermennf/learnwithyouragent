@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { later, t } from '../../shared/i18n.ts';
 import type { Clip, Job, Look, Talk, Topic } from '../../shared/schema.ts';
+import { SERVICES } from '../../shared/services.ts';
 import { makeGap } from '../../shared/text.ts';
 import type { SetupInfo } from '../components/AgentPicker.tsx';
 import { AfterTalk, RoleplayDrill, TalkDrill } from '../components/drills.tsx';
@@ -15,21 +17,23 @@ import { go, useApp, useData, useJob } from '../lib/app.tsx';
 import { WriteLesson } from './SessionScreen.tsx';
 import { FindClips } from './ShadowScreen.tsx';
 
-const AUTHOR: Record<string, string> = { claude: 'Claude Code', codex: 'Codex', manual: 'your chatbot' };
+const AUTHORS: Record<string, string> = { claude: 'Claude Code', codex: 'Codex', chatgpt: 'ChatGPT', openrouter: 'OpenRouter', ...Object.fromEntries(SERVICES.map(s => [s.id, s.label])) };
+/** Groups come from a lesson pack in its own language. Only the names that the app gives itself are translated. */
+const groupOf = (topic: Topic) => topic.group || later('Topics');
 
 export function Topics() {
   const { data, error, reload } = useData<Topic[]>('/topics'), [adding, setAdding] = useState(false), { state } = useApp();
-  const groups = [...new Set(data?.map(t => t.group || 'Topics'))], planned = new Set(state.plan?.units.map(u => u.topicId));
+  const groups = [...new Set(data?.map(groupOf))], planned = new Set(state.plan?.units.map(u => u.topicId));
   return (
     <>
-      <PageHead title="Topics" lead="Every topic has a short lesson to watch, sentences to shadow and a conversation to practise."><Button icon="plus" onClick={() => setAdding(true)}>Add a topic</Button></PageHead>
+      <PageHead title={t('Topics')} lead={t('Every topic has a short lesson to watch, sentences to shadow and a conversation to practise.')}><Button icon="plus" onClick={() => setAdding(true)}>{t('Add a topic')}</Button></PageHead>
       <Problem error={error} onRetry={reload} />
       {groups.map(g => (
         <section key={g}>
-          <h2>{g}</h2>
+          <h2 dir="auto">{t(g)}</h2>
           <ul className="topic-list">
-            {data!.filter(t => (t.group || 'Topics') === g).map(t => (
-              <li key={t.id}><a href={`#/topics/${encodeURIComponent(t.id)}`}><span><strong>{t.title}</strong><em>{t.outcome}</em><small>{[planned.has(t.id) && 'In your plan', !t.lesson && 'No lesson yet', t.lessonBy && t.lessonBy !== 'pack' && `Lesson by ${AUTHOR[t.lessonBy] ?? 'your agent'}`].filter(Boolean).join(' · ')}</small></span><Icon name="chevron" size={18} /></a></li>
+            {data!.filter(x => groupOf(x) === g).map(x => (
+              <li key={x.id}><a href={`#/topics/${encodeURIComponent(x.id)}`}><span><strong dir="auto">{x.title}</strong><em dir="auto">{x.outcome}</em><small>{[planned.has(x.id) && t('In your plan'), !x.lesson && t('No lesson yet'), x.lessonBy && x.lessonBy !== 'pack' && t('Lesson by {name}', { name: AUTHORS[x.lessonBy] ?? t('your AI') })].filter(Boolean).join(' · ')}</small></span><Icon name="chevron" size={18} /></a></li>
             ))}
           </ul>
         </section>
@@ -41,48 +45,48 @@ export function Topics() {
 
 function NewTopic({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState(''), [notes, setNotes] = useState(''), [error, setError] = useState<ApiError | null>(null);
-  const save = async () => { try { const t = await api<Topic>('/topics', { json: { title, notes } }); onClose(); go(`/topics/${t.id}`); } catch (e) { setError(e as ApiError); } };
+  const save = async () => { try { const { id } = await api<Topic>('/topics', { json: { title, notes } }); onClose(); go(`/topics/${id}`); } catch (e) { setError(e as ApiError); } };
   return (
-    <Sheet title="Add a topic" onClose={onClose}>
+    <Sheet title={t('Add a topic')} onClose={onClose}>
       <form onSubmit={e => { e.preventDefault(); void save(); }}>
-        <Field label="Topic">{id => <input id={id} value={title} maxLength={120} placeholder="Event-driven architecture" onChange={e => setTitle(e.target.value)} required />}</Field>
-        <Field label="Notes for your agent (optional)" hint="Paste a job description, your own notes or an article. The lesson is written from it.">{id => <textarea id={id} rows={6} maxLength={4000} value={notes} onChange={e => setNotes(e.target.value)} />}</Field>
+        <Field label={t('Topic')}>{id => <input id={id} value={title} maxLength={120} placeholder={t('For example: how our payment system works')} onChange={e => setTitle(e.target.value)} required />}</Field>
+        <Field label={t('Notes for your AI (optional)')} hint={t('Paste a job description, your own notes or an article. The lesson is written from it.')}>{id => <textarea id={id} rows={6} maxLength={4000} value={notes} onChange={e => setNotes(e.target.value)} />}</Field>
         <Problem error={error} />
-        <Button type="submit" disabled={title.trim().length < 2}>Add topic</Button>
+        <Button type="submit" disabled={title.trim().length < 2}>{t('Add')}</Button>
       </form>
     </Sheet>
   );
 }
 
-const TABS = [['watch', 'Watch'], ['shadow', 'Shadow'], ['talk', 'Explain it'], ['roleplay', 'Roleplay'], ['keep', 'Keep']] as const;
+const TABS = [['watch', later('Watch')], ['shadow', later('Shadowing')], ['talk', later('Explain it')], ['roleplay', later('Roleplay')], ['keep', later('Keep')]] as const;
 
 export function TopicPage({ id }: { id: string }) {
   const { state } = useApp(), { data: topics, error, reload } = useData<Topic[]>('/topics'), { data: talks } = useData<Talk[]>('/talks'), { data: clips, reload: reloadClips } = useData<Clip[]>('/clips');
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('watch'), topic = topics?.find(t => t.id === id), lesson = topic?.lesson ?? null, mine = talks?.filter(t => t.topicId === id) ?? [];
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>('watch'), topic = topics?.find(x => x.id === id), lesson = topic?.lesson ?? null, mine = talks?.filter(x => x.topicId === id) ?? [];
   if (!topics) return <Problem error={error} onRetry={reload} />;
-  if (!topic) return <Empty title="This topic does not exist any more."><Button onClick={() => go('/topics')}>All topics</Button></Empty>;
+  if (!topic) return <Empty title={t('This topic does not exist any more.')}><Button onClick={() => go('/topics')}>{t('All topics')}</Button></Empty>;
   return (
     <>
-      <PageHead back={['#/topics', 'Topics']} title={topic.title} lead={topic.outcome || lesson?.outcome} />
+      <PageHead back={['#/topics', t('Topics')]} title={<span dir="auto">{topic.title}</span>} lead={<span dir="auto">{topic.outcome || lesson?.outcome}</span>} />
       {!lesson ? <WriteLesson topic={topic} title={topic.title} onDone={reload} /> : (
         <>
-          <div className="tabs" role="tablist" aria-label="Practice">{TABS.map(([k, label]) => <button type="button" role="tab" key={k} aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
+          <div className="tabs" role="tablist" aria-label={t('Practice')}>{TABS.map(([k, label]) => <button type="button" role="tab" key={k} aria-selected={tab === k} onClick={() => setTab(k)}>{t(label)}</button>)}</div>
           <div className="topic-body">
             {tab === 'watch' && <><LessonPlayer lesson={lesson} />{state.on === 'computer' && state.profile?.target.code.startsWith('en') && <VideoExport key={state.settings.look} topic={topic} look={state.settings.look} />}</>}
             {tab === 'shadow' && <>
               <Shadower lines={lesson.phrases.map(p => ({ text: p.text, tip: p.tip }))} topicId={id} />
-              <section><h2>Real speakers</h2><FindClips topicId={id} clips={clips?.filter(c => c.topicId === id) ?? []} onChange={reloadClips} /></section>
+              <section><h2>{t('Real speakers')}</h2><FindClips topicId={id} clips={clips?.filter(c => c.topicId === id) ?? []} onChange={reloadClips} /></section>
             </>}
             {tab === 'talk' && <TalkDrill topic={topic} sessionId={null} short={false} mode="free" />}
             {tab === 'roleplay' && <RoleplayDrill topic={topic} sessionId={null} short={false} />}
-            {tab === 'keep' && <><ul className="group phrases">{lesson.phrases.map(p => <li key={p.text}><p className="hint">{p.situation}</p><Gapped text={makeGap(p.text, p.gap)} /></li>)}</ul><h2>Add to your cards</h2><KeepList talks={mine} lesson={lesson} topicId={id} /></>}
+            {tab === 'keep' && <><ul className="group phrases">{lesson.phrases.map(p => <li key={p.text}><p className="hint" dir="auto">{p.situation}</p><Gapped text={makeGap(p.text, p.gap)} /></li>)}</ul><h2>{t('Add to your cards')}</h2><KeepList talks={mine} lesson={lesson} topicId={id} /></>}
           </div>
         </>
       )}
-      {mine.length > 0 && <section><h2>Your recordings</h2><TalkList talks={mine} /></section>}
+      {mine.length > 0 && <section><h2>{t('Your recordings')}</h2><TalkList talks={mine} /></section>}
       <section className="topic-foot">
         {lesson && <WriteLesson topic={topic} title={topic.title} onDone={reload} again />}
-        {topic.source !== 'pack' && <Remove label="Remove this topic" onConfirm={async () => { await api(`/topics/${id}`, { method: 'DELETE' }); go('/topics'); }} />}
+        {topic.source !== 'pack' && <Remove label={t('Remove this topic')} onConfirm={async () => { await api(`/topics/${id}`, { method: 'DELETE' }); go('/topics'); }} />}
       </section>
     </>
   );
@@ -90,7 +94,7 @@ export function TopicPage({ id }: { id: string }) {
 
 export function Remove({ label, onConfirm }: { label: string; onConfirm: () => Promise<void> | void }) {
   const [sure, setSure] = useState(false);
-  return sure ? <div className="row"><Button small look="ink" onClick={() => void onConfirm()}>Yes, remove it</Button><Button small look="plain" onClick={() => setSure(false)}>Keep it</Button></div> : <Button small look="plain" icon="trash" onClick={() => setSure(true)}>{label}</Button>;
+  return sure ? <div className="row"><Button small look="ink" onClick={() => void onConfirm()}>{t('Yes, remove it')}</Button><Button small look="plain" onClick={() => setSure(false)}>{t('Keep it')}</Button></div> : <Button small look="plain" icon="trash" onClick={() => setSure(true)}>{label}</Button>;
 }
 
 function VideoExport({ topic, look }: { topic: Topic; look: Look }) {
@@ -100,11 +104,11 @@ function VideoExport({ topic, look }: { topic: Topic; look: Look }) {
   const url = `/api/topics/${encodeURIComponent(topic.id)}/video?look=${look}&v=${shown}`;
   return (
     <section className="export">
-      <h2>Take it with you</h2>
-      {shown ? <><video src={url} controls preload="metadata" /><a className="btn btn-line" href={url} download={`${topic.title}${look === 'text' ? '' : ` (${LOOK_NAMES[look]})`}.mp4`}>Save the MP4</a></> : <p>Turn this lesson into an MP4 for your phone, your notes or YouTube. It gets the style you chose for the player: {LOOK_NAMES[look]}.</p>}
+      <h2>{t('Take it with you')}</h2>
+      {shown ? <><video src={url} controls preload="metadata" /><a className="btn btn-line" href={url} download={`${topic.title}${look === 'text' ? '' : ` (${t(LOOK_NAMES[look])})`}.mp4`}>{t('Save the video')}</a></> : <p>{t('Turn this lesson into a video for your phone, your notes or YouTube. It gets the style you chose for the player: {style}.', { style: t(LOOK_NAMES[look]) })}</p>}
       <JobPanel job={job} error={error} onRetry={() => void make()} />
-      {setup?.video && !setup.video.ready && !shown && <p className="hint">To make videos, install {setup.video.missing.join(' and ')}.</p>}
-      {!job && !error && setup?.video?.ready && <Button look="line" icon="film" onClick={() => void make()}>{shown ? 'Make it again' : 'Make the video'}</Button>}
+      {setup?.video && !setup.video.ready && !shown && <p className="hint">{t('To make videos, install: {programs}.', { programs: setup.video.missing.join(', ') })}</p>}
+      {!job && !error && setup?.video?.ready && <Button look="line" icon="film" onClick={() => void make()}>{shown ? t('Make it again') : t('Make the video')}</Button>}
     </section>
   );
 }
@@ -113,14 +117,14 @@ export function TalkList({ talks, onChange }: { talks: Talk[]; onChange?: () => 
   const [open, setOpen] = useState<string | null>(null);
   return (
     <ul className="group talks">
-      {talks.map(t => (
-        <li key={t.id}>
+      {talks.map(x => (
+        <li key={x.id}>
           <div className="talk-row">
-            <span><strong>{day(t.createdAt)}</strong> {t.prompt.split('\n')[0]}</span>
-            {t.hasAudio && <Recording url={`/api/talks/${t.id}/audio`} seconds={t.seconds} label={`recording from ${day(t.createdAt)}`} />}
-            {(t.transcript || t.feedback) && <Button small look="plain" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>{open === t.id ? 'Close' : t.feedback ? 'Feedback' : 'Details'}</Button>}
+            <span><strong>{day(x.createdAt)}</strong> <bdi>{x.prompt.split('\n')[0]}</bdi></span>
+            {x.hasAudio && <Recording url={`/api/talks/${x.id}/audio`} seconds={x.seconds} label={t('Recording from {date}', { date: day(x.createdAt) })} />}
+            {(x.transcript || x.feedback) && <Button small look="plain" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>{open === x.id ? t('Close') : x.feedback ? t('Feedback') : t('Details')}</Button>}
           </div>
-          {open === t.id && <div className="talk-open"><AfterTalk talk={t} topicId={t.topicId} sessionId={null} />{onChange && <Remove label="Delete this recording" onConfirm={async () => { await api(`/talks/${t.id}`, { method: 'DELETE' }); onChange(); }} />}</div>}
+          {open === x.id && <div className="talk-open"><AfterTalk talk={x} topicId={x.topicId} sessionId={null} />{onChange && <Remove label={t('Delete this recording')} onConfirm={async () => { await api(`/talks/${x.id}`, { method: 'DELETE' }); onChange(); }} />}</div>}
         </li>
       ))}
     </ul>

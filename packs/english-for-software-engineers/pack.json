@@ -6,6 +6,10 @@
     "code": "en-US",
     "name": "English"
   },
+  "purposes": [
+    "software",
+    "interview"
+  ],
   "voice": "af_heart",
   "topics": [
     {
@@ -969,6 +973,7 @@
       "title": "Interview: tell me about yourself",
       "group": "Interviews",
       "outcome": "Introduce yourself in 90 seconds with one proof of impact",
+      "purpose": "interview",
       "lesson": {
         "title": "Interview: tell me about yourself",
         "outcome": "Introduce yourself in 90 seconds with one proof of impact",
@@ -1127,6 +1132,7 @@
       "title": "Interview: behavioral stories",
       "group": "Interviews",
       "outcome": "Tell one work story in two minutes: situation, task, action, result",
+      "purpose": "interview",
       "lesson": {
         "title": "Interview: behavioral stories",
         "outcome": "Tell one work story in two minutes: situation, task, action, result.",
@@ -1287,6 +1293,7 @@
       "title": "Interview: system design out loud",
       "group": "Interviews",
       "outcome": "Think out loud: requirements first, then a simple design, then trade-offs",
+      "purpose": "interview",
       "lesson": {
         "title": "System design: think out loud",
         "outcome": "Explain a system design in a clear order: requirements, simple design, trade-offs.",

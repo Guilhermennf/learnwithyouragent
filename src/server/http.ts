@@ -4,13 +4,18 @@ import { extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
-import { agents } from '../core/agents.ts';
-import { appRoutes, failed, missing } from '../core/api.ts';
+import { z } from 'zod';
+import { agents, type Adapter } from '../core/agents.ts';
+import { appRoutes, body, failed, missing } from '../core/api.ts';
 import type { DB } from '../core/db.ts';
+import { HintError } from '../core/jobs.ts';
+import { t } from '../shared/i18n.ts';
 import { LOOKS, type Pack, type PhoneInfo } from '../shared/schema.ts';
 import { access, secureHeaders } from './access.ts';
+import { connections } from './agent/connections.ts';
 import { programs, signIn } from './agent/programs.ts';
 import { findProfiles, readPackage, readProfile } from './anki-files.ts';
+import { language } from './language.ts';
 import { phoneLink } from './links.ts';
 import { HOME, paths } from './paths.ts';
 import { recordingFile, recordingsFolder } from './recordings.ts';
@@ -40,10 +45,10 @@ function sendFile(c: Context, file: string, cache = 'no-cache') {
   });
 }
 
-type Options = { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number; /** other ways to reach a phone and to open a window, for tests */ phone?: Pick<Parameters<typeof phoneLink>[0], 'programs' | 'works'>; openWindow?: Parameters<typeof signIn>[3] };
+type Options = { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number; /** other ways to reach a phone and to open a window, for tests */ phone?: Pick<Parameters<typeof phoneLink>[0], 'programs' | 'works'>; openWindow?: Parameters<typeof signIn>[3]; /** stand-ins for the internet and for the agents, for tests */ send?: typeof fetch; adapters?: () => Adapter[] };
 
-export function createApp({ db, packs, lan = false, hosts = [], port = 4747, phone: ways, openWindow }: Options) {
-  const agent = agents(db, programs), voice = voiceEngine(), sync = folderSync(db), gate = access(db, { lan, hosts }), links = phoneLink({ db, port, gate, ...ways });
+export function createApp({ db, packs, lan = false, hosts = [], port = 4747, phone: ways, openWindow, send, adapters }: Options) {
+  const services = connections(port, { send }), agent = agents(db, adapters ?? (() => [...programs, ...services.adapters()])), voice = voiceEngine(), sync = folderSync(db), gate = access(db, { lan, hosts }), links = phoneLink({ db, port, gate, ...ways });
   for (const p of packs) voice.addPackAudio(p.id);
   const speech = async (text: string, name: string, fallback: string, urgent: boolean) => { const s = await voice.speak(text, name, fallback, urgent); return s && { ...s, url: `/api/voice/audio/${s.key}` }; };
 
@@ -52,36 +57,67 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
     recordings: { ...recordingsFolder, send: (c, name) => sendFile(c, recordingFile(name)) },
     anki: { profiles: () => findProfiles().map(p => p.name), readProfile: name => readProfile(findProfiles().find(p => p.name === name)!.file), readPackage },
     setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, mcp: `node --disable-warning=ExperimentalWarning "${CLI}" mcp` }),
-    check: (changes, c) => (!changes.syncDir ? null : gate.here(c) ? sync.check(changes.syncDir) : 'Choose the sync folder on the computer.'),
+    check: (changes, c) => (!changes.syncDir ? null : gate.here(c) ? sync.check(changes.syncDir) : t('Choose the sync folder on the computer.')),
     changed: () => { setTimeout(() => sync.run(), 200); },
   });
 
   const app = new Hono();
   app.onError(failed);
-  app.use(secureHeaders, gate.guard);
+  app.use(secureHeaders, language, gate.guard);
   app.route('/', routes);
-  app.post('/api/sync', c => c.json(sync.run() ?? { error: 'Choose a sync folder first.' }));
+  app.post('/api/sync', c => c.json(sync.run() ?? { error: t('Choose a sync folder first.') }));
+  /** Some things are only for the person who sits at the computer. */
+  const atHome: MiddlewareHandler = async (c, next) => (gate.here(c) ? next() : c.json({ error: t('Do this on the computer where the app runs.') }, 403));
 
-  /* ---------- signing in to an agent ---------- */
+  /* ---------- signing in to a program ---------- */
 
   let signingIn: { id: string; job: string } | null = null;
-  app.post('/api/agents/:id/sign-in', async c => {
-    // The window opens on the computer the app runs on, so only the person in front of it may ask for one.
-    if (!gate.here(c)) return c.json({ error: 'Sign in on the computer where the app runs.' }, 403);
-    const wanted = (await agent.list()).find(a => a.id === c.req.param('id') && a.state !== 'missing' && a.id !== 'manual');
+  app.post('/api/agents/:id/sign-in', atHome, async c => { // the window opens on this computer
+    const wanted = (await agent.list()).find(a => a.id === c.req.param('id') && a.state !== 'missing' && programs.some(p => p.id === a.id));
     if (!wanted) return missing(c);
     const open = signingIn?.id === wanted.id ? jobs.get(signingIn.job) : null; // a second click must not open a second window
     if (open?.status === 'running') return c.json(open);
-    const job = jobs.start(`Sign in to ${wanted.label}`, ctx => signIn(ctx, wanted.id, () => agent.list(true), openWindow), 'Follow the window that just opened. It may take you to your browser. This page continues by itself.');
+    const job = jobs.start(t('Sign in to {service}', { service: wanted.label }), ctx => signIn(ctx, wanted.id, () => agent.list(true), openWindow), t('Follow the window that just opened. It may take you to your browser. This page continues by itself.'));
     signingIn = { id: wanted.id, job: job.id };
     return c.json(job);
+  });
+
+  /* ---------- connecting an AI ---------- */
+
+  app.use('/api/connect', atHome);
+  app.use('/api/connect/*', atHome);
+  /** What came out of a sign-in page. The first screen that asks gets to know it, once. */
+  let news: { id: string; error?: string; hint?: string } | null = null, home = '/';
+  /** Whoever connects something also wants to use it. A model that belongs to another AI must not stay behind. */
+  const use = async (id: string) => { db.settings.set({ agent: id, model: '' }); await agent.list(true); };
+  app.get('/api/connect', c => { const told = news; news = null; return c.json(told); });
+  app.post('/api/connect/:id', async c => {
+    const id = c.req.param('id')!, b = await body(c, z.object({ key: z.string().trim().max(500), url: z.string().trim().max(300), /** the screen to come back to */ back: z.string().regex(/^[a-z]{0,20}$/) }).partial());
+    const page = b.key || b.url ? null : services.begin(id);
+    if (page) { home = `http://${c.req.header('host')}/#/${b.back ?? ''}`; return c.json({ page }); }
+    await services.connect(id, b);
+    await use(id);
+    return c.json({ ok: true });
+  });
+  app.get('/api/connect/:id/models', async c => c.json(await services.models(c.req.param('id')!)));
+  app.delete('/api/connect/:id', async c => {
+    const id = c.req.param('id')!;
+    await services.disconnect(id);
+    if (db.settings.get().agent === id) db.settings.set({ agent: 'auto', model: '' });
+    await agent.list(true);
+    return c.json({ ok: true });
+  });
+  // The two sign-in pages send the browser back here. The address holds a code that works once, and only together with a secret of this app.
+  for (const [path, id] of [['/auth/callback', 'chatgpt'], ['/auth/openrouter', 'openrouter']]) app.get(path, atHome, async c => {
+    try { await services.finish(id, c.req.query()); await use(id); news = { id }; }
+    catch (e) { if (!(e instanceof HintError)) console.error(e); news = { id, error: (e as Error).message, hint: e instanceof HintError ? e.hint : undefined }; }
+    return c.redirect(home);
   });
 
   /* ---------- the app on a phone ---------- */
 
   // A device may leave by itself. Everything else about the link is decided at the computer.
   app.delete('/api/phone/me', c => { const me = gate.deviceOf(c); if (!me) return missing(c); gate.remove(me.id); c.header('Set-Cookie', 'phone=; Path=/; HttpOnly; Max-Age=0'); return c.json({ ok: true }); });
-  const atHome: MiddlewareHandler = async (c, next) => (gate.here(c) ? next() : c.json({ error: 'Do this on the computer where the app runs.' }, 403));
   app.use('/api/phone', atHome);
   app.use('/api/phone/*', atHome);
   const phone = (): PhoneInfo => {
@@ -91,7 +127,7 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
   app.get('/api/phone', c => c.json(phone()));
   app.post('/api/phone/open/:program', c => { void links.open(c.req.param('program')!); return c.json(phone()); });
   app.post('/api/phone/close', async c => { await links.close(); return c.json(phone()); });
-  app.post('/api/phone/invite', c => { if (links.status().state !== 'on') return c.json({ error: 'Open the link first.' }, 409); gate.invite(); return c.json(phone()); });
+  app.post('/api/phone/invite', c => { if (links.status().state !== 'on') return c.json({ error: t('Open the link first.') }, 409); gate.invite(); return c.json(phone()); });
   app.delete('/api/phone/devices/:id', c => { gate.remove(c.req.param('id')!); return c.json(phone()); });
 
   /* ---------- voice ---------- */
@@ -101,9 +137,9 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
   app.delete('/api/voice/install', atHome, c => { voice.cancel(); return c.json(voice.status()); });
   app.get('/api/voice/audio/:key', c => { const s = voice.byKey(c.req.param('key')!); return s ? sendFile(c, s.file, 'private, max-age=31536000, immutable') : missing(c); });
   app.post('/api/voice/transcribe', async c => {
-    if (!voice.status().transcribe) return c.json({ error: 'Local transcription is not installed.' }, 409);
+    if (!voice.status().transcribe) return c.json({ error: t('Local transcription is not installed.') }, 409);
     const raw = await c.req.arrayBuffer(); // 16 kHz, 16 bits: half the size matters on a phone
-    if (raw.byteLength > 16_000 * 2 * 600) return c.json({ error: 'Recordings can be at most ten minutes long.' }, 413);
+    if (raw.byteLength > 16_000 * 2 * 600) return c.json({ error: t('Recordings can be at most ten minutes long.') }, 413);
     return c.json(await voice.transcribe(Float32Array.from(new Int16Array(raw, 0, raw.byteLength >> 1), v => v / 32768), english()));
   });
 
@@ -111,23 +147,23 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
 
   const lookOf = (c: Context) => LOOKS.find(l => l === c.req.query('look')) ?? 'text';
   app.post('/api/topics/:id/video', c => {
-    const t = topics.get(c.req.param('id')!);
-    if (!t?.lesson) return missing(c);
-    if (!english()) return c.json({ error: 'Videos need the natural voice, and it only speaks English for now.' }, 409);
-    const { lesson } = t, look = lookOf(c);
-    return c.json(jobs.start(`Making the video "${t.title}"`, async ctx => {
+    const topic = topics.get(c.req.param('id')!);
+    if (!topic?.lesson) return missing(c);
+    if (!english()) return c.json({ error: t('Videos need the natural voice, and it only speaks English for now.') }, 409);
+    const { lesson } = topic, look = lookOf(c);
+    return c.json(jobs.start(t('Making the video "{title}"', { title: topic.title }), async ctx => {
       const sound = [];
       for (const s of lesson.scenes) sound.push(await voice.speak(s.say, db.settings.get().voice, topics.pack()?.voice ?? 'af_heart'));
-      return renderVideo({ topicId: t.id, title: t.title, lesson, look, sound, base: `http://127.0.0.1:${port}`, signal: ctx.signal, progress: p => ctx.agent(p) });
+      return renderVideo({ topicId: topic.id, title: topic.title, lesson, look, sound, base: `http://127.0.0.1:${port}`, signal: ctx.signal, progress: p => ctx.agent(p) });
     }));
   });
   app.get('/api/topics/:id/video/info', c => c.json(videoInfo(c.req.param('id')!, lookOf(c))));
   app.get('/api/topics/:id/video', c => { const f = videoFile(c.req.param('id')!, lookOf(c)); return f && existsSync(f) ? sendFile(c, f) : missing(c); });
   app.get('/api/topics/:id/scenes', async c => {
-    const t = topics.get(c.req.param('id')!);
-    if (!t?.lesson) return missing(c);
-    const sound = await Promise.all(t.lesson.scenes.map(s => speak(s.say)));
-    return c.json({ lesson: t.lesson, marks: sound.map(s => s?.marks ?? null) });
+    const lesson = topics.get(c.req.param('id')!)?.lesson;
+    if (!lesson) return missing(c);
+    const sound = await Promise.all(lesson.scenes.map(s => speak(s.say)));
+    return c.json({ lesson, marks: sound.map(s => s?.marks ?? null) });
   });
 
   app.all('/api/*', missing);

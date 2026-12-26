@@ -10,6 +10,7 @@ import type { Lesson, Look } from '../shared/schema.ts';
 import { findBin } from './bin.ts';
 import { findBrowser, openPage, type Page } from './browser.ts';
 import { HintError } from '../core/jobs.ts';
+import { locale, t } from '../shared/i18n.ts';
 import { paths } from './paths.ts';
 import type { Spoken } from './voice.ts';
 
@@ -31,9 +32,9 @@ type Options = { topicId: string; title: string; lesson: Lesson; look: Look; sou
 
 export async function renderVideo({ topicId, title, lesson, look, sound, base, signal, progress }: Options) {
   const ffmpeg = findFfmpeg(), file = videoFile(topicId, look), voices = sound.filter(s => s !== null);
-  if (!ffmpeg || !findBrowser()) throw new HintError(`To make videos, install ${videoTools().missing.join(' and ')}.`, 'Then start the app again.');
+  if (!ffmpeg || !findBrowser()) throw new HintError(t('To make videos, install {programs}.', { programs: videoTools().missing.join(', ') }), t('Then start the app again.'));
   if (!file) throw new Error('This topic cannot be saved as a video.');
-  if (voices.length < lesson.scenes.length) throw new HintError('This lesson has no natural voice yet.', 'Install the natural voice in Settings first. Then make the video.');
+  if (voices.length < lesson.scenes.length) throw new HintError(t('This lesson has no natural voice yet.'), t('Install the natural voice in Settings first. Then make the video.'));
 
   // Every scene lasts as long as its narration, plus a breath. Quotes leave room to say the sentence out loud.
   const scenes = lesson.scenes.map((s, i) => {
@@ -42,10 +43,10 @@ export async function renderVideo({ topicId, title, lesson, look, sound, base, s
   });
   const frames = scenes.flatMap((s, scene) => Array.from({ length: s.frames }, (_, f) => { const t = f / FPS, over = t >= s.talk; return { scene, t: over ? 1e4 : t, turn: over && s.turn ? Math.min(1, (t - s.talk) / s.turn) : null }; })), part = `${file}.part.mp4`;
 
-  progress('Opening the lesson');
+  progress(t('Opening the lesson'));
   try {
     await draw({
-      ffmpeg, frames: frames.length, size: SIZE, url: `${base}/#/render/${encodeURIComponent(topicId)}/${look}`, ready: 'window.lessonReady === true', signal, progress,
+      ffmpeg, frames: frames.length, size: SIZE, url: `${base}/?language=${locale()}#/render/${encodeURIComponent(topicId)}/${look}`, ready: 'window.lessonReady === true', signal, progress,
       // Without a graphics chip, 3D is drawn by the processor. Windows does that by itself, elsewhere the browser wants to be asked.
       browser: look === '3d' && process.platform !== 'win32' ? ['--enable-unsafe-swiftshader'] : [],
       picture: f => { const { scene, t, turn } = frames[f]; return `lessonFrame(${scene}, ${t}, ${turn}, ${f / FPS})`; },
@@ -91,7 +92,7 @@ export async function draw({ ffmpeg, size, url, browser = [], ready, prepare, fr
     await Promise.all(pages.map(async page => {
       const until = Date.now() + 20_000;
       while (!await page.evaluate<boolean>(ready)) {
-        if (Date.now() > until) throw new HintError('The page with the pictures did not open.', 'Run "npm run build" once, then try again.');
+        if (Date.now() > until) throw new HintError(t('The page with the pictures did not open.'), t('Start the app again, then try once more.'));
         await new Promise(r => setTimeout(r, 100));
       }
       if (prepare) await page.evaluate(prepare);
@@ -116,7 +117,7 @@ export async function draw({ ffmpeg, size, url, browser = [], ready, prepare, fr
       if (written % 15 === 0) progress(`${Math.floor(written / frames * 100)}%`);
     }
     encoder.stdin!.end();
-    progress('Saving');
+    progress(t('Saving'));
     if (await finished !== 0) throw new Error(`ffmpeg could not make the video: ${log.trim()}`);
   } finally {
     if (!ended) { encoder.kill(); await finished.catch(() => {}); }

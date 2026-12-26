@@ -1,76 +1,108 @@
-// The first page of the website: what this is, a look at it, and three ways in.
-import { blockMinutes } from '../../shared/drills.ts';
+// The website itself: what the app is, how it works, how to get it. For somebody who never opened a terminal, and for a developer.
+import { useState } from 'react';
+import { locale, t } from '../../shared/i18n.ts';
 import { REPOSITORY } from '../../shared/text.ts';
-import { SessionTape } from '../components/tape.tsx';
-import { Button, Choice, Logo } from '../components/ui.tsx';
+import { LanguageChoice } from '../components/LanguageChoice.tsx';
+import { Button, Choice, Icon, Logo, Notice, Rich } from '../components/ui.tsx';
 import { useTheme } from '../lib/theme.ts';
+import { hasOldData, removeOldData, saveOldData } from './old-data.ts';
 
-const STEPS = [
-  ['Recall', 'Answer your cards out loud. Each one returns shortly before you would forget it.'],
-  ['Listen', 'Watch a short lesson about your topic. Then speak along with it, one sentence at a time.'],
-  ['Speak', 'Explain it, react to it, or play the meeting with your agent. This is always the longest part.'],
-  ['Keep', 'Choose the corrections you want to own. They become cards for the next days.'],
-];
+const FILE = `${REPOSITORY}/releases/latest/download/learnwithyouragent`;
+/** The languages the film speaks. Everybody else sees the English one. `npm run demo` makes them. */
+export const FILMS = ['en', 'pt'];
+const SYSTEMS = [{ id: 'windows', name: 'Windows' }, { id: 'mac', name: 'Mac' }, { id: 'linux', name: 'Linux' }] as const;
+/** null on a phone or a tablet, where the app cannot run. An iPad says that it is a Mac, but no Mac has a touch screen. */
+const system = /Android|iPhone|iPad|CrOS/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? null
+  : /Windows/.test(navigator.userAgent) ? SYSTEMS[0] : /Mac/.test(navigator.userAgent) ? SYSTEMS[1] : SYSTEMS[2];
+const CLONE = `git clone ${REPOSITORY}.git\ncd learnwithyouragent\nnpm start`;
 
-export function Welcome({ onSample, onStart, again }: { onSample: () => void; onStart: () => void; /** the learner already has data here */ again: boolean }) {
-  const [theme, setTheme] = useTheme();
-  const begin = <Button look={again ? 'solid' : 'tint'} onClick={onStart}>{again ? 'Open my sessions' : 'Start learning'}</Button>, look = <Button look={again ? 'tint' : 'solid'} icon="play" onClick={onSample}>Try it with sample data</Button>;
+const Out = ({ href, look = 'line', children }: { href: string; look?: string; children: string }) => <a className={`btn btn-${look}`} href={href} target="_blank" rel="noreferrer">{children}</a>;
+const Download = ({ look = 'solid' }: { look?: string }) => system && <a className={`btn btn-${look}`} href={`${FILE}-${system.id}.zip`}><Icon name="download" /><span>{t('Download for {system}', { system: system.name })}</span></a>;
+
+export function Welcome({ onDemo }: { onDemo: () => void }) {
+  const [theme, setTheme] = useTheme(), [copied, setCopied] = useState(false), here = 'https://learnwithyouragent.vercel.app', film = FILMS.includes(locale()) ? locale() : 'en';
+  const share = () => navigator.share ? void navigator.share({ title: 'Learn With Your Agent', url: here }).catch(() => {}) : void navigator.clipboard.writeText(here).then(() => setCopied(true));
+  const steps = [
+    [t('Say what you need'), t('Which language, and what for: your job, an interview, a trip. Your AI makes a plan for you.')],
+    [t('Watch and repeat'), t('A short lesson about one topic. You listen, then you say it together with the voice.')],
+    [t('Speak'), t('You explain it in your own words. Your AI corrects what you said.')],
+    [t('Keep it'), t('Each correction becomes a card. It comes back shortly before you would forget it.')],
+  ];
   return (
     <div className="site">
       <header className="site-top">
-        <span className="brand"><Logo size={32} /><span>Learn With<br />Your Agent</span></span>
-        <a className="btn btn-plain btn-small" href={REPOSITORY} target="_blank" rel="noreferrer">GitHub</a>
+        <span className="brand"><Logo size={32} /><span dir="ltr">Learn With<br />Your Agent</span></span>
+        <span className="row"><LanguageChoice /><a className="btn btn-plain btn-small" href={REPOSITORY} target="_blank" rel="noreferrer">GitHub</a></span>
       </header>
       <main>
         <section className="site-hero">
-          <h1>Speak English at work, with the AI agent you already have</h1>
-          <p className="lead">Explain something out loud. Your agent corrects your own words, and every correction comes back as a card until it stays with you.</p>
-          <div className="row">{again ? <>{begin}{look}</> : <>{look}{begin}</>}</div>
-          <p className="hint">Free and open source. No account. Your data stays on your device.</p>
+          <h1>{t('Learn a language by speaking it')}</h1>
+          <p className="lead">{t('You speak, and the AI you already use corrects your own words. It is free and runs on your computer.')}</p>
+          <div className="row">
+            {system ? <><Download /><Button look="tint" icon="play" onClick={onDemo}>{t('See a demo')}</Button></>
+              : <><Button icon="play" onClick={onDemo}>{t('See a demo')}</Button><Button look="tint" onClick={share}>{copied ? t('Link copied') : t('Send the link to my computer')}</Button></>}
+          </div>
+          <p className="hint">{system ? t('No account. No ads. Everything you say stays on your computer and with the AI you choose.') : t('The app runs on a computer with Windows, macOS or Linux.')}</p>
         </section>
 
-        <figure className="site-echo" aria-label="An example of a correction">
-          <p className="site-said"><small>You said</small>The payment service was down <mark>since</mark> nine <mark>until</mark> ten.</p>
-          <p className="site-better"><small>Say it like this</small>The payment service was down <mark>from</mark> nine <mark>to</mark> ten.</p>
-          <figcaption>Use “from … to” for a period that is over. Tomorrow you get this sentence as a card, and you say it from memory.</figcaption>
+        <figure className="site-echo" aria-label={t('An example of a correction')}>
+          <p className="site-said"><small>{t('You said')}</small><span lang="en" dir="ltr">The payment service was down <mark>since</mark> nine <mark>until</mark> ten.</span></p>
+          <p className="site-better"><small>{t('Say it like this')}</small><span lang="en" dir="ltr">The payment service was down <mark>from</mark> nine <mark>to</mark> ten.</span></p>
+          <figcaption>{t('Your AI also says why. Tomorrow this sentence comes back as a card, and you say it from memory.')}</figcaption>
         </figure>
 
+        {hasOldData() && <OldData />}
+
         <section className="site-video">
-          <h2>How it works, in under two minutes</h2>
-          <video src="/demo.mp4" poster="/demo.jpg" controls playsInline preload="none"><track kind="captions" src="/demo.vtt" srcLang="en" label="English" /></video>
+          <h2>{t('See how it works')}</h2>
+          <video src={`/demo.${film}.mp4`} poster={`/demo.${film}.jpg`} controls playsInline preload="metadata" />
+          <ol className="site-steps">{steps.map(([name, text]) => <li key={name}><h3>{name}</h3><p>{text}</p></li>)}</ol>
+        </section>
+
+        <section id="download">
+          <h2>{t('Start in a minute')}</h2>
+          <ol className="site-get">
+            <li className="card">
+              <h3>{t('Download it and unpack the file')}</h3>
+              {system ? <Download /> : <p>{t('Open this page on your computer.')}</p>}
+              <p className="hint">{SYSTEMS.map((s, i) => <span key={s.id}>{i > 0 && ' · '}<a href={`${FILE}-${s.id}.zip`}>{s.name}</a></span>)} · <a href={`${FILE}-mac-intel.zip`}>Mac (Intel)</a></p>
+            </li>
+            <li className="card"><h3><Rich>{t('Open the file <code>start</code>')}</Rich></h3><p>{t('The app opens in your browser. There is nothing else to install.')}</p></li>
+            <li className="card"><h3>{t('Connect your AI')}</h3><p>{t('Claude, ChatGPT, Gemini, Grok, DeepSeek, OpenRouter, or a model on your own computer. If you have none, OpenRouter is free.')}</p></li>
+          </ol>
+          <details><summary>{t('Your computer shows a warning?')}</summary><p>{t('That is normal for small free apps: a certificate for the file costs money every year. On Windows, press “More info” and then “Run anyway”. On a Mac, open System Settings, then “Privacy & Security”, and press “Open Anyway”. The code is public, so anybody can check what the app does.')}</p></details>
         </section>
 
         <section>
-          <h2>Thirty minutes, and half of it is you</h2>
-          <div className="card"><SessionTape minutes={blockMinutes(30, false)} /></div>
-          <ol className="site-steps">{STEPS.map(([name, text]) => <li key={name}><h3>{name}</h3><p>{text}</p></li>)}</ol>
-          <p className="site-wide">The starter pack is English for software engineers: stand-ups, incidents, system design, code review and interviews. Your agent writes lessons for any other topic, and for other languages.</p>
+          <h2>{t('For developers')}</h2>
+          <p className="lead">{t('The code is open, under the MIT licence. Read it, change it, use it, or send an improvement. It needs Node.js 24.')}</p>
+          <pre className="code" dir="ltr">{CLONE}</pre>
+          <div className="row"><Out href={REPOSITORY} look="tint">{t('Code on GitHub')}</Out><Out href={`${REPOSITORY}/blob/main/docs/architecture.md`}>{t('How it is built')}</Out><Out href={`${REPOSITORY}/blob/main/CONTRIBUTING.md`}>{t('How to help')}</Out></div>
         </section>
 
         <section>
-          <h2>Three ways to use it</h2>
-          <ul className="site-ways">
-            <li className="card"><h3>In this browser</h3><p>On any phone, tablet or computer, with nothing to install. For corrections, connect a free OpenRouter account, or copy and paste with the chatbot you like.</p>{begin}</li>
-            <li className="card"><h3>On your computer</h3><p>The full version. It works with your own Claude or ChatGPT plan, through Claude Code or Codex. It adds a natural voice, private transcription and videos you can save.</p><a className="btn btn-tint" href={`${REPOSITORY}#start`} target="_blank" rel="noreferrer">How to install it</a></li>
-            <li className="card"><h3>On your phone, from your computer</h3><p>Scan a QR code and your phone opens the app that runs on your computer: the same plan, the same cards, the same agent.</p><a className="btn btn-tint" href={`${REPOSITORY}#on-your-phone`} target="_blank" rel="noreferrer">How it connects</a></li>
-          </ul>
-        </section>
-
-        <section>
-          <h2>Good to know before you start</h2>
+          <h2>{t('Good to know')}</h2>
           <ul className="group site-facts">
-            <li>An AI writes the corrections, and it can be wrong. We test ours and publish the results.</li>
-            <li>It does not grade your pronunciation. You compare your recording with a model voice.</li>
-            <li>This website cannot use your Claude or ChatGPT plan. That only works through the official programs on your own computer.</li>
-            <li>Free models may use what you say for training. Leave out company secrets.</li>
-            <li>Browsers can clear the data of a website. The app reminds you to save a backup.</li>
+            <li>{t('The ready-made lessons teach English to people who work with software. For any other goal or language, your AI writes the lessons.')}</li>
+            <li>{t('An AI writes the corrections, and it can be wrong. The results of our tests are public.')}</li>
+            <li>{t('It does not grade your pronunciation. You compare your recording with the voice of the lesson.')}</li>
+            <li>{t('The app costs nothing. Your AI can have its own price or daily limit.')}</li>
           </ul>
         </section>
       </main>
       <footer>
-        <Choice label="Appearance" look="bar" value={theme} onChange={setTheme} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'auto', label: 'Automatic' }]} />
-        <p>Made by <a href="https://github.com/Guilhermennf" target="_blank" rel="noreferrer">Guilherme Nunes</a>. MIT licence. Not connected to Anthropic, OpenAI or OpenRouter.</p>
+        <p className="site-why">{t('I made this for myself, because I wanted to speak better English at work. I hope it helps you with your language too.')} <a href="https://github.com/Guilhermennf" target="_blank" rel="noreferrer">Guilherme Nunes</a></p>
+        <Choice label={t('Appearance')} look="bar" value={theme} onChange={setTheme} options={[{ value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }, { value: 'auto', label: t('Automatic') }]} />
+        <p>{t('MIT licence. Not connected to Anthropic, OpenAI or any other AI company.')}</p>
       </footer>
     </div>
   );
+}
+
+function OldData() {
+  const [step, setStep] = useState<'found' | 'saved' | 'gone'>('found'), [failed, setFailed] = useState(false);
+  if (step === 'gone') return null;
+  return <Notice action={step === 'found' ? <Button small onClick={() => void saveOldData().then(() => setStep('saved'), () => setFailed(true))}>{t('Save my data')}</Button> : <Button small look="line" onClick={() => { removeOldData(); setStep('gone'); }}>{t('Remove it from this browser')}</Button>}>
+    {failed ? t('Your data could not be read.') : step === 'found' ? t('You used the app on this website before. It now runs on your computer. Save your data as a file, and open that file in the app.') : t('Saved. In the app, open Settings and press “Restore”.')}
+  </Notice>;
 }

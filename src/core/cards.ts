@@ -1,4 +1,5 @@
 import { createEmptyCard, fsrs, type Card as FsrsCard, type Grade } from 'ts-fsrs';
+import { number, t } from '../shared/i18n.ts';
 import type { Card, Phrase, QueueCard } from '../shared/schema.ts';
 import { makeGap } from '../shared/text.ts';
 import { uid, type DB } from './db.ts';
@@ -41,11 +42,11 @@ const fromFsrs = (c: FsrsCard) => ({
 
 export function humanInterval(ms: number) {
   const min = Math.max(1, Math.round(ms / 60_000));
-  if (min < 60) return `${min} min`;
-  if (ms < DAY * 0.9) return `${Math.round(min / 60)} h`;
+  if (min < 60) return t('{n} min', { n: min });
+  if (ms < DAY * 0.9) return t('{n} h', { n: Math.round(min / 60) });
   const days = Math.max(1, Math.round(ms / DAY));
-  if (days < 45) return `${days} d`;
-  return days < 365 ? `${Math.round(days / 30.4)} mo` : `${(days / 365).toFixed(1)} y`;
+  if (days < 45) return t('{n} d', { n: days });
+  return days < 365 ? t('{n} mo', { n: Math.round(days / 30.4) }) : t('{n} y', { n: number(days / 365, 1) });
 }
 
 export function cardStore(db: DB) {
@@ -125,7 +126,9 @@ export function cardStore(db: DB) {
     return row ? toCard(row) : null;
   };
   const remove = (id: string) => db.patch('cards', id, { deleted_at: Date.now() });
+  /** The newest sentences, so that nobody writes them a second time. */
+  const sentences = (limit: number) => db.all<{ back: string }>('SELECT back FROM cards WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT ?', limit).map(r => r.back.slice(0, 160));
 
-  return { add, fromPhrase, counts, queue, review, undo, list, edit, remove };
+  return { add, fromPhrase, counts, queue, review, undo, list, edit, remove, sentences };
 }
 export type CardStore = ReturnType<typeof cardStore>;

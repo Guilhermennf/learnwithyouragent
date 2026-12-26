@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { HintError } from '../core/jobs.ts';
 import type { Mark } from '../shared/cues.ts';
+import { later, t } from '../shared/i18n.ts';
 import { voiceKey } from '../shared/hash.ts';
 import type { VoiceStatus } from '../shared/schema.ts';
 import { findNpm } from './bin.ts';
@@ -56,12 +57,12 @@ export function voiceEngine() {
   const engine = worker('offline'), making = new Map<string, { done: Promise<Spoken>; hurry: () => void }>();
   const installed = (): { speech: boolean; transcribe: boolean } => { try { return JSON.parse(readFileSync(readyFile, 'utf8')); } catch { return { speech: false, transcribe: false }; } };
   let install: { step: string; part: number; abort: AbortController } | null = null, problem: VoiceStatus['problem'];
-  const status = (): VoiceStatus => ({ ...installed(), loading: engine.busy(), ...(install && { install: { step: install.step, part: install.part } }), ...(problem && { problem }) });
+  const status = (): VoiceStatus => ({ ...installed(), loading: engine.busy(), ...(install && { install: { step: t(install.step), part: install.part } }), ...(problem && { problem }) });
 
   /** The learner can close the page meanwhile. The computer goes on, and every page that asks sees how far it is. */
   const start = () => {
     if (install || installed().speech) return;
-    const mine = install = { step: 'Getting the speech engine', part: 0, abort: new AbortController() };
+    const mine = install = { step: STEPS[0], part: 0, abort: new AbortController() };
     problem = undefined;
     installVoice((step, part) => { mine.step = step; mine.part = part; }, mine.abort.signal)
       .catch((e: HintError) => { if (!mine.abort.signal.aborted) problem = { message: e.message, hint: e.hint }; })
@@ -104,6 +105,8 @@ export function voiceEngine() {
 }
 export type VoiceEngine = ReturnType<typeof voiceEngine>;
 
+/** These go through t() where they are shown. */
+const STEPS = [later('Getting the speech engine'), later('Getting the voice'), later('Getting the transcriber')];
 /** What the finished install takes on the disk. The bar needs it, and a few percent more or less do no harm. */
 const WHOLE = 597e6;
 const sizeOf = async (dir: string) => {
@@ -116,14 +119,14 @@ const sizeOf = async (dir: string) => {
 export async function installVoice(report: (step: string, part: number) => void, signal?: AbortSignal) {
   mkdirSync(paths.voice, { recursive: true });
   writeFileSync(join(paths.voice, 'package.json'), JSON.stringify({ name: 'learnwithyouragent-voice', private: true }, null, 2));
-  let step = 'Getting the speech engine', part = 0, busy = true;
+  let step = STEPS[0], part = 0, busy = true;
   // Neither npm nor the model loader says how far it is, but both write to this folder while they download.
   const watch = async () => { while (busy) { part = Math.max(part, Math.min(0.99, await sizeOf(paths.voice) / WHOLE)); if (busy) report(step, part); await sleep(1000, undefined, { ref: false }); } };
   void watch();
   const npm = findNpm(), models = worker('download'), next = (name: string) => { signal?.throwIfAborted(); report(step = name, part); };
   signal?.addEventListener('abort', models.stop, { once: true });
   try {
-    if (!npm) throw new HintError('npm was not found. It normally comes with Node.js.', 'Install Node.js again from nodejs.org, then try again.');
+    if (!npm) throw new HintError(t('npm was not found. It normally comes with Node.js.'), t('Install Node.js again from nodejs.org, then try again.'));
     report(step, part);
     await new Promise<void>((ok, fail) => {
       let said = '';
@@ -133,14 +136,14 @@ export async function installVoice(report: (step: string, part: number) => void,
       child.stderr.on('data', d => { said = (said + d).slice(-4000); });
       child.on('error', fail).on('close', code => (code === 0 ? ok() : fail(new Error(said.match(/npm error (?!code |errno |syscall |path |command |dest |A complete log)(.+)/)?.[1] ?? `npm stopped with code ${code}.`))));
     });
-    next('Getting the voice');
+    next(STEPS[1]);
     await models.ask({ type: 'speak', text: 'Your natural voice is ready.', voice: 'af_heart' }).done;
-    next('Getting the transcriber');
+    next(STEPS[2]);
     await models.ask({ type: 'transcribe', pcm: new Float32Array(16_000), english: true }).done;
     writeFileSync(readyFile, JSON.stringify({ speech: true, transcribe: true }));
   } catch (e) {
     if (signal?.aborted || e instanceof HintError) throw e;
-    const said = (e as Error).message, again = 'Try again. It continues from what is already there.';
-    throw new HintError(`The install stopped: ${said.slice(0, 300)}`, /ENOSPC|no space/i.test(said) ? 'Your disk is full. This needs about 600 MB.' : /ENOTFOUND|EAI_AGAIN|ECONN|ETIMEDOUT|network|fetch|request|socket/i.test(said) ? `Check your internet connection. ${again}` : again);
+    const said = (e as Error).message, again = t('Try again. It continues from what is already there.');
+    throw new HintError(t('The install stopped: {problem}', { problem: said.slice(0, 300) }), /ENOSPC|no space/i.test(said) ? t('Your disk is full. This needs about 600 MB.') : /ENOTFOUND|EAI_AGAIN|ECONN|ETIMEDOUT|network|fetch|request|socket/i.test(said) ? `${t('Check your internet connection.')} ${again}` : again);
   } finally { busy = false; models.stop(); }
 }

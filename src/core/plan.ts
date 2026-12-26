@@ -1,7 +1,9 @@
 // The plan moves forward one finished session at a time, never by calendar date.
 // Miss three days and you continue exactly where you stopped: nothing to catch up on.
-import type { AppState, Block, Drill, Plan, PlanDraft, Profile, Session } from '../shared/schema.ts';
 import { blockMinutes } from '../shared/drills.ts';
+import { t } from '../shared/i18n.ts';
+import { PURPOSE_INFO } from '../shared/purposes.ts';
+import type { AppState, Block, Drill, Plan, PlanDraft, Profile, Purpose, Session } from '../shared/schema.ts';
 import { dayStart } from './cards.ts';
 import { uid, type DB } from './db.ts';
 import type { TopicStore } from './topics.ts';
@@ -24,7 +26,8 @@ const toSession = (r: Row): Session => ({
 });
 
 export function planStore(db: DB, topics: TopicStore) {
-  const profile = () => db.kv.get<Profile>('profile');
+  /** A profile from an older version has no purposes yet. */
+  const profile = (): Profile | null => { const p = db.kv.get<Profile>('profile'); return p ? { ...p, purposes: p.purposes ?? [], explain: p.explain ?? 'target' } : null; };
   const current = (): Plan | null => {
     const r = db.get<{ id: string; body: string; created_at: number }>('SELECT * FROM plans WHERE deleted_at IS NULL ORDER BY created_at DESC, rowid DESC LIMIT 1');
     return r ? { ...JSON.parse(r.body), id: r.id, createdAt: r.created_at } : null;
@@ -33,7 +36,7 @@ export function planStore(db: DB, topics: TopicStore) {
   const save = (draft: PlanDraft, madeBy: string): Plan => {
     const known = topics.list();
     const units = draft.units.map(u => {
-      const match = known.find(t => t.id === u.topicId) ?? known.find(t => t.title.toLowerCase() === u.title.toLowerCase());
+      const match = known.find(x => x.id === u.topicId) ?? known.find(x => x.title.toLowerCase() === u.title.toLowerCase());
       return { ...u, title: match?.title ?? u.title, topicId: match?.id ?? topics.create({ title: u.title, outcome: u.outcome, source: 'plan' }).id };
     });
     const now = Date.now();
@@ -41,18 +44,35 @@ export function planStore(db: DB, topics: TopicStore) {
     return current()!;
   };
 
-  /** Works without any agent: the learner's own topics first, then the pack in order. */
+  /**
+   * Works without any AI. The learner's own topics come first. Then every purpose gets its turn: the ready-made lessons
+   * for it, the ones that share a word with the goal before the others, and after them the moments in PURPOSE_INFO.
+   */
   const starter = (p: Profile): PlanDraft => {
-    const known = topics.list(), finished = new Set(db.all<{ body: string }>('SELECT body FROM plans WHERE deleted_at IS NULL').flatMap(r => (JSON.parse(r.body) as Plan).units.map(u => u.topicId)));
-    const wanted = p.topics.map(w => known.find(t => t.id === w || t.title.toLowerCase() === w.toLowerCase()) ?? { id: '', title: w, outcome: `Explain ${w} out loud in 90 seconds` });
-    const rest = known.filter(t => !wanted.some(w => w.id === t.id) && !finished.has(t.id));
+    type Unit = PlanDraft['units'][number];
+    const known = topics.list(), pack = topics.pack(), same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+    const before = db.all<{ body: string }>('SELECT body FROM plans WHERE deleted_at IS NULL').flatMap(r => (JSON.parse(r.body) as Plan).units);
+    const done = (u: Unit) => before.some(b => (u.topicId ? b.topicId === u.topicId : same(b.title, u.title)));
+    const goal = new Set(`${p.goal} ${p.role}`.toLowerCase().match(/[\p{L}\d]{3,}/gu)), fits = (x: Unit) => (`${x.title} ${x.outcome}`.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []).filter(w => goal.has(w)).length;
+
+    const units: Unit[] = p.topics.map(w => { const x = known.find(k => k.id === w || same(k.title, w)); return { topicId: x?.id ?? '', title: x?.title ?? w, why: t('You asked for this one.'), outcome: x?.outcome || t('Explain it out loud in 90 seconds') }; });
+    const lessons = (purpose?: Purpose) => (pack?.topics ?? []).filter(x => (purpose ? x.purpose === purpose || (!x.purpose && pack!.purposes.includes(purpose)) : true));
+    const about = (purpose: Purpose): Unit[] => {
+      const why = t('For your goal: {purpose}.', { purpose: t(PURPOSE_INFO[purpose].name) }), ready = lessons(purpose).map(x => ({ topicId: x.id, title: x.title, why, outcome: x.outcome, own: x.purpose === purpose }));
+      return [...ready.sort((a, b) => fits(b) - fits(a) || Number(b.own) - Number(a.own)).map(({ own: _, ...u }) => u), ...ready.length ? [] : PURPOSE_INFO[purpose].topics.map(([title, outcome]) => ({ topicId: '', title: t(title), why, outcome: t(outcome) }))];
+    };
+    // Somebody who starts from zero first needs what everybody needs, whatever the goal is.
+    const purposes: Purpose[] = p.level === 'A1' && !p.purposes.includes('daily') ? ['daily', ...p.purposes] : p.purposes;
+    const lists = purposes.length ? purposes.map(about) : pack ? [lessons().map(x => ({ topicId: x.id, title: x.title, why: t('Next in the list of ready-made lessons.'), outcome: x.outcome }))] : [about('daily')];
+    const queues = lists.map(list => list.filter(u => !done(u)));
+    while (units.length < 4 && queues.some(q => q.length)) for (const q of queues) { const u = q.shift(); if (u && units.length < 4 && !units.some(x => (u.topicId ? x.topicId === u.topicId : same(x.title, u.title)))) units.push(u); }
     return {
-      summary: `One topic at a time, spoken a different way in every session.${wanted.length ? ' You start with the topics you picked.' : ''}`,
+      summary: [t('One topic at a time, spoken a different way in every session.'), p.topics.length ? t('You start with the topics you picked.') : ''].filter(Boolean).join(' '),
       focus: [
-        { name: 'Main point first', why: 'Listeners follow you when the answer comes before the details.' },
-        { name: 'Whole sentences', why: 'Ready-made sentences come out faster than words you still have to join.' },
+        { name: t('Main point first'), why: t('Listeners follow you when the answer comes before the details.') },
+        { name: t('Whole sentences'), why: t('Ready-made sentences come out faster than words you still have to join.') },
       ],
-      units: [...wanted, ...rest].slice(0, 4).map(t => ({ topicId: t.id, title: t.title, why: wanted.some(w => w.title === t.title) ? 'You asked for this one.' : 'Next in the pack.', outcome: t.outcome })),
+      units: units.length ? units.slice(0, 4) : about(purposes[0] ?? 'daily').slice(0, 4), // everything was done once: start over
     };
   };
 
@@ -115,7 +135,7 @@ export function planStore(db: DB, topics: TopicStore) {
     const plan = current();
     if (!plan) return '';
     const fixes = db.all<{ feedback: string }>('SELECT feedback FROM talks WHERE feedback IS NOT NULL AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 8')
-      .flatMap(t => (JSON.parse(t.feedback).fixes as { said: string; better: string; kind: string }[]).slice(0, 2)).map(f => `- (${f.kind}) "${f.said}" -> "${f.better}"`);
+      .flatMap(x => (JSON.parse(x.feedback).fixes as { said: string; better: string; kind: string }[]).slice(0, 2)).map(f => `- (${f.kind}) "${f.said}" -> "${f.better}"`);
     return [`Units so far: ${plan.units.map(u => u.title).join(', ')}. Sessions finished: ${finishedIn(plan.id)}.`, fixes.length ? `Recent corrections:\n${fixes.join('\n')}` : ''].filter(Boolean).join('\n');
   };
 

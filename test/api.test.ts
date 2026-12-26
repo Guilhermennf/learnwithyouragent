@@ -1,4 +1,4 @@
-// The same questions to the app on a computer and to the app inside a page. Both must give the same answers.
+// The same questions to the app on a computer and to the demo inside a page. Both must give the same answers.
 import { home, lesson, profile } from './home.ts';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -9,8 +9,7 @@ import { loadPacks } from '../src/server/packs.ts';
 import { ensureFolders } from '../src/server/paths.ts';
 import { openFile } from '../src/server/sqlite.ts';
 import type { AppState, Job, Session, Talk } from '../src/shared/schema.ts';
-import { localApp } from '../src/web/local/app.ts';
-import { memoryStore } from '../src/web/local/store.ts';
+import { demoApp } from '../src/web/local/app.ts';
 
 ensureFolders();
 type Call = { method?: string; json?: unknown; headers?: Record<string, string>; body?: BodyInit };
@@ -29,7 +28,7 @@ const waitFor = async (get: Client['get'], id: string, status: string) => {
 
 const places: Record<string, () => Promise<Client>> = {
   'on a computer': async () => { const { app } = createApp({ db: openFile(':memory:'), packs: loadPacks() }); return talkTo((path, init) => app.request(`http://localhost${path}`, { ...init, headers: { ...init.headers, host: 'localhost:4747' } }, { incoming: { socket: { remoteAddress: '127.0.0.1' } } })); },
-  'on the website': async () => talkTo((await localApp({ store: memoryStore(), packs: loadPacks() })).request),
+  'in the demo': async () => talkTo((await demoApp({ packs: loadPacks(), adapters: [] })).request),
 };
 
 for (const [place, open] of Object.entries(places)) {

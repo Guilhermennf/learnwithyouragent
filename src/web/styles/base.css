@@ -48,8 +48,8 @@ p > .icon { display: inline; vertical-align: -0.2em; color: var(--good); }
 /* Surfaces. A card holds one thing, a group is a list of rows. */
 .card { --control: var(--fill); display: grid; gap: 1rem; align-content: start; padding: 1.375rem 1.5rem 1.5rem; border-radius: var(--card); background: var(--surface); }
 .group { --control: var(--fill); border-radius: var(--card); background: var(--surface); overflow: hidden; }
-.group > li { position: relative; } .group > li + li::before { content: ''; position: absolute; inset: 0 0 auto 1.25rem; height: 1px; background: var(--line); }
-@media (max-width: 760px) { .card { padding: 1.125rem 1.125rem 1.25rem; } .group > li + li::before { left: 1.125rem; } }
+.group > li { position: relative; } .group > li + li::before { content: ''; position: absolute; inset-block: 0 auto; inset-inline: 1.25rem 0; height: 1px; background: var(--line); }
+@media (max-width: 760px) { .card { padding: 1.125rem 1.125rem 1.25rem; } .group > li + li::before { inset-inline-start: 1.125rem; } }
 
 /* Buttons. One blue button in each view, everything else is quieter. */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 46px; padding: 0.5rem 1.25rem; border: 0; border-radius: 999px; background: none; font-weight: 600; line-height: 1.2; text-decoration: none; text-align: center; color: var(--model); cursor: pointer; transition: background-color 0.15s, filter 0.15s, transform 0.12s; touch-action: manipulation; }
@@ -72,8 +72,9 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0.08em 0.4em; border-rad
 
 /* Fields */
 .field { display: grid; gap: 0.45rem; } .field > label, .label, legend { font-weight: 600; font-size: 1rem; padding: 0; }
-input:not([type]), input[type='number'], input[type='search'], select, textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.9rem; border: 1px solid transparent; border-radius: var(--radius); background: var(--control); }
-select { appearance: none; padding-right: 2.4rem; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); background-position: right 1.25rem center, right 0.9rem center; background-size: 6px 6px; background-repeat: no-repeat; }
+input:not([type]), input:is([type='number'], [type='search'], [type='password'], [type='url']), select, textarea { width: 100%; min-height: 46px; padding: 0.65rem 0.9rem; border: 1px solid transparent; border-radius: var(--radius); background: var(--control); }
+select { appearance: none; padding-inline-end: 2.4rem; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); background-position: right 1.25rem center, right 0.9rem center; background-size: 6px 6px; background-repeat: no-repeat; }
+.language { width: auto; min-height: 40px; padding-block: 0.4rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 500; }
 textarea { resize: vertical; line-height: 1.5; }
 input[type='search'] { border-radius: 999px; padding-inline: 1.15rem; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
@@ -86,16 +87,16 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend { margin-bottom: 0.6rem
 input[type='radio'], input[type='checkbox'] { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; border: 1.5px solid var(--muted); border-radius: 50%; background: none; cursor: inherit; }
 input[type='radio']:checked, input[type='checkbox']:checked { border-color: var(--model-fill); background: var(--model-fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.8 3.8 7.4-8'/%3E%3C/svg%3E") center / 100%; }
 .switch { display: flex; gap: 0.9rem; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; } .switch small { display: block; color: var(--muted); } .switch input { order: 1; width: 51px; height: 31px; border: 0; border-radius: 999px; background: light-dark(#cfcfd6, #48484a); transition: background-color 0.2s; position: relative; }
-.switch input::after { content: ''; position: absolute; inset: 2px auto auto 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgb(0 0 0 / 0.2); transition: transform 0.2s; } .switch input:checked { background: var(--on); } .switch input:checked::after { transform: translateX(20px); }
+.switch input::after { content: ''; position: absolute; inset-block: 2px auto; inset-inline: 2px auto; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgb(0 0 0 / 0.2); transition: transform 0.2s; } .switch input:checked { background: var(--on); } .switch input:checked::after { transform: translateX(20px); }
 
 .choice-rows { border-radius: var(--card); } .choice-rows .choice-item { position: relative; background: var(--surface); } .choice-rows .choice-item:nth-of-type(1) { border-radius: var(--card) var(--card) 0 0; } .choice-rows .choice-item:last-child { border-radius: 0 0 var(--card) var(--card); } .choice-rows .choice-item:only-of-type { border-radius: var(--card); }
-.choice-rows .choice-item:has(:focus-visible) { z-index: 1; } .choice-rows .choice-item + .choice-item::before { content: ''; position: absolute; inset: 0 0 auto 3.6rem; height: 1px; background: var(--line); }
-.choice-rows label { display: flex; gap: 0.9rem; align-items: center; min-height: 54px; padding: 0.75rem 1.25rem 0.75rem 1.125rem; cursor: pointer; border-radius: inherit; } .choice-rows label > span { font-weight: 500; } .choice-rows small { display: block; font-weight: 400; font-size: 0.9375rem; line-height: 1.38; color: var(--muted); }
+.choice-rows .choice-item:has(:focus-visible) { z-index: 1; } .choice-rows .choice-item + .choice-item::before { content: ''; position: absolute; inset-block: 0 auto; inset-inline: 3.6rem 0; height: 1px; background: var(--line); }
+.choice-rows label { display: flex; gap: 0.9rem; align-items: center; min-height: 54px; padding-block: 0.75rem; padding-inline: 1.125rem 1.25rem; cursor: pointer; border-radius: inherit; } .choice-rows label > span { font-weight: 500; } .choice-rows small { display: block; font-weight: 400; font-size: 0.9375rem; line-height: 1.38; color: var(--muted); }
 .choice-rows label[data-off='true'] { cursor: default; } .choice-rows label[data-off='true'] > input { opacity: 0.35; } .choice-rows label[data-off='true'] > span { color: var(--muted); }
 .card .choice-rows .choice-item, .group .choice-rows .choice-item { background: none; } .card .choice-rows { margin-inline: -1.125rem; }
 /* A button that belongs to one row sits inside its frame, but is not part of the label. */
-.choice-item[data-action='true'] { display: grid; align-items: center; } .choice-item[data-action='true'] > * { grid-area: 1 / 1; } .choice-item[data-action='true'] > label { padding-right: 9.5rem; } .choice-item > .btn { justify-self: end; margin-right: 1rem; }
-@media (max-width: 480px) { .choice-item[data-action='true'] > label { padding: 0.75rem 1.125rem 4rem; } .choice-item > .btn { place-self: end start; margin: 0 0 0.75rem 3.5rem; } }
+.choice-item[data-action='true'] { display: grid; align-items: center; } .choice-item[data-action='true'] > * { grid-area: 1 / 1; } .choice-item[data-action='true'] > label { padding-inline-end: 9.5rem; } .choice-item > .btn { justify-self: end; margin-inline-end: 1rem; }
+@media (max-width: 480px) { .choice-item[data-action='true'] > label { padding: 0.75rem 1.125rem 4rem; } .choice-item > .btn { place-self: end start; margin-block: 0 0.75rem; margin-inline: 3.5rem 0; } }
 
 .choice-bar { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 999px; background: var(--fill); justify-self: start; max-width: 100%; }
 .choice-bar .choice-item { display: grid; min-width: 0; } .choice-bar label { position: relative; display: grid; place-items: center; min-height: 34px; padding: 0 1rem; border-radius: 999px; font-weight: 500; font-size: 0.9375rem; white-space: nowrap; cursor: pointer; }
@@ -103,11 +104,11 @@ input[type='radio']:checked, input[type='checkbox']:checked { border-color: var(
 .choice label:has(:focus-visible), .checks label:has(:focus-visible) { outline: 3px solid var(--model); outline-offset: 1px; } .choice :focus-visible, .checks :focus-visible { outline: none; }
 @media (pointer: coarse) { .choice-bar label { min-height: 40px; } } @media (max-width: 480px) { .choice-bar label { padding-inline: 0.6rem; font-size: 0.875rem; } }
 .checks > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.checks label { display: inline-flex; gap: 0.55rem; align-items: center; min-height: 44px; padding: 0.4rem 1.1rem 0.4rem 0.6rem; border-radius: 999px; background: var(--control); cursor: pointer; } .checks label[data-on='true'] { background: var(--model-soft); color: var(--model); font-weight: 600; }
+.checks label { display: inline-flex; gap: 0.55rem; align-items: center; min-height: 44px; padding-block: 0.4rem; padding-inline: 0.6rem 1.1rem; border-radius: 999px; background: var(--control); cursor: pointer; } .checks label[data-on='true'] { background: var(--model-soft); color: var(--model); font-weight: 600; }
 
 /* Messages */
 .problem { padding: 0.9rem 1.125rem; background: var(--warn-soft); border-radius: 16px; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; } .problem .btn { background: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.12)); color: var(--ink); }
-.notice { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; justify-content: space-between; padding: 0.8rem 0.8rem 0.8rem 1.25rem; border-radius: 20px; background: var(--model-soft); } .notice p { flex: 1 1 16rem; font-size: 0.9375rem; line-height: 1.42; } .notice[data-short='true'] { padding-block: 0.6rem; } .notice[data-short='true'] p { flex-basis: 8rem; } .notice .btn { background: var(--surface); color: var(--model); }
+.notice { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; justify-content: space-between; padding-block: 0.8rem; padding-inline: 1.25rem 0.8rem; border-radius: 20px; background: var(--model-soft); } .notice p { flex: 1 1 16rem; font-size: 0.9375rem; line-height: 1.42; } .notice[data-short='true'] { padding-block: 0.6rem; } .notice[data-short='true'] p { flex-basis: 8rem; } .notice .btn { background: var(--surface); color: var(--model); }
 .empty { padding: 2.25rem 1.5rem; display: grid; gap: 0.6rem; justify-items: center; text-align: center; border-radius: var(--card); background: var(--surface); color: var(--muted); } .empty h3 { color: var(--ink); }
 .toast { position: fixed; inset: auto 1rem calc(1.5rem + env(safe-area-inset-bottom)) 1rem; margin-inline: auto; width: fit-content; max-width: 32rem; padding: 0.8rem 1.4rem; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 600; opacity: 0; transform: translateY(12px) scale(0.97); pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 50; } .toast[data-open='true'] { opacity: 1; transform: none; }
 
@@ -127,6 +128,15 @@ input[type='radio']:checked, input[type='checkbox']:checked { border-color: var(
 .paste { --control: var(--fill); padding: 1.25rem 1.375rem; border-radius: var(--card); background: var(--surface); display: grid; gap: 0.9rem; } .paste ol { display: grid; gap: 1.25rem; } .paste li { display: grid; gap: 0.6rem; justify-items: start; } .paste textarea { font: 0.875rem/1.45 var(--mono); }
 .card .job, .card .paste { background: var(--fill); } .card .paste { --control: var(--surface); }
 @media (pointer: coarse) { .paste textarea { font-size: 1rem; } }
+
+/* What most people never need stays closed. */
+.more > summary { cursor: pointer; width: fit-content; min-height: 44px; align-content: center; color: var(--model); font-weight: 600; } .more[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } .more[open]::details-content { display: contents; }
+
+/* Arabic runs from right to left. Almost everything follows by itself, because the styles say start and end. */
+[dir='rtl'] select { background-position: left 0.9rem center, left 1.25rem center; }
+[dir='rtl'] :is(.icon-chevron, .icon-next, .icon-back) { transform: scaleX(-1); }
+[dir='rtl'] .switch input:checked::after { transform: translateX(-20px); }
+:where(h1, h2, h3, p, li, span, strong, em, small):where([dir='auto'], [lang][dir]) { text-align: match-parent; } /* a sentence in another language runs its own way, but starts where the page starts */
 
 @media (forced-colors: active) { .choice-bar label[data-on='true'], .checks label[data-on='true'], .rail a[aria-current], .card, .group, .sheet { outline: 2px solid CanvasText; } input[type='radio']:checked, input[type='checkbox']:checked { background-color: Highlight; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }

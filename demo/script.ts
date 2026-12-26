@@ -1,55 +1,40 @@
-// What is said in the demo videos. The voices are the clock: every picture waits for its line, so a new recording moves the film with it.
-// Both films follow one sentence. The learner freezes on it in a meeting, practises it in the app, and says it well in the same meeting.
-export type Who = 'narrator' | 'learner' | 'maya';
+// The film: about 20 seconds, for feeds and for the website. Nobody explains anything out loud, the written lines do that.
+// So it works without sound, and in every language that has its lines here.
+export type Who = 'maya' | 'learner';
 export type Line = {
-  id: string; who: Who; /** quiet before the line, in seconds */ wait: number; /** text, and pauses inside the line */ say: (string | number)[]; /** quiet after the line, so that people can read */ rest?: number;
-  /** starts `wait` seconds after the start of the line before it, so that both are heard */ along?: boolean; /** 1 is as loud as every other line */ volume?: number;
+  id: string; /** quiet before the line, in seconds */ wait: number; /** who speaks */ who?: Who; /** the words, and pauses between them */ say?: (string | number)[];
+  /** a part in which nobody speaks takes this long */ quiet?: number; /** quiet after the line, so that people can read */ rest?: number;
 };
 
-/** Voices of the app itself. To use your own, save a recording as demo/voice/<id>.wav. */
-export const VOICES: Record<Who, string> = { narrator: 'af_heart', learner: 'am_michael', maya: 'bf_emma' };
+/**
+ * Voices of the app itself. To use your own, save a recording as demo/voice/<id>.wav.
+ * The parts without a voice can have one too: demo/voice/pt/<id>.wav is only for the film in Portuguese.
+ */
+export const VOICES: Record<Who, string> = { maya: 'bf_emma', learner: 'am_michael' };
 
-const WRONG = 'The payment service was down since nine until ten yesterday.', RIGHT = 'The payment service was down from nine to ten yesterday.';
-const ASK: Line = { id: 'ask', who: 'maya', wait: 0.35, say: ['What happened to payments yesterday?'] };
-const FREEZE: Line = { id: 'freeze', who: 'learner', wait: 1.1, say: ['The payment service was,', 0.55, 'was down,', 0.7, 'since nine, until ten.'], rest: 0.75 };
-const COACH: Line = { id: 'coach', who: 'narrator', wait: 0.45, say: ['This app turns the AI agent you already have into a speaking coach.'] };
-const THANKS: Line = { id: 'thanks', who: 'maya', wait: 0.3, say: ['Great, thank you.'], rest: 0.35 };
-
-/** For the website: 1920 x 1080, a bit more than a minute and a half. */
-export const WIDE: Line[] = [
-  ASK, FREEZE,
-  { id: 'write', who: 'narrator', wait: 0.25, say: ['Many developers read and write English all day.', 0.25, 'Then someone asks them to speak.'] },
-  { id: 'cards', who: 'narrator', wait: 0.55, say: ['More flashcards do not fix that.', 0.3, 'Speaking does.'], rest: 0.2 },
-  COACH,
-  { id: 'lesson', who: 'narrator', wait: 0.6, say: ['First, you watch a short lesson.', 0.25, 'Your agent writes it as text, and the app draws it and speaks it.'], rest: 0.4 },
-  { id: 'explain', who: 'narrator', wait: 0.35, say: ['Then you explain the topic in your own words.'] },
-  { id: 'wrong', who: 'learner', wait: 0.35, say: [WRONG] },
-  { id: 'fixed', who: 'narrator', wait: 0.45, say: ['About twelve seconds later, your own message comes back, fixed.'], rest: 2 },
-  { id: 'shadow', who: 'narrator', wait: 0.2, say: ['Then you say the better version, together with the voice.'] },
-  { id: 'model', who: 'narrator', wait: 0.35, say: [RIGHT], volume: 0.45 },
-  { id: 'repeat', who: 'learner', wait: 0.24, say: [RIGHT], along: true, rest: 0.6 },
-  { id: 'card', who: 'narrator', wait: 0.2, say: ['And the sentence comes back as a card, until it is yours.'], rest: 0.6 },
-  { id: 'computer', who: 'narrator', wait: 0.45, say: ['There is no account, and no server of ours.', 0.25, 'On your computer, the app starts Claude Code or Codex, with your own plan.'], rest: 0.35 },
-  { id: 'website', who: 'narrator', wait: 0.3, say: ['On the website, the same code runs inside the page.', 0.25, 'And a QR code opens your app on your phone.'], rest: 0.65 },
-  { id: 'test', who: 'narrator', wait: 0.45, say: ['Does the feedback work? We test it.', 0.2, 'Twenty talks, with thirty-eight mistakes inside.', 0.15, 'Claude finds all of them.'], rest: 0.5 },
-  { id: 'alone', who: 'narrator', wait: 0.3, say: ['And it leaves good English alone.', 0.25, 'The simple request, correct my English, changed good sentences twelve times.'], rest: 0.9 },
-  { ...ASK, id: 'ask-again', wait: 0.6 },
-  { id: 'right', who: 'learner', wait: 0.3, say: [RIGHT, 0.2, 'We found the bug and fixed it.'] },
-  THANKS,
-  { id: 'end', who: 'narrator', wait: 0.7, say: ['Learn With Your Agent.', 0.2, 'Free and open source. Try it in your browser.'], rest: 2.2 },
+export const WRONG = 'I am working in this since Monday.', RIGHT = 'I have been working on this since Monday.';
+/** The voices are the clock: every picture waits for its line, so another recording moves the film with it. */
+export const FILM: Line[] = [
+  { id: 'ask', who: 'maya', wait: 0.15, say: ['So, what are you working on?'] },
+  { id: 'silence', wait: 0, quiet: 2.8 },
+  { id: 'built', wait: 0, quiet: 1.9 },
+  { id: 'wrong', who: 'learner', wait: 0.45, say: ['I am working', 0.18, 'in this since Monday.'], rest: 0.3 },
+  { id: 'fixed', wait: 0, quiet: 2.9 },
+  { id: 'right', who: 'learner', wait: 0.4, say: [RIGHT], rest: 0.75 },
+  { id: 'card', wait: 0, quiet: 2.2 },
+  { id: 'end', wait: 0, quiet: 3.2 },
 ];
 
-/** For phones and feeds: 1080 x 1920, half a minute. */
-export const TALL: Line[] = [
-  ASK, FREEZE,
-  { id: 'write', who: 'narrator', wait: 0.2, say: ['Many developers write English all day.', 0.15, 'Then someone asks them to speak.'] },
-  { ...COACH, wait: 0.35 },
-  { id: 'explain', who: 'narrator', wait: 0.4, say: ['You explain something in your own words.'] },
-  { id: 'fixed', who: 'narrator', wait: 0.3, say: ['About twelve seconds later, your message comes back, fixed.'], rest: 2 },
-  { id: 'right', who: 'learner', wait: 0.6, say: [RIGHT] },
-  THANKS,
-  { id: 'end', who: 'narrator', wait: 0.5, say: ['Learn With Your Agent.', 0.15, 'Free and open source.'], rest: 2 },
-];
-
-/** What the website shows before the film starts: this many seconds after the end of that line. */
-export const POSTER = { id: 'fixed', after: 1.2 };
+/** What is written in the film. A bar starts a new line, *red* is your own voice, _blue_ is the app. */
+const EN = {
+  turn: 'Meeting in English.|My turn.', know: 'I know the answer.|*In Portuguese.*', built: 'So I built an app|that makes me *talk.*', wrong: 'I *say it*|my way.', fixed: 'My AI|_corrects it._', again: 'I *say it*|again.', card: 'It comes back|before I forget it.',
+  free: 'Free. Open source.', tell: 'Try it, and tell me what is bad.', you: 'You', said: 'You said', better: 'Say', why: 'It started on Monday and still goes on? “have\u00a0been”.', all: 'Every word came through.', when: 'You say how long you have had a task.', days: ['Today', '2 days', '11 days', '6 weeks'],
+};
+export const TEXT = {
+  en: EN,
+  pt: {
+    turn: 'Reunião em inglês.|Minha vez.', know: 'Eu sei a resposta.|*Em português.*', built: 'Então eu fiz um app|que me obriga a *falar.*', wrong: 'Eu *falo*|do meu jeito.', fixed: 'A minha IA|_corrige._', again: 'Eu *falo*|de novo.', card: 'E a frase volta|antes de eu esquecer.',
+    free: 'De graça. Código aberto.', tell: 'Testa e me conta o que está ruim.', you: 'Você', said: 'Você disse', better: 'Diga', why: 'Começou na segunda e ainda continua? “have\u00a0been”.', all: 'Todas as palavras saíram certas.', when: 'Você conta há quanto tempo faz uma tarefa.', days: ['Hoje', '2 dias', '11 dias', '6 semanas'],
+  },
+} satisfies Record<string, typeof EN>;
+export type Language = keyof typeof TEXT;

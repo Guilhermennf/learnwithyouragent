@@ -1,18 +1,20 @@
 // Everything the learner has, as one file. Two copies can always be merged: the newest version of each row wins.
+import { t } from '../shared/i18n.ts';
 import { SYNCED, type DB, type Value } from './db.ts';
+import { HintError } from './jobs.ts';
 
 export type Backup = { format: 'learnwithyouragent'; version: 1; device: string; at: number; tables: Record<string, Record<string, Value>[]> };
 
 export function exportAll(db: DB): Backup {
-  const tables = Object.fromEntries(SYNCED.map(t => [t, db.all<Record<string, Value>>(`SELECT * FROM ${t}`)]));
+  const tables = Object.fromEntries(SYNCED.map(table => [table, db.all<Record<string, Value>>(`SELECT * FROM ${table}`)]));
   return { format: 'learnwithyouragent', version: 1, device: db.local.get<string>('device')!, at: Date.now(), tables };
 }
 
 /** The newest version of each row wins. Running it twice changes nothing. "lawyoa" was the name of version 0.1. */
 export function mergeAll(db: DB, backup: unknown) {
   const b = backup as Backup;
-  if (!['learnwithyouragent', 'lawyoa'].includes(b?.format) || typeof b.tables !== 'object') throw new Error('This is not a Learn With Your Agent backup.');
-  if (b.version !== 1) throw new Error('This backup comes from a newer version of the app. Update this one first.');
+  if (!['learnwithyouragent', 'lawyoa'].includes(b?.format) || typeof b.tables !== 'object') throw new HintError(t('This is not a Learn With Your Agent backup.'), '');
+  if (b.version !== 1) throw new HintError(t('This backup comes from a newer version of the app. Update this one first.'), '');
   let changed = 0;
   db.tx(() => {
     for (const table of SYNCED) {

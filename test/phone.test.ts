@@ -200,7 +200,7 @@ test('Tailscale: signed out, or not allowed yet, says what to do', async () => {
 
 test('a program that is missing or an address that does not answer is said plainly', async () => {
   const { link } = await started('ngrok');
-  assert.equal(link.status().error, 'ngrok is not on this computer.');
+  assert.equal(link.status().error, 'ngrok is not installed.');
   const slow = phoneLink({ db: openFile(':memory:'), port: 1, gate: gate(), programs: [program()], works: async () => false });
   await slow.open('private');
   assert.deepEqual([slow.status().state, slow.status().url], ['on', `https://${HOST}`]);

@@ -4,12 +4,13 @@ import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileS
 import { isAbsolute, join } from 'node:path';
 import { exportAll, mergeAll } from '../core/backup.ts';
 import type { DB } from '../core/db.ts';
+import { t } from '../shared/i18n.ts';
 
 export function folderSync(db: DB) {
   const seen = new Map<string, number>();
   const check = (dir: string) => {
-    if (!isAbsolute(dir)) return 'Use the full path of the folder.';
-    if (!existsSync(dir) || !statSync(dir).isDirectory()) return 'This folder does not exist.';
+    if (!isAbsolute(dir)) return t('Use the full path of the folder.');
+    if (!existsSync(dir) || !statSync(dir).isDirectory()) return t('This folder does not exist.');
     return null;
   };
   const run = () => {

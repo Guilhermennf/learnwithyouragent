@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { turnSeconds, type Mark } from '../../shared/cues.ts';
+import * as i18n from '../../shared/i18n.ts';
 import { LOOKS, type Lesson, type Look } from '../../shared/schema.ts';
 import { api } from '../lib/api.ts';
 import { useApp, useKeys } from '../lib/app.tsx';
@@ -7,7 +8,8 @@ import { guessMarks, lineAudio, prepare, say, stopSaying } from '../lib/say.ts';
 import { Stage } from './Stage.tsx';
 import { Button, Choice, Icon, Speed } from './ui.tsx';
 
-export const LOOK_NAMES: Record<Look, string> = { text: 'Text', cartoon: 'Cartoon', '3d': '3D' };
+/** These go through t() where they are shown. */
+export const LOOK_NAMES: Record<Look, string> = { text: i18n.later('Text'), cartoon: i18n.later('Cartoon'), '3d': i18n.later('3D') };
 
 export function LessonPlayer({ lesson, onEnd }: { lesson: Lesson; onEnd?: () => void }) {
   const { state, refresh } = useApp(), lang = state.profile?.target.code ?? 'en-US', [look, setLook] = useState(state.settings.look);
@@ -55,16 +57,16 @@ export function LessonPlayer({ lesson, onEnd }: { lesson: Lesson; onEnd?: () => 
     <div className="player">
       <div className="player-screen" onClick={toggle}>
         <Stage look={look} lesson={lesson} scene={scene} t={fresh ? 1e4 : t} marks={marks} turn={turn} />
-        {waiting && <span className="player-wait">Preparing the voice...</span>}
+        {waiting && <span className="player-wait">{i18n.t('Preparing the voice...')}</span>}
         {(fresh || ended) && <span className="player-play" aria-hidden="true"><Icon name="play" size={34} /></span>}
       </div>
       <div className="player-bar">
-        <Button small look="line" icon={playing ? 'pause' : 'play'} onClick={toggle}>{playing ? 'Pause' : ended ? 'Watch again' : 'Play'}</Button>
+        <Button small look="line" icon={playing ? 'pause' : 'play'} onClick={toggle}>{playing ? i18n.t('Pause') : ended ? i18n.t('Watch again') : i18n.t('Play')}</Button>
         <div className="player-scenes">
-          {lesson.scenes.map((s, i) => <button type="button" key={i} data-on={i === scene} data-past={i < scene} aria-label={`Scene ${i + 1}: ${s.heading}`} title={s.heading} onClick={() => jump(i)} />)}
+          {lesson.scenes.map((s, i) => <button type="button" key={i} data-on={i === scene} data-past={i < scene} aria-label={`${i + 1}: ${s.heading}`} title={s.heading} onClick={() => jump(i)} />)}
         </div>
         <Speed rate={rate} onChange={r => { pause(); setRate(r); }} />
-        <Choice label="Style of the lesson" look="bar" value={look} onChange={restyle} options={LOOKS.map(value => ({ value, label: LOOK_NAMES[value] }))} />
+        <Choice label={i18n.t('Style of the lessons')} look="bar" value={look} onChange={restyle} options={LOOKS.map(value => ({ value, label: i18n.t(LOOK_NAMES[value]) }))} />
       </div>
     </div>
   );

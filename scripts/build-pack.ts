@@ -8,6 +8,7 @@ import { agents } from '../src/core/agents.ts';
 import { findBin } from '../src/server/bin.ts';
 import { coach, lessonPrompt } from '../src/core/prompts.ts';
 import { ensureFolders, paths } from '../src/server/paths.ts';
+import { connections } from '../src/server/agent/connections.ts';
 import { programs } from '../src/server/agent/programs.ts';
 import { openFile } from '../src/server/sqlite.ts';
 import { voiceEngine } from '../src/server/voice.ts';
@@ -22,9 +23,9 @@ const read = () => PackSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
 const write = (pack: unknown) => writeFileSync(file, `${JSON.stringify(PackSchema.parse(pack), null, 2)}\n`);
 
 ensureFolders();
-const pack = read(), db = openFile(paths.db), agent = agents(db, programs);
+const pack = read(), db = openFile(paths.db), agent = agents(db, () => [...programs, ...connections(4747).adapters()]);
 const reader: Profile = {
-  subject: pack.title, packId: pack.id, target: pack.target, native: { code: 'und', name: 'not known, write for everyone' }, level: 'B1', struggles: ['freeze', 'structure'],
+  subject: pack.title, packId: pack.id, target: pack.target, native: { code: 'und', name: 'not known, write for everyone' }, level: 'B1', purposes: pack.purposes, explain: 'target', struggles: ['freeze', 'structure'],
   goal: 'Work in a team that speaks this language every day', role: 'Works in this field', topics: [], minutes: 30, sessionsPerUnit: 5,
 };
 
@@ -34,7 +35,7 @@ await Promise.all([0, 1, 2].map(async () => {
   for (let t = todo.shift(); t; t = todo.shift()) {
     const started = Date.now();
     try {
-      const { data } = await agent.ask({ signal: new AbortController().signal, agent: () => {}, paste: () => Promise.reject(new Error('Pick a connected agent in Settings first.')) }, 'lesson', LessonSchema, coach(reader), lessonPrompt({ ...t, notes: '' }));
+      const { data } = await agent.ask({ signal: new AbortController().signal, agent: () => {}, paste: () => Promise.reject(new Error('Pick a connected agent in Settings first.')) }, 'lesson', LessonSchema, coach(reader), lessonPrompt(reader, { ...t, notes: '' }));
       t.lesson = { ...data, phrases: data.phrases.map(p => ({ ...p, gap: makeGap(p.text, p.gap) })) };
       write(pack);
       console.log(`  ${t.id}: ${Math.round((Date.now() - started) / 1000)} s`);

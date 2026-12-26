@@ -5,11 +5,13 @@ import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { serve } from '@hono/node-server';
+import { direction, t } from '../shared/i18n.ts';
+import { ofComputer, useLanguage } from './language.ts';
 import { ensureFolders, HOME, paths, ROOT } from './paths.ts';
 
 if (Number(process.versions.node.split('.')[0]) < 24) { console.error(`Learn With Your Agent needs Node.js 24 or newer. This is version ${process.versions.node}.\nIt is free: https://nodejs.org/en/download`); process.exit(1); }
 
-// node:sqlite still announces itself as experimental on every start. Nobody learning English needs to read that,
+// node:sqlite still announces itself as experimental on every start. Nobody who learns a language needs to read that,
 // so the warning is filtered first and the database is only loaded after it.
 process.removeAllListeners('warning');
 process.on('warning', w => { if (w.name !== 'ExperimentalWarning') console.warn(w); });
@@ -35,6 +37,7 @@ const HELP = `Learn With Your Agent ${version}
 
 Your data: ${HOME}`;
 
+if (direction(ofComputer()) === 'ltr') useLanguage(ofComputer()); // a terminal cannot write from right to left
 if (!values.help) ensureFolders();
 if (values.help) console.log(HELP);
 else if (command === 'start') await start();
@@ -46,8 +49,8 @@ async function voice() {
   const { installVoice } = await import('./voice.ts'), live = process.stdout.isTTY;
   let last = '';
   try {
-    await installVoice((step, part) => { if (live) process.stdout.write(`\r${`${step}... ${Math.round(part * 100)}%`.padEnd(60)}`); else if (step !== last) console.log(`${step}...`); last = step; });
-    console.log(`${live ? '\n' : ''}Done. The app can use it right away.`);
+    await installVoice((step, part) => { if (live) process.stdout.write(`\r${`${t(step)}... ${Math.round(part * 100)}%`.padEnd(60)}`); else if (step !== last) console.log(`${t(step)}...`); last = step; });
+    console.log(`${live ? '\n' : ''}${t('Done. The app can use it right away.')}`);
   } catch (e) { console.error(`${live ? '\n' : ''}${(e as Error).message}\n${(e as { hint?: string }).hint ?? ''}`); process.exitCode = 1; }
 }
 
@@ -58,17 +61,17 @@ async function start() {
   const { app, sync, phoneCode, voice, links } = createApp({ ...await data(), lan: phones.length > 0, hosts: [...(values.lan ? ips : []), ...names], port });
   const url = `http://localhost:${port}`;
   const server = serve({ fetch: app.fetch, port, hostname: values.lan ? '0.0.0.0' : '127.0.0.1' }, () => {
-    console.log(`Learn With Your Agent is running at ${url}`);
+    console.log(t('Learn With Your Agent is running at {address}', { address: url }));
     if (phones.length) console.log(`On your phone: ${phones.join('  or  ')}\nPhone code: ${phoneCode()}`);
     void links.resume();
     if (!values['no-open']) openBrowser(url);
-    console.log('Keep this window open while you learn. Close it to stop the app.');
+    console.log(t('Keep this window open while you learn. Close it to stop the app.'));
   });
   server.on('error', async (e: NodeJS.ErrnoException) => {
     // Opening the start file twice is normal. The second time only brings the page back.
     const twice = e.code === 'EADDRINUSE' && await fetch(`${url}/app.webmanifest`, { signal: AbortSignal.timeout(3000) }).then(r => r.json()).then((m: { name?: string }) => m.name === 'Learn With Your Agent', () => false);
-    if (twice) { console.log(`The app is already running at ${url}`); if (!values['no-open']) openBrowser(url); }
-    else console.error(e.code === 'EADDRINUSE' ? `Another program uses port ${port}. Pick another one, for example --port ${port + 1}.` : e.message);
+    if (twice) { console.log(t('The app is already running at {address}', { address: url })); if (!values['no-open']) openBrowser(url); }
+    else console.error(e.code === 'EADDRINUSE' ? t('Another program uses port {port}. Pick another one, for example --port {other}.', { port, other: port + 1 }) : e.message);
     process.exit(twice ? 0 : 1);
   });
   const tick = () => { try { sync.run(); } catch (e) { console.error(`Sync: ${(e as Error).message}`); } };

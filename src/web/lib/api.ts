@@ -1,3 +1,4 @@
+import { locale, t } from '../../shared/i18n.ts';
 import type { Job } from '../../shared/schema.ts';
 import { place } from './place.ts';
 
@@ -12,10 +13,10 @@ export async function api<T>(path: string, o: Options = {}): Promise<T> {
   const method = o.method ?? (o.json !== undefined || o.body !== undefined ? 'POST' : 'GET');
   const res = await place.send(`/api${path}`, {
     method, signal: o.signal, body: o.json !== undefined ? JSON.stringify(o.json) : o.body,
-    headers: { ...(method === 'GET' ? {} : { 'x-app': '1' }), ...(o.json !== undefined ? { 'content-type': 'application/json' } : o.type ? { 'content-type': o.type } : {}) },
-  }).catch((e: Error) => { if (e.name === 'AbortError') throw e; throw new ApiError('The app is not running.', 0, 'Start it again on your computer, then reload this page.'); });
+    headers: { 'x-language': locale(), ...(method === 'GET' ? {} : { 'x-app': '1' }), ...(o.json !== undefined ? { 'content-type': 'application/json' } : o.type ? { 'content-type': o.type } : {}) },
+  }).catch((e: Error) => { if (e.name === 'AbortError') throw e; throw new ApiError(t('The app is not running.'), 0, t('Start it again on your computer, then reload this page.')); });
   const data = await res.json().catch(() => null) as { error?: string; hint?: string } | null;
-  if (!res.ok) throw new ApiError(data?.error ?? `Something went wrong (${res.status}).`, res.status, data?.hint);
+  if (!res.ok) throw new ApiError(data?.error ?? t('Something went wrong ({code}).', { code: res.status }), res.status, data?.hint);
   return data as T;
 }
 
@@ -26,7 +27,7 @@ export async function follow<T>(job: Job, onChange: (job: Job) => void): Promise
   for (;;) {
     onChange(job);
     if (job.status === 'done') return job.result as T;
-    if (job.status === 'error') throw new ApiError(job.error ?? 'It did not work.', 500, job.hint, job.signIn);
+    if (job.status === 'error') throw new ApiError(job.error ?? t('It did not work.'), 500, job.hint, job.signIn);
     await wait(700);
     job = await api<Job>(`/jobs/${job.id}`);
   }

@@ -1,7 +1,9 @@
 // One frame of a lesson. It depends only on its props, so the player and the video export draw the same thing.
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { itemCues, type Mark } from '../../shared/cues.ts';
+import * as i18n from '../../shared/i18n.ts';
 import type { Lesson, Look } from '../../shared/schema.ts';
+import { gapOf, wordsOf } from '../../shared/text.ts';
 import type { Spot } from '../cast/acting.ts';
 import { Cast } from '../cast/Cast.tsx';
 
@@ -19,7 +21,7 @@ export function Stage({ lesson, scene: index, t, marks, turn = null, look = 'tex
   const current = cues.items.reduce((last, at, i) => (t >= at ? i : last), -1);
   const caption = marks.findLast(m => t >= m.start - 0.05) ?? marks[0], cast = look !== 'text', { box, spots, height } = useFit(scene, look), asked = cast && scene.kind === 'title' ? spoken(scene.heading) : null;
   return (
-    <div className="stage" data-kind={scene.kind} data-cast={cast} data-long={(asked?.words ?? scene.heading).length > 34}>
+    <div className="stage" dir="auto" data-kind={scene.kind} data-cast={cast} data-long={(asked?.words ?? scene.heading).length > 34}>
       {cast && height > 0 && <Cast look={look} name={lesson.title} clock={clock} moment={{ scene, cues, marks, t, turn, spots, height }} />}
       <div className="stage-in" ref={box}>
         <header style={index === 0 ? undefined : rise(t, 0)}> {/* the first frame is also the cover, so it is never empty */}
@@ -55,7 +57,7 @@ export function Stage({ lesson, scene: index, t, marks, turn = null, look = 'tex
       <footer>
         {turn === null
           ? caption && <Caption mark={caption} t={t} />
-          : <p className="stage-turn"><strong>Your turn. Say it out loud.</strong><i><b style={{ transform: `scaleX(${round(turn)})` }} /></i></p>}
+          : <p className="stage-turn"><strong dir="auto">{i18n.t('Your turn. Say it out loud.')}</strong><i><b style={{ transform: `scaleX(${round(turn)})` }} /></i></p>}
         <div className="stage-track" aria-hidden="true">{lesson.scenes.map((_, i) => <i key={i} data-on={i <= index} />)}</div>
       </footer>
     </div>
@@ -99,9 +101,9 @@ function flowSize(items: string[]) {
 }
 
 function Caption({ mark, t }: { mark: Mark; t: number }) {
-  const words = mark.text.split(/\s+/), letters = words.reduce((n, w) => n + w.length + 1, 0), said = (t - mark.start) / Math.max(0.1, mark.end - mark.start) * letters;
+  const words = wordsOf(mark.text), gap = gapOf(mark.text), letters = words.reduce((n, w) => n + w.length + 1, 0), said = (t - mark.start) / Math.max(0.1, mark.end - mark.start) * letters;
   let at = 0;
-  return <p className="stage-caption">{words.map((w, i) => { const on = at <= said; at += w.length + 1; return <span key={i} data-on={on}>{w} </span>; })}</p>;
+  return <p className="stage-caption">{words.map((w, i) => { const on = at <= said; at += w.length + 1; return <span key={i} data-on={on}>{w}{gap}</span>; })}</p>;
 }
 
 /** The logo as an opening gesture: the first voice, then yours, a moment later. */

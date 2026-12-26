@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { date, t } from '../../shared/i18n.ts';
 import type { ApiError } from '../lib/api.ts';
 
 const ICONS = {
@@ -47,8 +48,15 @@ const RATES = [0.75, 0.9, 1, 1.15];
 /** One small button, as in a podcast player: every press is the next speed. */
 export function Speed({ rate, onChange }: { rate: number; onChange: (rate: number) => void }) {
   const nearest = RATES.reduce((a, b) => (Math.abs(b - rate) < Math.abs(a - rate) ? b : a));
-  return <Button small look="line" className="mono" aria-label={`Speed ${rate}`} onClick={() => onChange(RATES[(RATES.indexOf(nearest) + 1) % RATES.length])}>{rate}x</Button>;
+  return <Button small look="line" className="mono" aria-label={t('Speed {rate}', { rate })} onClick={() => onChange(RATES[(RATES.indexOf(nearest) + 1) % RATES.length])}>{rate}x</Button>;
 }
+
+/** A translated sentence with something inside: <b>bold</b> and <code>code</code> work by themselves, any other mark through `parts`. */
+export const Rich = ({ children, parts = {} }: { children: string; parts?: Record<string, (inside: string) => ReactNode> }) => children.split(/(<(\w+)>.*?<\/\2>)/gs).map((piece, i) => {
+  if (i % 3 === 2) return null; // the name of the mark, which the pattern also gives back
+  const mark = i % 3 === 1 ? piece.match(/^<(\w+)>(.*)<\/\1>$/s) : null;
+  return <Fragment key={i}>{!mark ? piece : parts[mark[1]]?.(mark[2]) ?? (mark[1] === 'code' ? <code>{mark[2]}</code> : <strong>{mark[2]}</strong>)}</Fragment>;
+});
 
 export const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
 
@@ -107,14 +115,14 @@ export function Sheet({ title, onClose, children, wide }: { title: string; onClo
   return (
     <dialog ref={ref} className={`sheet ${wide ? 'sheet-wide' : ''}`} aria-label={title} onCancel={e => { e.preventDefault(); onClose(); }} onPointerDown={e => { if (e.target === ref.current) onClose(); }}>
       <div className="sheet-body">
-        <header><h2 tabIndex={-1}>{title}</h2><Button small look="line" icon="close" aria-label="Close" onClick={onClose} /></header>
+        <header><h2 tabIndex={-1}>{title}</h2><Button small look="line" icon="close" aria-label={t('Close')} onClick={onClose} /></header>
         {children}
       </div>
     </dialog>
   );
 }
 
-export const Problem = ({ error, onRetry, action = 'Try again' }: { error: Pick<ApiError, 'message' | 'hint'> | null; onRetry?: () => void; action?: string }) => error && (
+export const Problem = ({ error, onRetry, action = t('Try again') }: { error: Pick<ApiError, 'message' | 'hint'> | null; onRetry?: () => void; action?: string }) => error && (
   <div className="problem" role="alert">
     <p><strong>{error.message}</strong>{error.hint && <> {error.hint}</>}</p>
     {onRetry && <Button small look="line" onClick={onRetry}>{action}</Button>}
@@ -129,7 +137,7 @@ export const PageHead = ({ title, over, lead, back, children }: { title: ReactNo
   <header className="page-head">
     {back && <a className="back" href={back[0]}><Icon name="back" size={20} />{back[1]}</a>}
     <div>{over && <p className="over">{over}</p>}<h1>{title}</h1></div>
-    {!back && <a className="page-gear" href="#/settings" aria-label="Settings"><Icon name="settings" size={24} /></a>}
+    {!back && <a className="page-gear" href="#/settings" aria-label={t('Settings')}><Icon name="settings" size={24} /></a>}
     {lead && <p className="lead">{lead}</p>}
     {children && <div className="page-actions">{children}</div>}
   </header>
@@ -138,8 +146,7 @@ export const PageHead = ({ title, over, lead, back, children }: { title: ReactNo
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><h3>{title}</h3>{children}</div>;
 
 export const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
-export const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const day = (at: number) => date(at, { day: 'numeric', month: 'short' });
 
 /** Two offset bars: the voice you follow, and yours a moment later. */
 export const Logo = ({ size = 28 }: { size?: number }) => (

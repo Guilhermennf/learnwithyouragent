@@ -1,7 +1,9 @@
 // Reads Anki collections and packages. Read-only: the caller opens a copy, never the original.
 import { unzipSync } from 'fflate';
 import { shortHash } from '../shared/hash.ts';
+import { t } from '../shared/i18n.ts';
 import type { DB, Row } from './db.ts';
+import { HintError } from './jobs.ts';
 
 const MAX_BYTES = 600 * 1024 * 1024;
 
@@ -20,12 +22,12 @@ export function collectionIn(file: Uint8Array, unzstd: (bytes: Uint8Array, limit
   const files = unzipSync(file, {
     filter: f => {
       if (!names.includes(f.name)) return false;
-      if (f.originalSize > MAX_BYTES) throw new Error('This Anki file is too large to import.');
+      if (f.originalSize > MAX_BYTES) throw new HintError(t('This Anki file is too large to import.'), '');
       return true;
     },
   });
   const name = names.find(n => files[n]);
-  if (!name) throw new Error('No Anki collection inside this file. Export it from Anki as .apkg or .colpkg.');
+  if (!name) throw new HintError(t('There is no Anki collection in this file. Export it from Anki as .apkg or .colpkg.'), '');
   return name.endsWith('b') ? unzstd(files[name], MAX_BYTES) : files[name];
 }
 

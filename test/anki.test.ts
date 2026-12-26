@@ -8,7 +8,6 @@ import { zstdCompressSync } from 'node:zlib';
 import { zipSync } from 'fflate';
 import { importCards, plain } from '../src/core/anki.ts';
 import { readPackage, readProfile } from '../src/server/anki-files.ts';
-import { readAnki } from '../src/web/local/anki.ts';
 import { cardStore } from '../src/core/cards.ts';
 import { openFile } from '../src/server/sqlite.ts';
 
@@ -60,12 +59,12 @@ for (const modern of [true, false]) test(`reads ${modern ? 'current' : 'older'} 
   assert.deepEqual(readFileSync(file), before, 'the original file is never written to');
 });
 
-for (const [place, open] of [['a computer', readPackage], ['the website', readAnki]] as const) test(`${place} opens .apkg and .colpkg files, new and old`, async () => {
-  const modern = readFileSync(collection(`${place} new.anki2`, true)), old = readFileSync(collection(`${place} old.anki2`, false));
+test('opens .apkg and .colpkg files, new and old', async () => {
+  const open = readPackage, modern = readFileSync(collection('new.anki2', true)), old = readFileSync(collection('old.anki2', false));
   const placeholder = Buffer.from('Please update Anki');
   assert.equal((await open(zipSync({ 'collection.anki21b': zstdCompressSync(modern), 'collection.anki2': placeholder, media: placeholder }))).cards.length, 3);
   assert.equal((await open(zipSync({ 'collection.anki21': old, 'collection.anki2': placeholder }))).cards.length, 3);
-  await assert.rejects(() => open(zipSync({ 'notes.txt': placeholder })), /No Anki collection/);
+  await assert.rejects(() => open(zipSync({ 'notes.txt': placeholder })), /no Anki collection/);
 });
 
 test('importing keeps the history, and importing again adds nothing', async () => {

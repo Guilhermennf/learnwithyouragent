@@ -1,7 +1,8 @@
 import type { Feedback, Talk } from '../shared/schema.ts';
+import { wordsOf } from '../shared/text.ts';
 import { uid, type DB } from './db.ts';
 
-/** Where recordings are kept: a folder on a computer, the browser's own storage on the website. */
+/** Where recordings are kept: a folder on a computer, the memory of the page in the demo. */
 export type Recordings = { has: (name: string) => boolean; save: (name: string, bytes: Uint8Array<ArrayBuffer>) => void | Promise<void>; remove: (name: string) => void | Promise<void> };
 export const NO_RECORDINGS: Recordings = { has: () => false, save: () => {}, remove: () => {} };
 
@@ -11,7 +12,7 @@ type Row = {
 };
 const TYPES: Record<string, string> = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/mpeg': 'mp3', 'audio/aac': 'aac' };
 
-const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+const words = (s: string) => wordsOf(s).length;
 const toTalk = (r: Row, files: Recordings): Talk => ({
   id: r.id, topicId: r.topic_id, sessionId: r.session_id, mode: r.mode as Talk['mode'], prompt: r.prompt, round: r.round, seconds: r.seconds, spoken: r.spoken,
   wpm: r.seconds > 3 ? Math.round(words(r.transcript) / (r.seconds / 60)) : 0, pauses: r.pauses, transcript: r.transcript,

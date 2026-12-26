@@ -1,5 +1,5 @@
-// The routes of the app. On a computer a small server answers them (src/server/http.ts). On the website the very same
-// routes run inside the page (src/web/local). What differs between the two comes in as a Host.
+// The routes of the app. On a computer a small server answers them (src/server/http.ts). In the demo of the website the
+// very same routes run inside the page (src/web/local). What differs between the two comes in as a Host.
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import {
@@ -7,6 +7,7 @@ import {
   type AppState, type Pack, type Settings, type VoiceStatus,
 } from '../shared/schema.ts';
 import type { Mark } from '../shared/cues.ts';
+import { later, t } from '../shared/i18n.ts';
 import type { Agents } from './agents.ts';
 import { importCards, type AnkiPreview } from './anki.ts';
 import { exportAll, exportForAnki, mergeAll } from './backup.ts';
@@ -15,13 +16,13 @@ import { clipStore, parseTranscript, videoId, type Found } from './clips.ts';
 import { uid, type DB } from './db.ts';
 import { HintError, jobRunner } from './jobs.ts';
 import { planStore } from './plan.ts';
-import { cardsPrompt, coach, feedbackPrompt, lessonPrompt, picksPrompt, planPrompt, queriesPrompt, turnPrompt } from './prompts.ts';
+import { cardsPrompt, coach, commonPrompt, feedbackPrompt, lessonPrompt, picksPrompt, planPrompt, queriesPrompt, turnPrompt } from './prompts.ts';
 import { talkStore, type Recordings } from './talks.ts';
 import { topicStore } from './topics.ts';
 
 export const VOICES = [
-  { id: 'af_heart', label: 'Heart (US, woman)' }, { id: 'am_michael', label: 'Michael (US, man)' },
-  { id: 'bf_emma', label: 'Emma (UK, woman)' }, { id: 'bm_george', label: 'George (UK, man)' },
+  { id: 'af_heart', name: 'Heart', from: later('US, woman') }, { id: 'am_michael', name: 'Michael', from: later('US, man') },
+  { id: 'bf_emma', name: 'Emma', from: later('UK, woman') }, { id: 'bm_george', name: 'George', from: later('UK, man') },
 ];
 
 /** What the place around the app can do. A computer has programs, files and a natural voice. A page has a browser. */
@@ -42,7 +43,7 @@ export type Host = {
   changed?: () => void;
 };
 
-export const missing = (c: Context) => c.json({ error: 'Not found.' }, 404);
+export const missing = (c: Context) => c.json({ error: t('Not found.') }, 404);
 export const body = async <T>(c: Context, schema: z.ZodType<T>): Promise<T> => schema.parse(await c.req.json().catch(() => null));
 export const failed = (e: Error, c: Context) => {
   if (e instanceof z.ZodError) return c.json({ error: z.prettifyError(e) }, 400);
@@ -58,7 +59,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
   const app = new Hono();
   app.onError(failed);
 
-  const me = () => { const p = plans.profile(); if (!p) throw new HintError('Answer the first questions before this.', 'Open the app and finish the setup.'); return p; };
+  const me = () => { const p = plans.profile(); if (!p) throw new HintError(t('Answer the first questions before this.'), t('Open the app and finish the setup.')); return p; };
   /** The natural voice only knows English. Every other language is read by the learner's browser. */
   const english = () => (plans.profile()?.target.code ?? 'en').startsWith('en');
   const speak = async (text: string, urgent = true) => (english() ? host.voice.speak(text, db.settings.get().voice, topics.pack()?.voice ?? 'af_heart', urgent) : null);
@@ -69,11 +70,11 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     on: host.on, profile: plans.profile(), plan: plans.current(), settings: db.settings.get(), voice: host.voice.status(), agent: await agent.current(),
     session: plans.open(), next: plans.next(), ...cards.counts(), week: plans.week(), ...host.state?.(),
   }));
-  app.get('/api/packs', c => c.json(packs.map(p => ({ id: p.id, title: p.title, description: p.description, target: p.target, topics: p.topics.map(t => ({ id: t.id, title: t.title, group: t.group })) }))));
+  app.get('/api/packs', c => c.json(packs.map(p => ({ id: p.id, title: p.title, description: p.description, target: p.target, purposes: p.purposes, topics: p.topics.map(x => ({ id: x.id, title: x.title, group: x.group })) }))));
   app.put('/api/profile', async c => { const p = await body(c, ProfileSchema); db.kv.set('profile', p); return c.json(p); });
 
   const SettingsPatch = z.object({
-    look: z.enum(LOOKS), agent: z.enum(['auto', 'claude', 'codex', 'openrouter', 'manual']), model: z.string().regex(/^[\w.:/-]{0,80}$/), voice: z.enum(VOICES.map(v => v.id) as [string, ...string[]]),
+    look: z.enum(LOOKS), agent: z.string().regex(/^[a-z]{2,20}$/), model: z.string().regex(/^[\w.:/~@+-]{0,120}$/), voice: z.enum(VOICES.map(v => v.id) as [string, ...string[]]),
     rate: z.number().min(0.5).max(1.3), newPerDay: z.number().int().min(0).max(50), retention: z.number().min(0.8).max(0.95),
     transcriber: z.enum(['auto', 'browser', 'local', 'type']), syncDir: z.string().max(500),
   }).partial();
@@ -85,17 +86,22 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     return c.json(saved);
   });
   app.get('/api/agents/used', c => c.json(agent.used()));
-  app.get('/api/setup', async c => c.json({ agents: await agent.list(c.req.query('fresh') === '1'), voices: VOICES, ...host.setup(c) }));
+  app.get('/api/setup', async c => c.json({ agents: await agent.list(c.req.query('fresh') === '1'), voices: VOICES.map(v => ({ id: v.id, label: `${v.name} (${t(v.from)})` })), ...host.setup(c) }));
 
   /* ---------- plan and sessions ---------- */
 
+  let planning = '';
   app.post('/api/plan', async c => {
     const { useAgent } = await body(c, z.object({ useAgent: z.boolean() })), p = me();
+    jobs.cancel(planning); // only the last request counts: an older one must not replace the plan when it is done
     if (!useAgent) return c.json({ plan: plans.save(plans.starter(p), 'starter') });
-    return c.json({ job: jobs.start('Building your plan', async ctx => {
+    const job = jobs.start(t('Building your plan'), async ctx => {
       const { data, by } = await agent.ask(ctx, 'plan', PlanDraftSchema, coach(p), planPrompt(p, topics.list(), plans.history()));
+      ctx.signal.throwIfAborted();
       return plans.save(data, by);
-    }) });
+    });
+    planning = job.id;
+    return c.json({ job });
   });
   app.post('/api/sessions', async c => { const { short } = await body(c, z.object({ short: z.boolean() })); const s = plans.start(short, cards.counts()); return s ? c.json(s) : missing(c); });
   app.post('/api/sessions/:id/block', async c => {
@@ -110,12 +116,12 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
   app.post('/api/topics', async c => c.json(topics.create({ ...await body(c, z.object({ title: z.string().trim().min(2).max(120), notes: z.string().max(4000).default('') })), source: 'you' })));
   app.delete('/api/topics/:id', c => { topics.remove(c.req.param('id')!); return c.json({ ok: true }); });
   app.post('/api/topics/:id/lesson', c => {
-    const t = topics.get(c.req.param('id')!), p = me();
-    if (!t) return missing(c);
-    return c.json(jobs.start(`Writing a lesson about ${t.title}`, async ctx => {
-      const { data, by } = await agent.ask(ctx, 'lesson', LessonSchema, coach(p), lessonPrompt(t));
+    const topic = topics.get(c.req.param('id')!), p = me();
+    if (!topic) return missing(c);
+    return c.json(jobs.start(t('Writing a lesson about {topic}', { topic: topic.title }), async ctx => {
+      const { data, by } = await agent.ask(ctx, 'lesson', LessonSchema, coach(p), lessonPrompt(p, topic));
       for (const s of [...data.scenes.map(x => x.say), ...data.phrases.map(x => x.text)]) void speak(s, false).catch(() => {}); // ready before the learner presses play
-      return topics.saveLesson(t.id, data, by);
+      return topics.saveLesson(topic.id, data, by);
     }));
   });
 
@@ -127,8 +133,8 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     return c.json(b.cards.map(p => cards.fromPhrase(p, { source: b.source, topicId: b.topicId })));
   });
   app.post('/api/cards/draft', async c => {
-    const { notes } = await body(c, z.object({ notes: z.string().trim().min(3).max(12_000) })), p = me();
-    return c.json(jobs.start('Writing your cards', async ctx => (await agent.ask(ctx, 'cards', CardDraftsSchema, coach(p), cardsPrompt(notes))).data));
+    const { notes } = await body(c, z.object({ /** without notes: the most used words of the language */ notes: z.string().trim().min(3).max(12_000).optional() })), p = me();
+    return c.json(jobs.start(t('Writing your cards'), async ctx => (await agent.ask(ctx, 'cards', CardDraftsSchema, coach(p), notes ? cardsPrompt(p, notes) : commonPrompt(p, cards.sentences(120)))).data));
   });
   app.patch('/api/cards/:id', async c => {
     const text = z.string().max(4000), saved = cards.edit(c.req.param('id')!, await body(c, z.object({ front: text.min(1), hint: text, back: text.min(1), note: text, deck: text, suspended: z.boolean() }).partial()));
@@ -152,23 +158,23 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
   })))));
   app.put('/api/talks/:id/audio', async c => {
     const bytes = new Uint8Array(await c.req.arrayBuffer());
-    if (bytes.length > 60 * 1024 * 1024) return c.json({ error: 'This recording is too large.' }, 413);
+    if (bytes.length > 60 * 1024 * 1024) return c.json({ error: t('This recording is too large.') }, 413);
     return await talks.setAudio(c.req.param('id')!, c.req.header('content-type') ?? '', bytes) ? c.json({ ok: true }) : missing(c);
   });
   app.get('/api/talks/:id/audio', c => { const name = talks.audioFile(c.req.param('id')!); return name ? host.recordings.send(c, name) : missing(c); });
   app.put('/api/talks/:id/transcript', async c => { talks.setTranscript(c.req.param('id')!, (await body(c, z.object({ transcript: z.string().max(20_000) }))).transcript); return c.json({ ok: true }); });
   app.delete('/api/talks/:id', c => { talks.remove(c.req.param('id')!); return c.json({ ok: true }); });
   app.post('/api/talks/:id/feedback', c => {
-    const t = talks.get(c.req.param('id')!), p = me();
-    if (!t) return missing(c);
-    return c.json(jobs.start('Listening to what you said', async ctx => {
-      const { data } = await agent.ask(ctx, 'feedback', FeedbackSchema, coach(p), feedbackPrompt(t));
-      return talks.setFeedback(t.id, data);
+    const talk = talks.get(c.req.param('id')!), p = me();
+    if (!talk) return missing(c);
+    return c.json(jobs.start(t('Listening to what you said'), async ctx => {
+      const { data } = await agent.ask(ctx, 'feedback', FeedbackSchema, coach(p), feedbackPrompt(p, talk));
+      return talks.setFeedback(talk.id, data);
     }));
   });
   app.post('/api/turn', async c => {
     const { roleplay, turns } = await body(c, z.object({ roleplay: RoleplaySchema, turns: z.array(z.object({ who: z.enum(['you', 'partner']), text: z.string().max(4000) })).max(40) })), p = me();
-    return c.json(jobs.start(`${roleplay.partner} is thinking`, async ctx => (await agent.ask(ctx, 'roleplay', TurnSchema, coach(p), turnPrompt(roleplay, turns))).data));
+    return c.json(jobs.start(t('{name} is thinking', { name: roleplay.partner }), async ctx => (await agent.ask(ctx, 'roleplay', TurnSchema, coach(p), turnPrompt(roleplay, turns))).data));
   });
 
   /* ---------- clips from real speakers ---------- */
@@ -176,22 +182,22 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
   app.get('/api/clips', c => c.json(clips.list()));
   app.post('/api/clips', async c => {
     const b = await body(c, z.object({ url: z.string().max(500), topicId: z.string().nullable().default(null) })), id = videoId(b.url);
-    if (!id) return c.json({ error: 'That is not a YouTube link.' }, 400);
+    if (!id) return c.json({ error: t('That is not a YouTube link.') }, 400);
     const info = await host.youtube.lookup(id);
-    return info ? c.json(clips.add({ videoId: id, ...info, topicId: b.topicId })) : c.json({ error: 'This video does not exist or cannot be played outside YouTube.' }, 400);
+    return info ? c.json(clips.add({ videoId: id, ...info, topicId: b.topicId })) : c.json({ error: t('This video does not exist or cannot be played outside YouTube.') }, 400);
   });
   app.post('/api/clips/find', async c => {
-    const t = topics.get((await body(c, z.object({ topicId: z.string() }))).topicId), p = me();
-    if (!t) return missing(c);
-    return c.json(jobs.start(`Finding videos about ${t.title}`, async ctx => {
-      const { queries } = (await agent.ask(ctx, 'videos', QueriesSchema, coach(p), queriesPrompt(t.title, t.outcome))).data;
+    const topic = topics.get((await body(c, z.object({ topicId: z.string() }))).topicId), p = me();
+    if (!topic) return missing(c);
+    return c.json(jobs.start(t('Finding videos about {topic}', { topic: topic.title }), async ctx => {
+      const { queries } = (await agent.ask(ctx, 'videos', QueriesSchema, coach(p), queriesPrompt(p, topic.title, topic.outcome))).data;
       const found = new Map<string, Found>((await Promise.all(queries.map(q => host.youtube.search(q, ctx.signal)))).flat().map(v => [v.id, v]));
       if (!found.size) return { clips: [], queries };
-      const { picks } = (await agent.ask(ctx, 'videos', PicksSchema, coach(p), picksPrompt(t.title, [...found.values()]))).data;
+      const { picks } = (await agent.ask(ctx, 'videos', PicksSchema, coach(p), picksPrompt(topic.title, [...found.values()]))).data;
       const added = [];
       for (const pick of picks) {
         const v = found.get(pick.id), info = v && await host.youtube.lookup(v.id); // an id the agent made up is dropped here
-        if (v && info) added.push(clips.add({ videoId: v.id, ...info, seconds: v.seconds, topicId: t.id, why: pick.why, focus: pick.focus }));
+        if (v && info) added.push(clips.add({ videoId: v.id, ...info, seconds: v.seconds, topicId: topic.id, why: pick.why, focus: pick.focus }));
       }
       return { clips: added, queries };
     }));
@@ -199,7 +205,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
   app.patch('/api/clips/:id', async c => {
     const b = await body(c, z.object({ title: z.string().trim().min(1).max(200), channel: z.string().trim().max(120), transcript: z.string().max(400_000), loopStart: z.number().min(0), loopEnd: z.number().min(0) }).partial());
     const segments = b.transcript === undefined ? undefined : parseTranscript(b.transcript);
-    if (segments && !segments.length) return c.json({ error: 'No timestamps found. On YouTube, open "Show transcript" and copy everything, including the times.' }, 400);
+    if (segments && !segments.length) return c.json({ error: t('No times found. On YouTube, open "Show transcript" and copy everything, including the times.') }, 400);
     const { transcript: _, ...rest } = b, clip = clips.edit(c.req.param('id')!, { ...rest, segments });
     return clip ? c.json(clip) : missing(c);
   });
@@ -214,7 +220,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
   /** Speaks ahead of time, so the next line starts at once. */
   app.post('/api/voice/prepare', async c => {
     const { texts } = await body(c, z.object({ texts: z.array(z.string().min(1).max(4000)).max(40) }));
-    for (const t of texts) void speak(t, false).catch(() => {});
+    for (const text of texts) void speak(text, false).catch(() => {});
     return c.json({ ok: true });
   });
 
@@ -232,18 +238,18 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     if (name) return host.anki.profiles().includes(name) ? c.json(keepPreview(await host.anki.readProfile(name))) : missing(c);
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     try { return c.json(keepPreview(await host.anki.readPackage(bytes))); }
-    catch (e) { return c.json({ error: /Anki/.test((e as Error).message) ? (e as Error).message : 'This file could not be read. Export it from Anki as .apkg or .colpkg.' }, 400); }
+    catch (e) { return c.json({ error: e instanceof HintError ? e.message : t('This file could not be read. Export it from Anki as .apkg or .colpkg.') }, 400); }
   });
   app.post('/api/anki/import', async c => {
     const b = await body(c, z.object({ token: z.string(), keepSchedule: z.boolean(), decks: z.array(z.string()).optional() })), p = previews.get(b.token);
-    if (!p) return c.json({ error: 'Open the file again.' }, 409);
+    if (!p) return c.json({ error: t('Open the file again.') }, 409);
     return c.json(importCards(db, b.decks ? p.cards.filter(x => b.decks!.includes(x.deck)) : p.cards, b.keepSchedule));
   });
   const stamp = () => new Date().toISOString().slice(0, 10);
-  app.get('/api/export/backup', c => { c.header('Content-Disposition', `attachment; filename="backup-${stamp()}.learnwithyouragent.json"`); db.local.set('lastBackup', Date.now()); return c.json(exportAll(db)); });
+  app.get('/api/export/backup', c => { c.header('Content-Disposition', `attachment; filename="backup-${stamp()}.learnwithyouragent.json"`); return c.json(exportAll(db)); });
   app.get('/api/export/anki', c => c.body(exportForAnki(db), 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="learnwithyouragent-cards-${stamp()}.txt"` }));
   app.post('/api/import/backup', async c => {
-    try { return c.json({ changed: mergeAll(db, await c.req.json()) }); } catch (e) { return c.json({ error: e instanceof SyntaxError ? 'This is not a Learn With Your Agent backup.' : (e as Error).message }, 400); }
+    try { return c.json({ changed: mergeAll(db, await c.req.json()) }); } catch (e) { return c.json({ error: e instanceof HintError ? e.message : t('This is not a Learn With Your Agent backup.') }, 400); }
   });
 
   /* ---------- jobs ---------- */

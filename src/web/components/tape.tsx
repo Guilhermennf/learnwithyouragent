@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { BLOCK_INFO } from '../../shared/drills.ts';
+import { t } from '../../shared/i18n.ts';
 import { BLOCKS, type Block } from '../../shared/schema.ts';
 import { useFile } from '../lib/files.ts';
 import { playUrl } from '../lib/say.ts';
@@ -13,7 +14,7 @@ export function SessionTape({ minutes, done = {}, at }: { minutes: Record<Block,
       {BLOCKS.filter(b => minutes[b] > 0).map(b => (
         <li key={b} className={`tape-${b}`} style={{ flexGrow: minutes[b] }} data-done={done[b] !== undefined} data-at={at === b}>
           <span className="tape-bar" />
-          <span className="tape-name">{done[b] !== undefined && <Icon name="check" size={16} />}{BLOCK_INFO[b].name}</span><span className="tape-min">{minutes[b]} min</span>
+          <span className="tape-name">{done[b] !== undefined && <Icon name="check" size={16} />}{t(BLOCK_INFO[b].name)}</span><span className="tape-min">{t('{n} min', { n: minutes[b] })}</span>
         </li>
       ))}
     </ol>
@@ -62,7 +63,7 @@ export function Recording({ url: from, seconds, label }: { url: string; seconds:
   };
   const played = at === null ? -1 : at / Math.max(0.1, total.current) * bars.length;
   return (
-    <button type="button" className="recording" onClick={toggle} aria-label={`${at === null ? 'Play' : 'Stop'} ${label}`}>
+    <button type="button" className="recording" onClick={toggle} aria-label={`${at === null ? t('Play') : t('Stop')}: ${label}`}>
       <Icon name={at === null ? 'play' : 'stop'} size={18} />
       <span className="recording-bars" ref={strip} aria-hidden="true">{bars.map((b, i) => <i key={i} data-on={i <= played} style={{ height: `${Math.max(8, b * 100)}%` }} />)}</span>
       <span className="mono">{clock(at ?? total.current)}</span>

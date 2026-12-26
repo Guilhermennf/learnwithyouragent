@@ -1,7 +1,7 @@
 {
   "name": "Learn With Your Agent",
   "short_name": "Learn",
-  "description": "Speak English at work, with the AI agent you already have.",
+  "description": "Learn a language by speaking it, with the AI you already use.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f2f2f7",

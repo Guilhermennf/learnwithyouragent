@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { direction } from '../../shared/i18n.ts';
 import type { AgentStatus, AppState, Job } from '../../shared/schema.ts';
 import { api, ApiError, follow } from './api.ts';
-import { place } from './place.ts';
 
 type App = { state: AppState; refresh: () => Promise<void>; toast: (text: string) => void };
 const AppContext = createContext<App | null>(null);
@@ -18,7 +18,7 @@ export function AppProvider({ children, pair, loading }: { children: ReactNode; 
     document.addEventListener('visibilitychange', onFocus);
     return () => document.removeEventListener('visibilitychange', onFocus);
   }, [refresh]);
-  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 3500); return () => clearTimeout(t); }, [note]);
+  useEffect(() => { if (!note) return; const hide = setTimeout(() => setNote(''), 3500); return () => clearTimeout(hide); }, [note]);
   const value = useMemo(() => state && { state, refresh, toast: setNote }, [state, refresh]);
   if (error?.status === 401) return pair;
   if (!value) return loading(error);
@@ -46,9 +46,12 @@ export function useJob<T>() {
 }
 
 /** Signing in happens in a window of the agent itself, never on our own screen. */
+/** For a sentence in the language that the person learns, whatever language the page is in. */
+export const useSaid = () => { const lang = useApp().state.profile?.target.code; return { lang, dir: lang && direction(lang) }; };
+
 export function useSignIn() {
   const { run, ...rest } = useJob<AgentStatus>();
-  return { ...rest, signIn: (agent: string) => { place.openSignIn?.(agent); return run(() => api<Job>(`/agents/${agent}/sign-in`, { method: 'POST' })); } };
+  return { ...rest, signIn: (agent: string) => run(() => api<Job>(`/agents/${agent}/sign-in`, { method: 'POST' })) };
 }
 
 /* ---------- routes ---------- */
