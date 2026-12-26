@@ -56,7 +56,7 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
     on: 'computer', agents: agent, voice: { status: voice.status, speak: speech }, youtube: { lookup, search },
     recordings: { ...recordingsFolder, send: (c, name) => sendFile(c, recordingFile(name)) },
     anki: { profiles: () => findProfiles().map(p => p.name), readProfile: name => readProfile(findProfiles().find(p => p.name === name)!.file), readPackage },
-    setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, mcp: `node --disable-warning=ExperimentalWarning "${CLI}" mcp` }),
+    setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, mcp: `"${process.execPath}" --disable-warning=ExperimentalWarning "${CLI}" mcp` }),
     check: (changes, c) => (!changes.syncDir ? null : gate.here(c) ? sync.check(changes.syncDir) : t('Choose the sync folder on the computer.')),
     changed: () => { setTimeout(() => sync.run(), 200); },
   });

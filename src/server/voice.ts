@@ -1,9 +1,11 @@
 import { fork, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { unzipSync } from 'fflate';
 import { HintError } from '../core/jobs.ts';
 import type { Mark } from '../shared/cues.ts';
 import { later, t } from '../shared/i18n.ts';
@@ -115,6 +117,19 @@ const sizeOf = async (dir: string) => {
   return bytes;
 };
 
+/** The app that people download has npm in one file next to its Node.js. As 1,500 small files it would make unpacking the app slow. */
+function unpackNpm() {
+  const packed = join(dirname(process.execPath), 'npm.zip');
+  if (!existsSync(packed)) return null;
+  const folder = mkdtempSync(join(tmpdir(), 'learnwithyouragent-npm-'));
+  for (const [name, data] of Object.entries(unzipSync(readFileSync(packed)))) {
+    const file = join(folder, name);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, data);
+  }
+  return folder;
+}
+
 /** A separate, optional install, so the app itself stays small. It starts with a button in Settings, or with `learnwithyouragent voice`. */
 export async function installVoice(report: (step: string, part: number) => void, signal?: AbortSignal) {
   mkdirSync(paths.voice, { recursive: true });
@@ -123,7 +138,8 @@ export async function installVoice(report: (step: string, part: number) => void,
   // Neither npm nor the model loader says how far it is, but both write to this folder while they download.
   const watch = async () => { while (busy) { part = Math.max(part, Math.min(0.99, await sizeOf(paths.voice) / WHOLE)); if (busy) report(step, part); await sleep(1000, undefined, { ref: false }); } };
   void watch();
-  const npm = findNpm(), models = worker('download'), next = (name: string) => { signal?.throwIfAborted(); report(step = name, part); };
+  const unpacked = unpackNpm(), npm = unpacked ? { file: process.execPath, prefix: [join(unpacked, 'bin', 'npm-cli.js')] } : findNpm();
+  const models = worker('download'), next = (name: string) => { signal?.throwIfAborted(); report(step = name, part); };
   signal?.addEventListener('abort', models.stop, { once: true });
   try {
     if (!npm) throw new HintError(t('npm was not found. It normally comes with Node.js.'), t('Install Node.js again from nodejs.org, then try again.'));
@@ -145,5 +161,9 @@ export async function installVoice(report: (step: string, part: number) => void,
     if (signal?.aborted || e instanceof HintError) throw e;
     const said = (e as Error).message, again = t('Try again. It continues from what is already there.');
     throw new HintError(t('The install stopped: {problem}', { problem: said.slice(0, 300) }), /ENOSPC|no space/i.test(said) ? t('Your disk is full. This needs about 600 MB.') : /ENOTFOUND|EAI_AGAIN|ECONN|ETIMEDOUT|network|fetch|request|socket/i.test(said) ? `${t('Check your internet connection.')} ${again}` : again);
-  } finally { busy = false; models.stop(); }
+  } finally {
+    busy = false;
+    models.stop();
+    if (unpacked) rmSync(unpacked, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
 }

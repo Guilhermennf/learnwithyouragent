@@ -12,32 +12,31 @@
   },
   "files": [
     "dist",
-    "packs"
+    "packs",
+    "locales"
   ],
-  "dependencies": {
+  "devDependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/inter": "^5.3.2",
     "@hono/node-server": "^2.2.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "fflate": "^0.8.4",
-    "hono": "^5.0.5",
-    "i18next": "^27.2.17",
-    "ts-fsrs": "^6.0.1",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@fontsource-variable/inter": "^5.3.2",
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "fflate": "^0.8.4",
+    "hono": "^5.0.5",
+    "i18next": "^27.2.17",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0",
+    "ts-fsrs": "^6.0.1",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "zod": "^4.6.7"
   },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning scripts/start.js",
@@ -49,7 +48,7 @@
     "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.ts\"",
     "eval": "node --disable-warning=ExperimentalWarning evals/run.ts",
     "test:e2e": "npm run site && node --disable-warning=ExperimentalWarning --test \"e2e/*.test.ts\"",
-    "build": "vite build --logLevel warn && tsc -p tsconfig.build.json",
+    "build": "vite build --logLevel warn && vite build --mode server --logLevel warn",
     "site": "vite build --mode site --logLevel warn",
     "site:look": "vite preview --mode site",
     "demo": "node --disable-warning=ExperimentalWarning scripts/demo.ts",

@@ -1,4 +1,4 @@
-// The start files, run the way a double-click runs them. RELEASE points at an unpacked .zip to test that one instead of this folder.
+// The start files, run the way a double-click runs them. RELEASE points at an unpacked .zip, which has to start on a computer without Node.js.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -7,10 +7,11 @@ import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const windows = process.platform === 'win32', folder = resolve(process.env.RELEASE ?? '.'), home = mkdtempSync(join(tmpdir(), 'start-test-')), port = 20_000 + Math.floor(Math.random() * 20_000);
+const windows = process.platform === 'win32', release = process.env.RELEASE, folder = resolve(release ?? '.'), home = mkdtempSync(join(tmpdir(), 'start-test-')), port = 20_000 + Math.floor(Math.random() * 20_000);
 const { PATH: _, Path: __, ...rest } = process.env, path = process.env.PATH ?? process.env.Path;
+const bare = windows ? join(process.env.SystemRoot!, 'System32') : '/usr/bin:/bin';
 
-function start(PATH = path) {
+function start(PATH = release ? bare : path) {
   const env = { ...rest, PATH, LEARNWITHYOURAGENT_HOME: home }, args = ['--no-open', '--port', String(port)];
   const child = windows ? spawn('cmd.exe', ['/d', '/s', '/c', `""${join(folder, 'start.cmd')}" ${args.join(' ')}"`], { env, windowsHide: true, windowsVerbatimArguments: true }) : spawn(join(folder, 'start.command'), args, { env });
   let said = '';
@@ -36,8 +37,8 @@ test('a double-click starts the app, and a second one finds it', { timeout: 180_
   assert.match(again.said(), new RegExp(`already running at http://localhost:${port}`));
 });
 
-test('without Node.js it says what to install', async () => {
-  const app = start(windows ? join(process.env.SystemRoot!, 'System32') : '/usr/bin:/bin');
+test('without Node.js it says what to install', { skip: release && 'Node.js is inside' }, async () => {
+  const app = start(bare);
   opened.push(app);
   assert.equal(await app.ended, 1);
   assert.match(app.said(), /The app needs Node\.js, a free program\./);
