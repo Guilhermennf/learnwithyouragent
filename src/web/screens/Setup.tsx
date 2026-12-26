@@ -56,9 +56,9 @@ export function Setup({ onClose }: { onClose?: () => void }) {
       if (r.plan ?? await run(async () => r.job!)) await done(t('Your plan is ready.'));
     } catch (e) { setError(e as ApiError); }
   };
-  /** With an AI at hand the plan starts at once. Without one, connecting it comes first. */
+  /** With an AI at hand the plan starts at once. Without one, connecting it comes first. The demo only acts as if it had one, so it takes the ready-made plan. */
   const ready = state.agent?.state === 'ready' && state.agent.id !== 'manual';
-  const next = async () => { setError(null); try { await save(); await refresh(); if (ready) await build(true); else setStep('agent'); } catch (e) { setError(e as ApiError); } };
+  const next = async () => { setError(null); try { await save(); await refresh(); if (ready) await build(state.on === 'computer'); else setStep('agent'); } catch (e) { setError(e as ApiError); } };
   const instead = async () => { if (job) await api(`/jobs/${job.id}`, { method: 'DELETE' }).catch(() => {}); await build(false); };
 
   const problem = <><Problem error={error} /><JobPanel job={null} error={jobError} onRetry={() => void build(true)} /></>;

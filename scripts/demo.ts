@@ -47,7 +47,7 @@ try {
           writeFileSync(to, Buffer.from(data, 'base64'));
         };
         // What people see before they press play.
-        if (shape === 'wide') await picture(`site/demo.${language}.jpg`, 'demo.draw(0)', 1920, 1080, 2 / 3);
+        if (shape === 'wide') await picture(`site/demo.${language}.jpg`, 'demo.draw(1.5)', 1920, 1080, 2 / 3);
         if (shape === 'wide' && language === 'en') {
           await picture('site/preview.png', 'demo.picture("link")', 1200, 630);
           await picture('docs/images/demo.jpg', 'demo.picture("readme")', 1920, 1080, 5 / 6);

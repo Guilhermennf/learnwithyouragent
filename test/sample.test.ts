@@ -11,14 +11,13 @@ import { NO_RECORDINGS, talkStore } from '../src/core/talks.ts';
 import { topicStore } from '../src/core/topics.ts';
 import { loadPacks } from '../src/server/packs.ts';
 
-test('the invented learner opens on every day of the week, in the middle of a plan', () => {
+test('the invented learner opens on every day of the week, at the start of a topic', () => {
   assert.deepEqual(ProfileSchema.parse(SAMPLE_PROFILE), SAMPLE_PROFILE);
   const db = openFile(':memory:'), topics = topicStore(db, loadPacks()), plans = planStore(db, topics), cards = cardStore(db), talks = talkStore(db, NO_RECORDINGS);
   const now = Date.now();
   assert.ok(mergeAll(db, sampleBackup(now)) > 40);
   const next = plans.next()!;
-  assert.equal(next.topicId, 'incidents');
-  assert.equal(next.drill, '432');
+  assert.deepEqual([next.topicId, next.unit, next.step, next.drill], ['explain-a-system', 2, 0, 'talk'], 'a lesson and one talk, the easiest session to look at');
   assert.ok(plans.current()!.units.every(u => topics.get(u.topicId)?.lesson), 'every topic of the plan has a lesson');
   assert.deepEqual(cards.counts(), { due: 5, fresh: 3 });
   assert.equal(talks.list().length, 11);

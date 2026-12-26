@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { t } from '../../shared/i18n.ts';
 import type { Job } from '../../shared/schema.ts';
 import { api, type ApiError } from '../lib/api.ts';
-import { useApp, useSignIn } from '../lib/app.tsx';
+import { go, useApp, useSignIn } from '../lib/app.tsx';
 import { Button, Problem } from './ui.tsx';
 
 /** What your agent is doing right now. In copy-and-paste mode it carries the request out and the answer back in. */
 export function JobPanel({ job, error, onRetry }: { job: Job | null; error?: ApiError | null; onRetry?: () => void }) {
-  const [now, setNow] = useState(Date.now());
+  const { state } = useApp(), [now, setNow] = useState(Date.now());
   useEffect(() => { if (!job) return; const tick = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(tick); }, [!job]);
+  // The demo has no AI, so trying again would never help. The talks of the invented learner show what an answer looks like.
+  if (!job && error && state.on === 'demo') return <Problem error={error} onRetry={() => go('/progress')} action={t('See an example')} />;
   if (!job) return !error ? null : error.signIn && onRetry ? <SignedOut agent={error.signIn} error={error} onDone={onRetry} /> : <Problem error={error} onRetry={onRetry} />;
   const cancel = () => void api(`/jobs/${job.id}`, { method: 'DELETE' }).catch(() => {});
   if (job.status === 'paste') return <PasteJob key={job.prompt} job={job} onCancel={cancel} />;
