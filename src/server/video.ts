@@ -65,6 +65,12 @@ type Drawing = {
   frames: number; /** draws one picture in the page, and says whether anything changed */ picture: (frame: number) => string;
   sound: string[]; /** ffmpeg filters that make [a] out of the sounds, which are the inputs from 1 on */ mix: string[]; output: string[]; signal?: AbortSignal; progress: (text: string) => void;
 };
+/**
+ * An iPhone refuses files that a computer plays without a word. So: four reference frames at most, which is what level 4.0
+ * allows, and plain colour marks. The pictures from the browser carry a colour profile, and it has to stay out of the file.
+ */
+const PLAYS_ANYWHERE = ['-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.0', '-refs', '4', '-c:a', 'aac', '-ac', '2', '-ar', '48000', '-b:a', '128k'];
+
 /** A page draws, ffmpeg writes the file. The demo videos of this project are made with it too. */
 export async function draw({ ffmpeg, size, url, browser = [], ready, prepare, frames, picture, sound, mix, output, signal, progress }: Drawing) {
   const opened = await Promise.allSettled(Array.from({ length: PAINTERS }, () => openPage(url, { ...size, args: browser })));
@@ -72,8 +78,8 @@ export async function draw({ ffmpeg, size, url, browser = [], ready, prepare, fr
   if (!pages.length) throw (opened[0] as PromiseRejectedResult).reason;
   const encoder = spawn(ffmpeg, [
     '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', 'pipe:0', ...sound.flatMap(file => ['-i', file]),
-    '-filter_complex', ['[0:v]scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p[v]', ...mix].join(';'),
-    '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', ...output,
+    '-filter_complex', ['[0:v]scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p,sidedata=mode=delete,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709[v]', ...mix].join(';'),
+    '-map', '[v]', '-map', '[a]', ...PLAYS_ANYWHERE, '-movflags', '+faststart', ...output,
   ], { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true });
   let log = '', ended = false;
   encoder.stderr!.on('data', d => { log = (log + d).slice(-2000); });
