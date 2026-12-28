@@ -8,7 +8,7 @@ const DAY = 86_400_000, HOUR = 3_600_000;
 
 export const SAMPLE_PROFILE: Profile = {
   subject: 'English for software engineers', packId: 'english-for-software-engineers', target: { code: 'en-US', name: 'English' }, native: { code: 'pt-BR', name: 'Portuguese' },
-  level: 'B1', purposes: ['software', 'interview'], explain: 'target', struggles: ['freeze', 'structure', 'mistakes'], goal: 'Join a team that works in English', stuck: '', role: 'Backend developer', topics: [], minutes: 30, sessionsPerUnit: 5,
+  level: 'B1', purposes: ['software'], explain: 'target', struggles: ['freeze', 'structure', 'mistakes'], goal: 'Speak up in meetings with people from other countries', stuck: '', role: 'Backend developer', topics: [], minutes: 30, sessionsPerUnit: 5,
 };
 
 const PLAN = {
@@ -22,7 +22,7 @@ const PLAN = {
     { topicId: 'stand-ups', title: 'Stand-ups and quick updates', why: 'You do this every morning.', outcome: 'Give a clear update in 45 seconds: done, next, blocked' },
     { topicId: 'incidents', title: 'Bugs, incidents and postmortems', why: 'You are on call twice a month.', outcome: 'Report what broke, who is affected and what happens next' },
     { topicId: 'explain-a-system', title: 'Explain how a system works', why: 'New people ask you about the payment service.', outcome: 'Walk someone through a system from the big picture down to one request' },
-    { topicId: 'tell-me-about-yourself', title: 'Interview: tell me about yourself', why: 'It is the first question in every interview.', outcome: 'Introduce yourself in 90 seconds with one proof of impact' },
+    { topicId: 'meetings', title: 'Speak up in meetings', why: 'You know what to say, but somebody else is faster.', outcome: 'Step in, ask for clarity and disagree politely in a fast meeting' },
   ],
 };
 
