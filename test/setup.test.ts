@@ -2,7 +2,7 @@
 import { home } from './home.ts';
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -92,16 +92,19 @@ test('the command fits the shell that most AIs use', () => {
   assert.equal(commandLine(['/Users/maria/My app/start.command', 'setup'], false), '"/Users/maria/My app/start.command" setup');
 });
 
-test('a double-click on the icon opens the app, and the icon moves along with a new version', async () => {
+test('a double-click on the icon opens the app, and the icon moves along with a new version', async t => {
   const db = openFile(':memory:'), desktop = desk('desktop'), old = join(desktop, process.platform === 'win32' ? 'old.cmd' : 'old.command');
   writeFileSync(old, '#!/bin/bash\necho it started', { mode: 0o755 });
   const before = desktopIcon(db, { desktop, start: old }), now = desktopIcon(db, { desktop }), start = startFile()!;
   assert.equal(before.there(), false);
   const file = (await before.make())!;
   assert.deepEqual([before.there(), readdirSync(desktop).length], [true, 2]);
-  const seen = (path: string) => (process.platform === 'linux' ? path.replaceAll('$', '\\\\$').replaceAll('%', '%%') : process.platform === 'darwin' ? path.replaceAll("'", `'\\''`) : path);
+  const seen = (path: string) => (process.platform === 'linux' ? path.replaceAll('$', '\\\\$').replaceAll('%', '%%') : process.platform === 'darwin' ? path.replaceAll("'", `'\\''`) : realpathSync.native(path)); // Windows keeps the long name of a folder
   assert.ok(leadsTo(file).includes(seen(old)), leadsTo(file));
-  if (process.platform === 'darwin') assert.equal(execFileSync(file, { encoding: 'utf8' }).trim(), 'it started');
+  if (process.platform === 'darwin') {
+    assert.equal(execFileSync(file, { encoding: 'utf8' }).trim(), 'it started');
+    t.diagnostic(`what this Mac knows about the picture: ${execFileSync('/usr/bin/xattr', [file], { encoding: 'utf8' }).trim().split('\n').join(', ') || 'nothing'}`);
+  }
   await now.follow(); // somebody opened the start file of a newer version
   assert.ok(leadsTo(file).includes(seen(start)), leadsTo(file));
   assert.equal(readdirSync(desktop).length, 2, 'it is still one icon');

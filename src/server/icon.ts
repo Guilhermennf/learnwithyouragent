@@ -43,7 +43,7 @@ async function mac(start: string, desktop = join(homedir(), 'Desktop')) {
   const file = join(desktop, `${NAME}.command`);
   await program(file, `#!/bin/bash\n# Opens the app, which is in another folder. You can move this file, or delete it.\nexec ${quote(start)}\n`);
   // It works with any picture. This one only looks better than the one that every script has.
-  await run('osascript', ['-l', 'JavaScript', '-e', 'ObjC.import("AppKit"); function run([picture, file]) { $.NSWorkspace.sharedWorkspace.setIconForFileOptions($.NSImage.alloc.initWithContentsOfFile(picture), file, 0); }', picture('icon-512.png'), file], { timeout: 30_000 }).catch(() => {});
+  await run('/usr/bin/osascript', ['-l', 'JavaScript', '-e', 'ObjC.import("AppKit"); function run([picture, file]) { $.NSWorkspace.sharedWorkspace.setIconForFileOptions($.NSImage.alloc.initWithContentsOfFile(picture), file, 0); }', picture('icon-512.png'), file], { timeout: 30_000 }).catch(() => {});
   return file;
 }
 
