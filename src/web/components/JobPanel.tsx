@@ -3,7 +3,7 @@ import { t } from '../../shared/i18n.ts';
 import type { Job } from '../../shared/schema.ts';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp, useSignIn } from '../lib/app.tsx';
-import { Button, Problem } from './ui.tsx';
+import { Button, CopyPrompt, Problem } from './ui.tsx';
 
 /** What your agent is doing right now. In copy-and-paste mode it carries the request out and the answer back in. */
 export function JobPanel({ job, error, onRetry }: { job: Job | null; error?: ApiError | null; onRetry?: () => void }) {
@@ -32,17 +32,15 @@ function SignedOut({ agent, error, onDone }: { agent: string; error: ApiError; o
 }
 
 function PasteJob({ job, onCancel }: { job: Job; onCancel: () => void }) {
-  const [text, setText] = useState(''), [copied, setCopied] = useState(false);
-  const copy = async () => { try { await navigator.clipboard.writeText(job.prompt!); setCopied(true); } catch { setCopied(false); } };
+  const [text, setText] = useState('');
   return (
     <div className="paste">
       <p><strong>{job.label}</strong></p>
       {job.note && <p className="problem" role="alert">{job.note}</p>}
       <ol>
         <li>
-          <p>{t('Copy this request and send it to your chatbot.')}</p>
-          <textarea readOnly rows={4} dir="ltr" value={job.prompt} aria-label={t('Request for your chatbot')} onFocus={e => e.target.select()} />
-          <Button small look={copied ? 'line' : 'solid'} icon={copied ? 'check' : undefined} onClick={copy}>{copied ? t('Copied') : t('Copy request')}</Button>
+          <p>{t('Copy this prompt and send it to your chatbot.')}</p>
+          <CopyPrompt text={job.prompt!} />
         </li>
         <li>
           <p>{t('Paste the whole answer here.')}</p>

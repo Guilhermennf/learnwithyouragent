@@ -67,6 +67,8 @@ npm test
 
 [How it is built](docs/architecture.md) explains the decisions behind this.
 
+The prompt that people give to their own AI is in `src/shared/request.ts`. What the app then tells that AI is `setupGuide` in `src/core/prompts.ts`: see it with `node src/server/cli.ts setup`. `README.md` shows the same prompt, and a test compares the two.
+
 While you work, Node.js runs the TypeScript files directly. That is why imports end in `.ts`, and why `enum` and `namespace` are not used.
 
 ## Words on the screen

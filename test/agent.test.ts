@@ -2,13 +2,14 @@ import { home, lesson, profile, standIn } from './home.ts';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { agents, agentSchema, parseAnswer, type Adapter, type Answer } from '../src/core/agents.ts';
 import { exportAll } from '../src/core/backup.ts';
 import { cardsPrompt } from '../src/core/prompts.ts';
-import { programs, signIn } from '../src/server/agent/programs.ts';
+import { install, programs, signIn } from '../src/server/agent/programs.ts';
 import { unixScript, windowsStart } from '../src/server/agent/terminal.ts';
 import { openFile } from '../src/server/sqlite.ts';
 import { jobRunner } from '../src/core/jobs.ts';
@@ -165,8 +166,8 @@ test('learner text cannot close its data block and pose as instructions', () => 
 });
 
 /** Signed in as soon as its own sign-in ran. */
-const fakeClaude = () => { ensureFolders(); return standIn('claude', `const fs = require('node:fs'), flag = require('node:path').join(__dirname, 'signed-in'), args = process.argv.slice(2).join(' ');
-if (args === 'auth login') fs.writeFileSync(flag, ''); else if (args === 'auth status') console.log(JSON.stringify({ loggedIn: fs.existsSync(flag) })); else console.log(JSON.stringify({ result: 'Not logged in. Please run /login' }));`); };
+const fakeClaude = (folder?: string) => { ensureFolders(); return standIn('claude', `const fs = require('node:fs'), flag = require('node:path').join(__dirname, 'signed-in'), args = process.argv.slice(2).join(' ');
+if (args === 'auth login') fs.writeFileSync(flag, ''); else if (args === 'auth status') console.log(JSON.stringify({ loggedIn: fs.existsSync(flag) })); else console.log(JSON.stringify({ result: 'Not logged in. Please run /login' }));`, folder); };
 const never = new Promise<void>(() => {});
 
 test('one button signs in: the window runs the program itself, and the app only asks whether it worked', async () => {
@@ -191,6 +192,27 @@ test('one button signs in: the window runs the program itself, and the app only 
     assert.deepEqual([opened[0].env.CLAUDE_CODE_SESSION_ID, opened[0].env.CLAUDE_CONFIG_DIR], [undefined, home]);
     assert.equal((await agent.current()).state, 'ready');
   } finally { delete process.env.CLAUDE_CODE_SESSION_ID; delete process.env.CLAUDE_CONFIG_DIR; fake.remove(); }
+});
+
+test('one button installs the official program and then signs in', async () => {
+  const agent = agents(openFile(':memory:'), () => programs), jobs = jobRunner(), opened: string[] = [], find = async (id: string) => (await agent.list(true)).find(a => a.id === id)!;
+  assert.deepEqual([(await find('claude')).install, (await find('codex')).install], [true, false]);
+  const failed = await settle(jobs, jobs.start('Install', ctx => install(ctx, 'claude', () => agent.list(true), async () => ({ closed: Promise.resolve() }), 5)).id, 'error');
+  assert.match(failed.error!, /not installed yet/);
+  assert.match(failed.hint!, /code\.claude\.com/, 'and where to find the steps');
+
+  let fake: ReturnType<typeof standIn> | undefined;
+  try {
+    const { id } = jobs.start('Install', ctx => install(ctx, 'claude', () => agent.list(true), async (title, command) => {
+      opened.push(title);
+      if (fake) { spawnSync(command[0], command.slice(1)); return { closed: never }; } // the sign-in
+      assert.match(command.at(-1)!, /https:\/\/claude\.ai\/install\.(ps1|sh)/);
+      fake = fakeClaude(join(home, '.local', 'bin')); // where the installer puts it. The PATH does not know this folder
+      return { closed: Promise.resolve() };
+    }, 5));
+    assert.equal(((await settle(jobs, id, 'done')).result as { state: string }).state, 'ready');
+    assert.deepEqual(opened, ['Install Claude Code', 'Sign in to Claude Code']);
+  } finally { fake?.remove(); }
 });
 
 test('a closed window, or no window at all, says how to go on', async () => {

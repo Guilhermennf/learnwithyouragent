@@ -16,6 +16,7 @@ import { openWindow } from './terminal.ts';
 
 type Program = {
   id: string; label: string; command: string; /** what the program itself calls signing in */ signIn: string[]; help: string;
+  /** the official installer. It asks nothing and needs no administrator */ install?: () => string[];
   signedIn: (bin: Bin) => Promise<boolean>;
   ask: (bin: Bin, request: AgentRequest) => Promise<Answer>;
 };
@@ -49,6 +50,7 @@ const signedOut = (a: Program) => new HintError(t('{program} is signed out.', { 
 
 const claude: Program = {
   id: 'claude', label: 'Claude Code', command: 'claude', signIn: ['auth', 'login'], help: 'https://code.claude.com/docs/en/setup',
+  install: () => (process.platform === 'win32' ? ['powershell.exe', '-NoProfile', '-Command', 'irm https://claude.ai/install.ps1 | iex'] : ['bash', '-c', 'set -o pipefail; curl -fsSL https://claude.ai/install.sh | bash']),
   signedIn: async bin => { try { return JSON.parse((await exec(bin, ['auth', 'status'], '', undefined, 15_000)).out).loggedIn === true; } catch { return false; } },
   ask: async (bin, { system, prompt, schema, model, quick, signal }) => {
     const { out, err } = await exec(bin, [
@@ -102,7 +104,7 @@ export const programs = PROGRAMS.map((p): Adapter => ({
   id: p.id, label: p.label,
   status: async () => {
     const bin = findBin(p.command), is = { id: p.id, label: p.label };
-    if (!bin) return { ...is, state: 'missing', detail: t('Not installed on this computer.'), help: p.help };
+    if (!bin) return { ...is, state: 'missing', detail: t('Not installed on this computer.'), help: p.help, install: !!p.install };
     return await p.signedIn(bin).catch(() => false) ? { ...is, state: 'ready', detail: t('Installed and signed in.') } : { ...is, state: 'signed-out', detail: t('Installed, but signed out.') };
   },
   ask: request => {
@@ -112,7 +114,19 @@ export const programs = PROGRAMS.map((p): Adapter => ({
   },
 }));
 
-/* ---------- signing in ---------- */
+/* ---------- installing and signing in ---------- */
+
+/** Runs the official installer in a window on this computer, and then the sign-in. The window closes by itself when it worked. */
+export async function install(ctx: JobContext, id: string, refresh: () => Promise<AgentStatus[]>, open = openWindow, pause?: number): Promise<AgentStatus> {
+  const a = PROGRAMS.find(x => x.id === id), command = a?.install?.();
+  if (!a || !command) throw new HintError(t('{program} is not installed.', { program: a?.label ?? id }), t('Install it, then press "Check again".'));
+  const alone = t('Try again, or follow the steps on {page} and press "Check again".', { page: a.help });
+  const window = await open(t('Install {program}', { program: a.label }), command, cleanEnv());
+  if (!window) throw new HintError(t('No window could be opened on this computer.'), alone);
+  await Promise.race([window.closed, sleep(30 * 60_000, undefined, { signal: ctx.signal, ref: false })]);
+  if (!findBin(a.command)) throw new HintError(t('The window closed, and {program} is not installed yet.', { program: a.label }), alone);
+  return signIn(ctx, id, refresh, open, pause);
+}
 
 /**
  * Opens the program's own sign-in in a window on this computer and waits until the program says it worked.

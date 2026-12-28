@@ -1,9 +1,11 @@
 // The AI services this app can talk to with a key of the learner. All of them understand the same kind of request,
 // except Claude, which has its own. See src/server/agent.
+import { later } from './i18n.ts';
+
 export type Service = {
   id: string; label: string; /** where requests go */ url: string; /** the page on which the learner makes a key */ keys?: string;
   /** Which model to start with: the first pattern that fits, and of those the newest. The learner can choose another. */ prefer: RegExp[];
-  /** runs on the learner's own computer: no key and no internet */ local?: true;
+  /** runs on the learner's own computer: no key and no internet */ local?: true; /** where to get it, and what it is, for somebody who does not have it */ site?: string; about?: string;
   /** has a free plan, on which the service may learn from what people send */ free?: true;
 };
 
@@ -15,7 +17,7 @@ export const SERVICES: Service[] = [
   { id: 'deepseek', label: 'DeepSeek', url: 'https://api.deepseek.com/v1', keys: 'https://platform.deepseek.com/api_keys', prefer: [/^deepseek-flash$/, /^deepseek-/] },
   { id: 'mistral', label: 'Mistral', url: 'https://api.mistral.ai/v1', keys: 'https://console.mistral.ai/api-keys', prefer: [/^mistral-large-latest$/, /^mistral-large-/, /^mistral-/] },
   { id: 'groq', label: 'Groq', url: 'https://api.groq.com/openai/v1', keys: 'https://console.groq.com/keys', prefer: [/gpt-oss-\d+b$/, /llama-.*70b/, /qwen/] },
-  { id: 'ollama', label: 'Ollama', url: 'http://127.0.0.1:11434/v1', prefer: [/./], local: true },
+  { id: 'ollama', label: 'Ollama', url: 'http://127.0.0.1:11434/v1', prefer: [/./], local: true, site: 'https://ollama.com/download', about: later('An AI on this computer: free, private and without internet. It needs a strong computer. Install it, open it and choose a model.') },
   { id: 'lmstudio', label: 'LM Studio', url: 'http://127.0.0.1:1234/v1', prefer: [/./], local: true },
 ];
 /** Any other service that answers like OpenAI does. The learner gives its address. */

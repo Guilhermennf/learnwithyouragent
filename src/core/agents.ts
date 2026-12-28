@@ -20,7 +20,7 @@ export type Answer = { answer: unknown; model?: string; tokens?: { in: number; o
 export type Adapter = { id: string; label: string; status: () => Promise<AgentStatus>; ask: (request: AgentRequest) => Promise<Answer> };
 
 /** Always there, and free: the learner carries the request to any chatbot and brings the answer back. */
-export const manual = (): AgentStatus => ({ id: 'manual', label: t('Any chatbot (copy and paste)'), state: 'ready', detail: t('Works with every free chatbot, but you copy each request and answer yourself.') });
+export const manual = (): AgentStatus => ({ id: 'manual', label: t('Any chatbot (copy and paste)'), state: 'ready', detail: t('Works with every free chatbot, but you copy each prompt and answer yourself.') });
 
 /** Chatbots like to wrap JSON in prose or code fences. */
 export function parseAnswer(raw: unknown): unknown {
@@ -70,7 +70,7 @@ export function agents(db: DB, adapters: () => Adapter[]) {
     const once = async () => {
       tries++;
       if (!adapter) return parseAnswer(await ctx.paste(`${system}\n\n${prompt}${problem}\n\nAnswer with one JSON object that matches this JSON Schema, and nothing else:\n${JSON.stringify(json)}`,
-        problem ? t('The app could not read that answer. This new request tells your chatbot what to fix: copy it, send it in the same chat, and paste the next answer.') : undefined));
+        problem ? t('The app could not read that answer. This new prompt tells your chatbot what to fix: copy it, send it in the same chat, and paste the next answer.') : undefined));
       const reply = await adapter.ask({ system, prompt: prompt + problem, schema: json, model, quick: QUICK.includes(job), signal: ctx.signal });
       model = reply.model ?? model;
       if (reply.tokens) tokens = { in: (tokens?.in ?? 0) + reply.tokens.in, out: (tokens?.out ?? 0) + reply.tokens.out };

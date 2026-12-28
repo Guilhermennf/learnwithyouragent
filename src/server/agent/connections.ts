@@ -44,7 +44,7 @@ export function connections(port: number, { vault = openVault(), send = fetch }:
       ...is,
       status: async () => {
         try { const model = await best(800); return model ? { ...is, state: 'ready', detail: t('Runs on this computer. Model: {model}', { model }) } : { ...is, state: 'missing', detail: t('It is open, but it has no model yet.'), help: LIBRARY[s.id] }; }
-        catch { return { ...is, state: 'missing', detail: t('Not open on this computer.') }; }
+        catch { return { ...is, state: 'missing', detail: s.about ? t(s.about) : t('Not open on this computer.'), help: s.site }; }
       },
       ask: async r => askService(to, r, r.model || await best(), send),
     };

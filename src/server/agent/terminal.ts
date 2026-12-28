@@ -15,9 +15,12 @@ const LINUX: [string, (title: string) => string[]][] = [
   ['alacritty', t => ['--title', t, '-e']], ['foot', t => ['--title', t]], ['wezterm', () => ['start', '--']], ['x-terminal-emulator', () => ['-e']], ['xterm', t => ['-T', t, '-e']],
 ];
 
+/** One word for a shell on a Mac or on Linux, whatever is in it. */
+export const quote = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;
+
 /** The window closes by itself when the command worked. When it did not, it stays open, so the reason can be read. */
 export function unixScript(command: string[], env: NodeJS.ProcessEnv, dir: string) {
-  const quote = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`, keep = ['PATH', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME'].filter(k => env[k]); // macOS opens the window with a fresh environment
+  const keep = ['PATH', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'LEARNWITHYOURAGENT_HOME'].filter(k => env[k]); // macOS opens the window with a fresh environment
   return ['#!/bin/sh', `trap ${quote(`rm -rf -- ${quote(dir)}`)} EXIT`, "trap 'exit 1' HUP INT TERM", ...keep.map(k => `export ${k}=${quote(env[k]!)}`), 'clear',
     `${command.map(quote).join(' ')} || { printf '\\nPress Enter to close this window. '; read -r _; }`, ''].join('\n');
 }

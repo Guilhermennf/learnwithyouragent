@@ -5,9 +5,12 @@
 .site main > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .site h2 { font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem); letter-spacing: -0.024em; line-height: 1.12; }
 
-.site-hero { max-width: 50rem; } .site-hero h1 { font-size: clamp(2.625rem, 1.7rem + 4.4vw, 4.75rem); letter-spacing: -0.035em; line-height: 1.02; }
+.site-hero h1 { max-width: 50rem; font-size: clamp(2.625rem, 1.7rem + 4.4vw, 4.75rem); letter-spacing: -0.035em; line-height: 1.02; }
 .site-hero .lead { font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem); line-height: 1.38; letter-spacing: -0.014em; max-width: 40rem; }
 .site-hero .btn { min-height: 52px; padding-inline: 1.6rem; font-size: 1.125rem; }
+/* The ways to begin, side by side. Each one says under its button what happens next. */
+.site-start { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.25rem; } .site-start > div { display: grid; gap: 0.6rem; min-width: min(100%, 17rem); } .site-start > div:not(:has(.hint)) { min-width: 0; }
+.site-start .hint { width: 0; min-width: 100%; padding-inline: 0.75rem; text-align: center; } @media (max-width: 767px) { .site-start > div { width: 100%; } }
 
 /* The logo, spoken: your sentence, and the model a moment later. */
 .site-echo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: clamp(-3.25rem, -4vw, -1.25rem) 0 0; }
@@ -20,6 +23,7 @@
 .site-video video { width: 100%; aspect-ratio: 16 / 9; border-radius: clamp(18px, 3vw, 28px); background: var(--fill); box-shadow: 0 20px 60px var(--shade); }
 .site-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: 1.5rem 2rem; } .site-steps li { display: grid; gap: 0.25rem; align-content: start; } .site-steps p { color: var(--muted); }
 .site-get { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; counter-reset: step; } .site-get li { counter-increment: step; align-content: start; } .site-get li::before { content: counter(step); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--model-soft); color: var(--model); font-weight: 700; font-size: 1.125rem; } .site-get h3 { font-size: 1.25rem; letter-spacing: -0.014em; line-height: 1.25; } .site-get p { color: var(--muted); } .site-get .btn { justify-self: start; }
+.site-request { display: grid; gap: 0.9rem; justify-items: start; } .site-request textarea { --control: var(--fill); font-size: 1rem; line-height: 1.5; field-sizing: content; } @media (max-width: 767px) { .site-request textarea { field-sizing: fixed; } }
 .site details { max-width: 46rem; } .site summary { cursor: pointer; width: fit-content; color: var(--model); font-weight: 500; } .site details p { padding-top: 0.6rem; color: var(--muted); }
 .site-why { color: var(--ink); max-width: 40rem; font-size: 1.0625rem; }
 .site-facts li { padding: 0.95rem 1.25rem; }

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, renameSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +20,8 @@ function findRoot() {
   return dir;
 }
 export const ROOT = findRoot();
+/** The file that runs a command of this app, for whoever has to start one. */
+export const CLI = fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './cli.ts' : './cli.js', import.meta.url));
 
 const OLD_DB = join(HOME, 'lawyoa.db'); // a moved folder keeps the file it came with
 export const paths = {
@@ -36,4 +38,10 @@ export const paths = {
 
 export function ensureFolders() {
   for (const dir of [HOME, paths.recordings, paths.voiceCache, paths.videos, paths.agent]) mkdirSync(dir, { recursive: true });
+}
+
+/** An AI often runs commands where the folders of the person are closed. */
+export function mayWrite() {
+  const file = join(HOME, `.try-${process.pid}`);
+  try { ensureFolders(); writeFileSync(file, ''); rmSync(file); return true; } catch { return false; }
 }

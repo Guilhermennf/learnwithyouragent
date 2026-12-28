@@ -5,10 +5,13 @@ export const LANGUAGES = ([
   ['he-IL', 'Hebrew'], ['fa-IR', 'Persian'], ['hi-IN', 'Hindi'], ['bn-BD', 'Bengali'], ['id-ID', 'Indonesian'], ['vi-VN', 'Vietnamese'], ['th-TH', 'Thai'], ['ja-JP', 'Japanese'], ['ko-KR', 'Korean'], ['zh-CN', 'Chinese'],
 ] as const).map(([code, name]) => ({ code: code as string, name: name as string }));
 
-const near = (code: string) => (l: { code: string }) => l.code.slice(0, 2) === code.slice(0, 2).toLowerCase();
+/** "pt" out of "pt-BR". Devices in Norway name one of the two ways to write Norwegian. */
+const root = (code: string) => { const [first] = code.toLowerCase().split('-'); return first === 'nb' || first === 'nn' ? 'no' : first; };
+export const sameLanguage = (a: string, b: string) => root(a) === root(b);
+/** The entry of the list, also when the code names another country. */
+export const languageOf = (code: string) => LANGUAGES.find(l => l.code === code) ?? LANGUAGES.find(l => sameLanguage(l.code, code));
 /** The first guess: people learn the language that their device does not speak. If somebody picked a language for the app, it comes first in the list. */
 export function firstLanguages(device: readonly string[]) {
-  const [english, spanish] = LANGUAGES, native = device.filter(d => !/^en\b/i.test(d)).map(d => LANGUAGES.find(near(d))).find(Boolean) ?? english;
+  const [english, spanish] = LANGUAGES, native = device.filter(d => !/^en\b/i.test(d)).map(languageOf).find(Boolean) ?? english;
   return { native, target: native === english ? spanish : english };
 }
-export const languageOf = (code: string) => LANGUAGES.find(l => l.code === code) ?? LANGUAGES.find(near(code)) ?? LANGUAGES[0];

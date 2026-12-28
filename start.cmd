@@ -25,4 +25,6 @@ if errorlevel 1 (
   exit /b 1
 )
 "%node%" scripts\start.js %*
-if errorlevel 1 if "%~1"=="" pause
+set "code=%errorlevel%"
+if %code% geq 1 if "%~1"=="" pause
+exit /b %code%

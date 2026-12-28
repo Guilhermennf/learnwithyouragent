@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 
 export type Bin = { file: string; prefix: string[] };
@@ -6,8 +7,11 @@ export type Bin = { file: string; prefix: string[] };
 /**
  * Finds a program without ever going through a shell. On Windows, npm installs `.cmd` shims that can only run
  * inside a shell, so the shim is read and the script it points to is started directly.
+ *
+ * Installers like the one of Claude Code put their program into .local/bin of the home folder. The PATH of an app that
+ * is already open does not know that folder yet, so it is always searched too.
  */
-export function findBin(command: string, path = process.env.PATH ?? ''): Bin | null {
+export function findBin(command: string, path = [process.env.PATH ?? '', join(homedir(), '.local', 'bin')].join(delimiter)): Bin | null {
   const windows = process.platform === 'win32';
   for (const dir of path.split(delimiter).filter(Boolean)) {
     const file = join(dir, windows ? `${command}.exe` : command);

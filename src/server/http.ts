@@ -2,7 +2,6 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { Readable } from 'node:stream';
-import { fileURLToPath } from 'node:url';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import { agents, type Adapter } from '../core/agents.ts';
@@ -10,21 +9,23 @@ import { appRoutes, body, failed, missing } from '../core/api.ts';
 import type { DB } from '../core/db.ts';
 import { HintError } from '../core/jobs.ts';
 import { t } from '../shared/i18n.ts';
+import { setupRequest } from '../shared/request.ts';
 import { LOOKS, type Pack, type PhoneInfo } from '../shared/schema.ts';
 import { access, secureHeaders } from './access.ts';
 import { connections } from './agent/connections.ts';
-import { programs, signIn } from './agent/programs.ts';
+import { install, programs, signIn } from './agent/programs.ts';
 import { findProfiles, readPackage, readProfile } from './anki-files.ts';
+import type { DesktopIcon } from './icon.ts';
 import { language } from './language.ts';
 import { phoneLink } from './links.ts';
-import { HOME, paths } from './paths.ts';
+import { CLI, HOME, paths } from './paths.ts';
 import { recordingFile, recordingsFolder } from './recordings.ts';
+import { setupCommand } from './setup.ts';
 import { folderSync } from './sync.ts';
 import { voiceEngine } from './voice.ts';
 import { renderVideo, videoFile, videoInfo, videoTools } from './video.ts';
 import { lookup, search } from './youtube.ts';
 
-const CLI = fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './cli.ts' : './cli.js', import.meta.url));
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.webm': 'audio/webm', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.aac': 'audio/aac', '.mp4': 'video/mp4',
@@ -45,9 +46,9 @@ function sendFile(c: Context, file: string, cache = 'no-cache') {
   });
 }
 
-type Options = { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number; /** other ways to reach a phone and to open a window, for tests */ phone?: Pick<Parameters<typeof phoneLink>[0], 'programs' | 'works'>; openWindow?: Parameters<typeof signIn>[3]; /** stand-ins for the internet and for the agents, for tests */ send?: typeof fetch; adapters?: () => Adapter[] };
+type Options = { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number; /** other ways to reach a phone and to open a window, for tests */ phone?: Pick<Parameters<typeof phoneLink>[0], 'programs' | 'works'>; openWindow?: Parameters<typeof signIn>[3]; /** stand-ins for the internet and for the agents, for tests */ send?: typeof fetch; adapters?: () => Adapter[]; icon?: DesktopIcon };
 
-export function createApp({ db, packs, lan = false, hosts = [], port = 4747, phone: ways, openWindow, send, adapters }: Options) {
+export function createApp({ db, packs, lan = false, hosts = [], port = 4747, phone: ways, openWindow, send, adapters, icon }: Options) {
   const services = connections(port, { send }), agent = agents(db, adapters ?? (() => [...programs, ...services.adapters()])), voice = voiceEngine(), sync = folderSync(db), gate = access(db, { lan, hosts }), links = phoneLink({ db, port, gate, ...ways });
   for (const p of packs) voice.addPackAudio(p.id);
   const speech = async (text: string, name: string, fallback: string, urgent: boolean) => { const s = await voice.speak(text, name, fallback, urgent); return s && { ...s, url: `/api/voice/audio/${s.key}` }; };
@@ -56,7 +57,7 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
     on: 'computer', agents: agent, voice: { status: voice.status, speak: speech }, youtube: { lookup, search },
     recordings: { ...recordingsFolder, send: (c, name) => sendFile(c, recordingFile(name)) },
     anki: { profiles: () => findProfiles().map(p => p.name), readProfile: name => readProfile(findProfiles().find(p => p.name === name)!.file), readPackage },
-    setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, mcp: `"${process.execPath}" --disable-warning=ExperimentalWarning "${CLI}" mcp` }),
+    setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, icon: icon?.there() ?? null, mcp: `"${process.execPath}" --disable-warning=ExperimentalWarning "${CLI}" mcp` }),
     check: (changes, c) => (!changes.syncDir ? null : gate.here(c) ? sync.check(changes.syncDir) : t('Choose the sync folder on the computer.')),
     changed: () => { setTimeout(() => sync.run(), 200); },
   });
@@ -65,19 +66,24 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
   app.onError(failed);
   app.use(secureHeaders, language, gate.guard);
   app.route('/', routes);
+  app.get('/api/setup/request', c => c.json({ text: setupRequest(setupCommand()) }));
   app.post('/api/sync', c => c.json(sync.run() ?? { error: t('Choose a sync folder first.') }));
   /** Some things are only for the person who sits at the computer. */
   const atHome: MiddlewareHandler = async (c, next) => (gate.here(c) ? next() : c.json({ error: t('Do this on the computer where the app runs.') }, 403));
 
-  /* ---------- signing in to a program ---------- */
+  app.post('/api/icon', atHome, async c => (await icon?.make() ? c.json({ ok: true }) : missing(c)));
+
+  /* ---------- installing a program and signing in to it ---------- */
 
   let signingIn: { id: string; job: string } | null = null;
   app.post('/api/agents/:id/sign-in', atHome, async c => { // the window opens on this computer
-    const wanted = (await agent.list()).find(a => a.id === c.req.param('id') && a.state !== 'missing' && programs.some(p => p.id === a.id));
+    const wanted = (await agent.list()).find(a => a.id === c.req.param('id') && (a.state !== 'missing' || a.install) && programs.some(p => p.id === a.id));
     if (!wanted) return missing(c);
     const open = signingIn?.id === wanted.id ? jobs.get(signingIn.job) : null; // a second click must not open a second window
     if (open?.status === 'running') return c.json(open);
-    const job = jobs.start(t('Sign in to {service}', { service: wanted.label }), ctx => signIn(ctx, wanted.id, () => agent.list(true), openWindow), t('Follow the window that just opened. It may take you to your browser. This page continues by itself.'));
+    const job = wanted.state === 'missing'
+      ? jobs.start(t('Installing {program}', { program: wanted.label }), ctx => install(ctx, wanted.id, () => agent.list(true), openWindow), t('A window shows the official installer. This takes a minute or two. Then the sign-in opens, and this page continues by itself.'))
+      : jobs.start(t('Sign in to {service}', { service: wanted.label }), ctx => signIn(ctx, wanted.id, () => agent.list(true), openWindow), t('Follow the window that just opened. It may take you to your browser. This page continues by itself.'));
     signingIn = { id: wanted.id, job: job.id };
     return c.json(job);
   });

@@ -26,8 +26,8 @@ const toSession = (r: Row): Session => ({
 });
 
 export function planStore(db: DB, topics: TopicStore) {
-  /** A profile from an older version has no purposes yet. */
-  const profile = (): Profile | null => { const p = db.kv.get<Profile>('profile'); return p ? { ...p, purposes: p.purposes ?? [], explain: p.explain ?? 'target' } : null; };
+  /** A profile from an older version misses some answers. */
+  const profile = (): Profile | null => { const p = db.kv.get<Profile>('profile'); return p ? { ...p, purposes: p.purposes ?? [], explain: p.explain ?? 'target', stuck: p.stuck ?? '' } : null; };
   const current = (): Plan | null => {
     const r = db.get<{ id: string; body: string; created_at: number }>('SELECT * FROM plans WHERE deleted_at IS NULL ORDER BY created_at DESC, rowid DESC LIMIT 1');
     return r ? { ...JSON.parse(r.body), id: r.id, createdAt: r.created_at } : null;

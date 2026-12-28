@@ -7,7 +7,7 @@ import { useApp, useSignIn } from '../lib/app.tsx';
 import { JobPanel } from './JobPanel.tsx';
 import { Button, Choice, Field, Icon, Notice, Problem, Sheet } from './ui.tsx';
 
-export type SetupInfo = { agents: AgentStatus[]; /** this page runs on the same computer as the app */ here: boolean; voices: { id: string; label: string }[]; video?: { ready: boolean; missing: string[] }; lastSync?: number | null; home?: string; mcp?: string };
+export type SetupInfo = { agents: AgentStatus[]; /** this page runs on the same computer as the app */ here: boolean; voices: { id: string; label: string }[]; video?: { ready: boolean; missing: string[] }; lastSync?: number | null; home?: string; /** whether there is one on the desktop, and null where there cannot be one */ icon?: boolean | null; mcp?: string };
 const NAMES: Record<string, string> = { chatgpt: 'ChatGPT', openrouter: 'OpenRouter' };
 
 /** Every AI the learner can use, and the ways to connect another one. `back` is the screen to return to from a sign-in page. */
@@ -27,13 +27,16 @@ export function AgentPicker({ back = '', onConnected }: { back?: string; onConne
       else if (news) connected(news.id, NAMES[news.id]);
     });
   }, []);
+  const nothing = !!info && !job && !info.agents.some(a => a.state === 'ready' && a.id !== 'manual');
+  // Somebody who comes back from installing a program finds it here, without pressing anything.
+  useEffect(() => { if (!nothing) return; const back = () => void check(true); addEventListener('focus', back); return () => removeEventListener('focus', back); }, [nothing, check]);
   if (!info) return error ? <Problem error={error} onRetry={() => void check(true)} /> : <p className="quiet">{t('Looking for an AI on this computer...')}</p>;
 
   const using = state.settings.agent === 'auto' ? state.agent?.id ?? 'manual' : state.settings.agent, now = info.agents.find(a => a.id === using);
   const act = async (work: () => Promise<unknown>) => { clear(); try { setError(null); await work(); await check(false); } catch (e) { setError(e as ApiError); } };
   const pick = (agent: string) => act(() => api('/settings', { method: 'PUT', json: { agent, model: '' } }));
-  /** Whoever signs in to a program wants to use it, so it is also picked. */
-  const start = async (id: string) => { const done = signIn(id); await pick(id); if (await done) { await check(false); onConnected?.(); } };
+  /** Whoever installs a program or signs in to it wants to use it, so it is also picked. */
+  const start = async (id: string) => { if (await signIn(id)) { await pick(id); onConnected?.(); } };
   const page = (id: string) => act(async () => { location.href = (await api<{ page: string }>(`/connect/${id}`, { json: { back } })).page; });
   const action = (a: AgentStatus) => (a.state === 'signed-out' ? info.here && !job && <Button small aria-label={t('Sign in to {service}', { service: a.label })} onClick={() => void start(a.id)}>{t('Sign in')}</Button>
     : a.connected && info.here && <Button small look="line" aria-label={t('Disconnect {service}', { service: a.label })} onClick={() => void act(() => api(`/connect/${a.id}`, { method: 'DELETE' }))}>{t('Disconnect')}</Button>) || undefined;
@@ -51,11 +54,12 @@ export function AgentPicker({ back = '', onConnected }: { back?: string; onConne
         {some && <h3>{t('Connect another one')}</h3>}
         <ul className="group">
           {!info.agents.some(a => a.id === 'chatgpt') && <li><button type="button" className="link-row" data-oai-siwc-button onClick={() => void page('chatgpt')}><span><strong>{t('Continue with ChatGPT')}</strong><small>{t('Uses your ChatGPT Plus or Pro plan. No key needed.')}</small></span><Icon name="chevron" size={18} /></button></li>}
+          {others.filter(a => a.install).map(a => <li key={a.id}><button type="button" className="link-row" onClick={() => void start(a.id)}><span><strong>{t('Install {program}', { program: a.label })}</strong><small>{t('For a paid Claude plan (Pro or Max). A window with the official installer opens, then the sign-in. You do not have to type anything.')}</small></span><Icon name="chevron" size={18} /></button></li>)}
           {!info.agents.some(a => a.id === 'openrouter') && <li><button type="button" className="link-row" onClick={() => void page('openrouter')}><span><strong>{t('Continue with OpenRouter')}</strong><small>{t('Free models with a free account, about 50 answers a day. They may learn from what you say.')}</small></span><Icon name="chevron" size={18} /></button></li>}
-          {others.map(a => <li key={a.id}><a className="link-row" href={a.help} target="_blank" rel="noreferrer"><span><strong>{a.label}</strong><small>{a.id === 'claude' ? t('Uses your Claude plan. Install the official program first, then come back.') : a.detail}</small></span><Icon name="chevron" size={18} /></a></li>)}
+          {others.filter(a => !a.install).map(a => <li key={a.id}><a className="link-row" href={a.help} target="_blank" rel="noreferrer"><span><strong>{a.label}</strong><small>{a.detail}</small></span><Icon name="chevron" size={18} /></a></li>)}
           <li><button type="button" className="link-row" onClick={() => setWithKey(true)}><span><strong>{t('Use a key')}</strong><small>{t('Gemini, OpenAI, Claude, Grok, DeepSeek, Mistral and others.')}</small></span><Icon name="chevron" size={18} /></button></li>
         </ul>
-        <p className="hint">{t('Ollama and LM Studio appear here by themselves while they are open. They run on this computer, without internet.')}</p>
+        <p className="hint">{t('Ollama and LM Studio appear here by themselves while they are open and have a model.')}</p>
         <Button small look="line" disabled={checking} onClick={() => { clear(); void check(true); }}>{checking ? t('Checking...') : t('Check again')}</Button>
       </>}
       {withKey && <KeySheet onClose={() => setWithKey(false)} onDone={(id, name) => { setWithKey(false); void check(false).then(() => connected(id, name)); }} />}

@@ -1,10 +1,12 @@
-import { home, profile, standIn } from './home.ts';
+import { home, lesson, profile, standIn } from './home.ts';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { topicStore } from '../src/core/topics.ts';
 import { openFile } from '../src/server/sqlite.ts';
 import { createApp } from '../src/server/http.ts';
+import { desktopIcon } from '../src/server/icon.ts';
 import { ensureFolders } from '../src/server/paths.ts';
 import { loadPacks } from '../src/server/packs.ts';
 import type { Job, Talk } from '../src/shared/schema.ts';
@@ -12,7 +14,7 @@ import type { Job, Talk } from '../src/shared/schema.ts';
 ensureFolders();
 type Call = { method?: string; json?: unknown; host?: string; ip?: string; headers?: Record<string, string>; body?: BodyInit };
 function client(options: Partial<Parameters<typeof createApp>[0]> = {}) {
-  const made = createApp({ db: openFile(':memory:'), packs: loadPacks(), ...options });
+  const made = createApp({ db: openFile(':memory:'), packs: loadPacks(), openWindow: () => { throw new Error('No window in a test.'); }, ...options });
   const call = (path: string, o: Call = {}) => made.app.request(`http://localhost${path}`, {
     method: o.method ?? (o.json || o.body ? 'POST' : 'GET'), body: o.json ? JSON.stringify(o.json) : o.body, headers: { host: o.host ?? 'localhost:4747', 'x-app': '1', ...o.headers },
   }, { incoming: { socket: { remoteAddress: o.ip ?? '127.0.0.1' } } });
@@ -33,6 +35,21 @@ test('files outside the web app are never served', async () => {
   const { call } = client();
   for (const path of ['/..%2f..%2fpackage.json', '/%2e%2e/%2e%2e/package.json', '/..%5c..%5cpackage.json']) assert.ok(!(await (await call(path)).text()).includes('"dependencies"'), path);
   assert.equal((await call('/api/voice/audio/..%2f..%2fdata')).status, 404);
+});
+
+test('one button puts the icon on the desktop, but only on this computer and only for the usual app', async () => {
+  const other = client(), desktop = join(home, 'a desktop'), db = openFile(':memory:');
+  mkdirSync(desktop);
+  assert.equal((await other.get<{ icon: null }>('/api/setup')).icon, null, 'an app on another port');
+  assert.equal((await other.call('/api/icon', { method: 'POST' })).status, 404);
+
+  const { call, get, phoneCode } = client({ db, icon: desktopIcon(db, { desktop }), lan: true, hosts: ['192.168.0.5'] }), phone = { ip: '192.168.0.20', host: '192.168.0.5:4747' };
+  assert.equal((await get<{ icon: boolean }>('/api/setup')).icon, false);
+  const cookie = (await call('/api/pair', { ...phone, json: { code: phoneCode() } })).headers.get('set-cookie')!.split(';')[0];
+  assert.equal((await call('/api/icon', { ...phone, method: 'POST', headers: { cookie } })).status, 403);
+  assert.equal(readdirSync(desktop).length, 0);
+  assert.equal((await call('/api/icon', { method: 'POST' })).status, 200);
+  assert.deepEqual([(await get<{ icon: boolean }>('/api/setup')).icon, readdirSync(desktop).length], [true, 1]);
 });
 
 test('a phone needs --lan and the code from the terminal', async () => {
@@ -57,7 +74,7 @@ test('only the person in front of the computer can open a sign-in window', async
   assert.equal((await (await call('/api/setup', joined)).json() as { here: boolean }).here, false, 'so the phone does not show the button');
   assert.equal((await call('/api/agents/claude/sign-in', { method: 'POST', headers: { 'x-app': '' } })).status, 403, 'another website');
   assert.equal((await (await call('/api/setup')).json() as { here: boolean }).here, true);
-  for (const id of ['claude', 'manual', 'calc.exe']) assert.equal((await call(`/api/agents/${id}/sign-in`, { method: 'POST' })).status, 404, `${id} is not an installed agent`);
+  for (const id of ['codex', 'manual', 'calc.exe']) assert.equal((await call(`/api/agents/${id}/sign-in`, { method: 'POST' })).status, 404, `${id} is not an installed agent`);
 });
 
 test('a second click on "Sign in" does not open a second window', async () => {
@@ -94,9 +111,10 @@ test('guessing the phone code gets a new code and a five minute break', async ()
 });
 
 test('no MP4 is promised for a language the natural voice cannot speak', async () => {
-  const { call, get } = client();
+  const db = openFile(':memory:'), { call, get } = client({ db }), topics = topicStore(db, []);
   await get('/api/profile', { method: 'PUT', json: { ...profile, target: { code: 'es-MX', name: 'Spanish' } } });
-  const topic = (await get<{ id: string; lesson: unknown }[]>('/api/topics')).find(t => t.lesson)!, res = await call(`/api/topics/${topic.id}/video`, { method: 'POST' });
+  assert.ok((await get<{ lesson: unknown }[]>('/api/topics')).every(t => !t.lesson), 'the English lessons are not for them');
+  const topic = topics.saveLesson(topics.create({ title: 'En el hotel', source: 'you' }).id, lesson, 'claude')!, res = await call(`/api/topics/${topic.id}/video`, { method: 'POST' });
   assert.equal(res.status, 409);
   assert.match((await res.json() as { error: string }).error, /only speaks English/);
 });

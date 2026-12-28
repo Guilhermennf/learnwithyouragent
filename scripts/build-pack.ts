@@ -26,7 +26,7 @@ ensureFolders();
 const pack = read(), db = openFile(paths.db), agent = agents(db, () => [...programs, ...connections(4747).adapters()]);
 const reader: Profile = {
   subject: pack.title, packId: pack.id, target: pack.target, native: { code: 'und', name: 'not known, write for everyone' }, level: 'B1', purposes: pack.purposes, explain: 'target', struggles: ['freeze', 'structure'],
-  goal: 'Work in a team that speaks this language every day', role: 'Works in this field', topics: [], minutes: 30, sessionsPerUnit: 5,
+  goal: 'Work in a team that speaks this language every day', stuck: '', role: 'Works in this field', topics: [], minutes: 30, sessionsPerUnit: 5,
 };
 
 const todo = pack.topics.filter(t => !t.lesson);

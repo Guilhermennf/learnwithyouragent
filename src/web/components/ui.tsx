@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { date, t } from '../../shared/i18n.ts';
 import type { ApiError } from '../lib/api.ts';
 
@@ -26,6 +26,7 @@ const ICONS = {
   spark: 'M12 3v6M12 15v6M3 12h6M15 12h6',
   download: 'M12 4v11M7 10l5 5 5-5M4 20h16',
   upload: 'M12 16V5M7 10l5-5 5 5M4 20h16',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   headphones: 'M4 15v-2a8 8 0 0 1 16 0v2M4 15h3v5H4zM17 15h3v5h-3z',
   more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
 } as const;
@@ -57,6 +58,20 @@ export const Rich = ({ children, parts = {} }: { children: string; parts?: Recor
   const mark = i % 3 === 1 ? piece.match(/^<(\w+)>(.*)<\/\1>$/s) : null;
   return <Fragment key={i}>{!mark ? piece : parts[mark[1]]?.(mark[2]) ?? (mark[1] === 'code' ? <code>{mark[2]}</code> : <strong>{mark[2]}</strong>)}</Fragment>;
 });
+
+/** Whether the text is now on the clipboard. Browsers keep the first way for safe addresses. The old way also works on a phone that visits the computer, and if both fail, the text is at least selected in its box. */
+export async function copyText(text: string, box: HTMLTextAreaElement | null) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { box?.select(); return document.execCommand('copy'); }
+}
+
+/** A prompt for an AI outside of this app. People can read all of it, and one button copies it. */
+export function CopyPrompt({ text, rows = 4 }: { text: string; rows?: number }) {
+  const [copied, setCopied] = useState(false), box = useRef<HTMLTextAreaElement>(null);
+  return <>
+    <textarea ref={box} readOnly rows={rows} dir="auto" value={text} aria-label={t('Prompt for your AI')} onFocus={e => e.target.select()} />
+    <Button small look={copied ? 'line' : 'solid'} icon={copied ? 'check' : 'copy'} onClick={() => void copyText(text, box.current).then(setCopied)}>{copied ? t('Copied') : t('Copy prompt')}</Button>
+  </>;
+}
 
 export const Key = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>;
 

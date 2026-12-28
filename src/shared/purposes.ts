@@ -1,7 +1,7 @@
 // What people learn a language for. The names are on the first screen. The topics below them make a good first plan
 // possible without any AI: each one is a moment that people really meet, and something they can do out loud afterwards.
-import { later } from './i18n.ts';
-import type { Purpose } from './schema.ts';
+import { later, t } from './i18n.ts';
+import { PURPOSES, type Purpose } from './schema.ts';
 
 type Start = [title: string, outcome: string];
 /** These go through t() where they are shown. */
@@ -43,3 +43,10 @@ export const PURPOSE_INFO: Record<Purpose, { name: string; topics: Start[] }> = 
     [later('Two minutes about one topic'), later('Speak without long pauses: a beginning, two points and an end')],
   ] },
 };
+
+/** What a goal in somebody's own words is about, as far as it shares a word with the names above. A guess, for a plan that no AI makes. */
+export function purposesIn(goal: string): Purpose[] {
+  const words = (text: string) => text.toLowerCase().match(/\p{L}{4,}/gu) ?? [], said = words(goal);
+  const alike = (a: string, b: string) => { const n = Math.max(4, Math.min(a.length, b.length) - 1); return a.slice(0, n) === b.slice(0, n); }; // "interview" and "interviews"
+  return PURPOSES.filter(p => words(`${PURPOSE_INFO[p].name} ${t(PURPOSE_INFO[p].name)}`).some(name => said.some(word => alike(word, name))));
+}

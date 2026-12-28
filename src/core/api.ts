@@ -3,11 +3,13 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import {
-  BLOCKS, CardDraftsSchema, DRILLS, FeedbackSchema, LessonSchema, LOOKS, PhraseSchema, PicksSchema, PlanDraftSchema, ProfileSchema, QueriesSchema, RoleplaySchema, TurnSchema,
-  type AppState, type Pack, type Settings, type VoiceStatus,
+  BLOCKS, CardDraftsSchema, DRILLS, FeedbackSchema, LessonSchema, LOOKS, PhraseSchema, PicksSchema, PlanAnswerSchema, ProfileSchema, QueriesSchema, RoleplaySchema, TurnSchema,
+  type AppState, type Pack, type Profile, type Settings, type VoiceStatus,
 } from '../shared/schema.ts';
 import type { Mark } from '../shared/cues.ts';
 import { later, t } from '../shared/i18n.ts';
+import { sameLanguage } from '../shared/languages.ts';
+import { purposesIn } from '../shared/purposes.ts';
 import type { Agents } from './agents.ts';
 import { importCards, type AnkiPreview } from './anki.ts';
 import { exportAll, exportForAnki, mergeAll } from './backup.ts';
@@ -18,7 +20,7 @@ import { HintError, jobRunner } from './jobs.ts';
 import { planStore } from './plan.ts';
 import { cardsPrompt, coach, commonPrompt, feedbackPrompt, lessonPrompt, picksPrompt, planPrompt, queriesPrompt, turnPrompt } from './prompts.ts';
 import { talkStore, type Recordings } from './talks.ts';
-import { topicStore } from './topics.ts';
+import { packFor, topicStore } from './topics.ts';
 
 export const VOICES = [
   { id: 'af_heart', name: 'Heart', from: later('US, woman') }, { id: 'am_michael', name: 'Michael', from: later('US, man') },
@@ -71,7 +73,9 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     session: plans.open(), next: plans.next(), ...cards.counts(), week: plans.week(), ...host.state?.(),
   }));
   app.get('/api/packs', c => c.json(packs.map(p => ({ id: p.id, title: p.title, description: p.description, target: p.target, purposes: p.purposes, topics: p.topics.map(x => ({ id: x.id, title: x.title, group: x.group })) }))));
-  app.put('/api/profile', async c => { const p = await body(c, ProfileSchema); db.kv.set('profile', p); return c.json(p); });
+  /** Saves the answers together with the ready-made lessons that fit them. */
+  const remember = (p: Profile, used?: string[]) => { const saved = { ...p, packId: packFor(packs, p, used) || p.packId }; db.kv.set('profile', saved); return saved; };
+  app.put('/api/profile', async c => c.json(remember({ ...await body(c, ProfileSchema), packId: '' })));
 
   const SettingsPatch = z.object({
     look: z.enum(LOOKS), agent: z.string().regex(/^[a-z]{2,20}$/), model: z.string().regex(/^[\w.:/~@+-]{0,120}$/), voice: z.enum(VOICES.map(v => v.id) as [string, ...string[]]),
@@ -94,11 +98,15 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
   app.post('/api/plan', async c => {
     const { useAgent } = await body(c, z.object({ useAgent: z.boolean() })), p = me();
     jobs.cancel(planning); // only the last request counts: an older one must not replace the plan when it is done
-    if (!useAgent) return c.json({ plan: plans.save(plans.starter(p), 'starter') });
+    if (!useAgent) return c.json({ plan: plans.save(plans.starter(p.purposes.length ? p : remember({ ...p, purposes: purposesIn(p.goal) })), 'starter') });
+    // Somebody who answered in their own words ticked nothing. The AI then also sees the ready-made lessons, and says which answers the words stand for.
+    const known = topics.list(), offered = p.purposes.length || p.level === 'A1' ? [] : packs.filter(k => sameLanguage(k.target.code, p.target.code)).flatMap(k => k.topics).filter(x => !known.some(k => k.id === x.id));
     const job = jobs.start(t('Building your plan'), async ctx => {
-      const { data, by } = await agent.ask(ctx, 'plan', PlanDraftSchema, coach(p), planPrompt(p, topics.list(), plans.history()));
+      const { data: { purposes, struggles, ...draft }, by } = await agent.ask(ctx, 'plan', PlanAnswerSchema, coach(p), planPrompt(p, [...known, ...offered], plans.history()));
       ctx.signal.throwIfAborted();
-      return plans.save(data, by);
+      const now = me();
+      remember({ ...now, purposes: now.purposes.length ? now.purposes : purposes, struggles: now.struggles.length ? now.struggles : struggles }, draft.units.map(u => u.topicId));
+      return plans.save(draft, by);
     });
     planning = job.id;
     return c.json({ job });

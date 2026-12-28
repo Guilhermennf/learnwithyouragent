@@ -70,6 +70,11 @@ export function Settings() {
         </div>
       </section>
 
+      {info?.here && info.icon != null && <section>
+        <h2>{t('Open the app')}</h2>
+        <div className="card"><div className="setting"><span>{t('Icon on the desktop')}<small>{t('A double-click on it opens the app.')}</small></span><Button small look="line" onClick={() => void act(async () => { await api('/icon', { method: 'POST' }); toast(t('The icon is on your desktop.')); })}>{info.icon ? t('Create it again') : t('Create')}</Button></div></div>
+      </section>}
+
       {!demo && <section>
         <h2>{t('Your AI')}</h2>
         <AgentPicker back="settings" />

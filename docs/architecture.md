@@ -40,7 +40,7 @@ flowchart TB
 
 While you work on the code, Node.js runs the TypeScript files directly. For a release, Vite puts the server and every package it needs into a few files, so nothing is installed on the learner's computer.
 
-## Seven decisions, and what each one costs
+## Eight decisions, and what each one costs
 
 ### 1. Your AI, in the way you already pay for it
 
@@ -83,6 +83,8 @@ What it gives: nobody has to trust us with their data, and there is no server to
 
 The ZIP holds one file to open, and a folder with the app and Node.js itself. Before, people had to install Node.js and then wait for almost 12,000 small files. Every step before the first sentence loses somebody.
 
+The same is true for the second day, when nobody remembers the folder. So the first screen, or the AI that installs the app, puts an icon on the desktop ([`icon.ts`](../src/server/icon.ts)). It opens the same start file, and when somebody starts a newer version, the icon moves along.
+
 **What we gave up:** the file is about 45 MB. It has no paid certificate, so Windows and macOS show a warning once. And the app does not update itself: you download the new one, and your data stays where it is.
 
 ### 6. The English sentence is the key
@@ -104,6 +106,17 @@ A door to your computer needs a good lock:
 
 **What we gave up:** the computer must be on.
 
+### 8. The learner's own AI can install the app and ask the questions
+
+People who already talk to Claude Code or Codex should not have to fill in a form. They copy a prompt from the website, and their AI does the rest: it downloads the app, asks the first questions in a chat, and writes the plan from the answers.
+
+- **The prompt is short, and it hides nothing.** It says where the file is, which command to run and what will be asked. The command `setup` prints the rest: the form, what each field means, and the lessons that exist. So an old copy of the prompt still fits a new version. In a first draft the prompt only said "this command tells you what to do". Claude refused to run it, and it was right: that is how a trap looks.
+- **The AI writes one JSON file, and code decides.** `setup save` checks it with the same schema as the page, and says in plain words what does not fit. Then it saves the answers and the plan in one step, puts the icon on the desktop and opens the app ([`setup.ts`](../src/server/setup.ts)).
+- **In a sandbox it explains, but does not save.** Codex runs commands with closed folders, without the internet, and on Windows even as another user. In a test it saved the answers there and proudly opened an app that could not reach any AI. Now `setup save` notices that and tells the AI to ask the person for permission to run it outside.
+- **The page asks the same three questions.** There, too, people answer in their own words first, and the buttons are a shortcut. The AI that writes the plan also says which buttons the words stand for, so the rest of the app can count on them.
+
+**What we gave up:** this needs an AI that can run programs on the computer. A chatbot in the browser cannot do it, so the page has to stay just as easy.
+
 ## Does the AI part work?
 
 `npm run eval` sends 20 invented talks to a real AI. We planted 38 mistakes, so we know the right answer, and plain code counts. The [results](../evals/results.md) are from version 0.2 and list every miss.
@@ -122,9 +135,9 @@ What this test cannot say: if people learn faster. The talks are invented, one r
 
 ## How we know it still works
 
-- About 150 tests with Node's own test runner. No test needs a real AI or the internet: small stand-in programs play Claude, Codex, npm, the tunnels, and the services with a sign-in or a key.
+- About 180 tests with Node's own test runner. No test needs a real AI or the internet: small stand-in programs play Claude, Codex, npm, the tunnels, and the services with a sign-in or a key.
 - For version 0.2 the tests were tested too. We broke 27 lines on purpose, one at a time, most of them behind a promise on this page or in the README. Eleven broke without a failing test, for example the one that switches off the AI's tools. All eleven got a test.
-- Six tests use the finished app like a person: the website in a real browser at phone size, in Portuguese and Arabic too, and the downloaded file on a computer with and without Node.js.
+- Seven tests use the finished app like a person: the website in a real browser at phone size, in Portuguese and Arabic too, the downloaded file on a computer with and without Node.js, and the way an AI sets it up.
 - A test calculates the contrast of every text colour, in light and dark.
 - GitHub runs all of it on Windows, macOS and Linux. A release is built there too, and each file has to start on a computer without Node.js before it goes online.
 

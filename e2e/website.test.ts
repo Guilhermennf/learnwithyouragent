@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { preview } from 'vite';
 import { readLocale } from '../scripts/texts.ts';
 import { findBrowser, openPage } from '../src/server/browser.ts';
+import { installRequest } from '../src/shared/request.ts';
 
 const site = await preview({ mode: 'site', logLevel: 'warn', preview: { port: 0, host: '127.0.0.1' } }), base = site.resolvedUrls!.local[0].replace(/\/$/, '');
 after(() => site.close());
@@ -47,6 +48,19 @@ test('on a computer the page leads to the download', { skip }, async () => {
     assert.deepEqual([...new Set(links)].sort(), ['linux', 'mac', 'mac-intel', 'windows'].map(file).sort());
     await v.until('the film', `document.querySelector('video').readyState > 0`);
     assert.ok(await v.evaluate<number>(`document.querySelector('video').duration`) < 25);
+
+    // One click next to the download copies the whole installation for the visitor's own AI. The box further down shows the same text.
+    // The page writes into a list instead of the clipboard, because that one belongs to the person who runs this test.
+    await v.evaluate('window.copies = []; navigator.clipboard.writeText = async text => { copies.push(text); }');
+    await v.press('Copy install prompt'); await v.sees('Now paste it into Claude Code or Codex');
+    await v.press('Copy prompt');
+    assert.equal(await v.evaluate(`document.querySelector('#ai textarea').value`), installRequest());
+    assert.deepEqual(await v.evaluate('copies'), [installRequest(), installRequest()]);
+
+    // Some browsers inside other apps keep the clipboard closed. Then the visitor finds the text selected.
+    await v.evaluate(`navigator.clipboard.writeText = () => Promise.reject(new Error('closed')); document.execCommand = () => false; scrollTo(0, 0)`);
+    await v.press('Copied'); await v.sees('Copy install prompt');
+    await v.until('the text', `(() => { const box = document.querySelector('#ai textarea'), at = box.getBoundingClientRect(); return document.activeElement === box && box.selectionEnd === box.value.length && at.top < innerHeight && at.bottom > 0; })()`);
     assert.deepEqual(v.problems, []);
   } finally { await v.close(); }
 });
@@ -54,7 +68,7 @@ test('on a computer the page leads to the download', { skip }, async () => {
 test('on a phone the demo shows a whole session, and saves nothing', { skip }, async () => {
   const v = await visitor({ phone: true });
   try {
-    await v.sees('Send the link to my computer'); await v.fits('The page');
+    await v.sees('Send the link to my computer'); await v.sees('Copy install prompt'); await v.fits('The page');
     assert.ok(!(await v.text()).includes('Download for'), 'the app does not run on a phone');
     await v.press('See a demo'); await v.sees('This is a demo'); await v.fits('Today');
     await v.press('Start session'); await v.press('Show answer'); await v.press('I said it');

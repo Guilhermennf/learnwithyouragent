@@ -1,11 +1,16 @@
 import { later } from '../shared/i18n.ts';
-import { LessonSchema, type Lesson, type Pack, type Topic } from '../shared/schema.ts';
+import { sameLanguage } from '../shared/languages.ts';
+import { LessonSchema, type Lesson, type Pack, type Profile, type Topic } from '../shared/schema.ts';
 import { uid, type DB } from './db.ts';
 
 type Row = { id: string; title: string; grp: string; outcome: string; notes: string; source: Topic['source']; lesson: string | null; lesson_by: string | null };
 
 /** The group of everything that is not from a pack. It is kept in English and translated where it is shown. */
 export const YOURS = later('Your topics');
+
+/** The ready-made lessons for a learner, or ''. They are made of whole sentences, so somebody who starts from zero gets none. */
+export const packFor = (packs: Pack[], p: Pick<Profile, 'target' | 'purposes' | 'level'>, /** topics that the plan uses already */ used: string[] = []) =>
+  (p.level === 'A1' ? '' : packs.find(k => sameLanguage(k.target.code, p.target.code) && (k.purposes.some(x => p.purposes.includes(x)) || k.topics.some(x => used.includes(x.id))))?.id ?? '');
 
 export function topicStore(db: DB, packs: Pack[]) {
   const pack = () => packs.find(p => p.id === db.kv.get<{ packId: string }>('profile')?.packId);

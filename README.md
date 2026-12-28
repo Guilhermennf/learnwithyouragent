@@ -24,9 +24,28 @@ The app itself speaks English, Portuguese, Spanish, French, German and Arabic. I
    [Mac with an Intel chip](https://github.com/Guilhermennf/learnwithyouragent/releases/latest/download/learnwithyouragent-mac-intel.zip) ·
    [Linux](https://github.com/Guilhermennf/learnwithyouragent/releases/latest/download/learnwithyouragent-linux.zip)
 2. **Open the file `start`.** The app opens in your browser. There is nothing else to install.
-3. **Connect your AI**, answer a few questions, and speak.
+3. **Answer three questions** in your own words, and **connect your AI**. It writes your plan, and you begin to speak.
+
+**Next time,** double-click the icon **Learn With Your Agent** on your desktop. You never need a terminal. Is there no icon? Open `start` again, and create one under **Settings, Open the app**.
 
 **Your computer shows a warning?** That is normal for small free apps, because a certificate for the file costs money every year. On Windows, press **More info**, then **Run anyway**. On a Mac, open **System Settings, Privacy & Security** and press **Open Anyway**.
+
+### Or let your AI do it
+
+Copy this prompt and send it to an AI that can work on your computer, for example Claude Code, Codex or Cursor, also inside the Claude and ChatGPT apps. It installs the app, asks you the questions in a chat and writes your plan. It may ask for your permission a few times, which is normal. A chatbot in the browser cannot do this.
+
+```text
+Install Learn With Your Agent on this computer and set it up for me. It is a free, open source app for learning a language by speaking it: https://github.com/Guilhermennf/learnwithyouragent
+
+1. Download the newest version and unpack it into a new folder in my home folder. This is the file for Windows: https://github.com/Guilhermennf/learnwithyouragent/releases/latest/download/learnwithyouragent-windows.zip. On a Mac the name ends in -mac.zip, on an older Mac with an Intel chip in -mac-intel.zip, and on Linux in -linux.zip.
+2. In that folder, run ".\start.cmd setup". On a Mac and on Linux it is "./start.command setup". It prints the form with the settings of the app.
+3. Ask me what you need for the form, one question at a time and in my language: which language I speak, which one I want to learn, what for, and where I get stuck. I answer in my own words.
+4. Save the form the way it describes. That also puts an icon on my desktop and opens the app. Then tell me in a few words how to begin.
+
+Before you do something on my computer, say in simple words what it is. Never ask me for a password or a key. If you cannot run programs on my computer, tell me, and send me to https://learnwithyouragent.vercel.app.
+```
+
+You have the app already? Its first page has a shorter prompt, under **I would rather answer in a chat with my AI**.
 
 <details>
 <summary><b>For developers: one command, or the code</b></summary>
@@ -34,7 +53,7 @@ The app itself speaks English, Portuguese, Spanish, French, German and Arabic. I
 Both need [Node.js 24](https://nodejs.org) or newer.
 
 ```powershell
-npx --yes https://github.com/Guilhermennf/learnwithyouragent/releases/download/v0.3.0/learnwithyouragent-0.3.0.tgz
+npx --yes https://github.com/Guilhermennf/learnwithyouragent/releases/download/v0.4.0/learnwithyouragent-0.4.0.tgz
 ```
 
 ```powershell
@@ -49,12 +68,13 @@ npm start
 
 | | What you do | What it costs |
 |---|---|---|
-| **Claude Code** or **Codex** | Install the official program ([Claude Code](https://code.claude.com/docs/en/setup), [Codex](https://learn.chatgpt.com/docs/codex/cli)). If you are signed out, press **Sign in** | Uses your own plan |
+| **Claude Code** | Press **Install Claude Code**. A window with the [official installer](https://code.claude.com/docs/en/setup) opens, then the sign-in. You type nothing | Uses your paid Claude plan. The free plan does not include Claude Code |
+| **Codex** | Install the [official program](https://learn.chatgpt.com/docs/codex/cli). If you are signed out, press **Sign in** | Uses your ChatGPT plan |
 | **ChatGPT** | Press **Continue with ChatGPT** | Uses your Plus or Pro plan |
 | **OpenRouter** | Press **Continue with OpenRouter** | Nothing. Free models give about 50 answers a day, and may learn from what you say |
 | **A key** | Paste a key from Gemini, OpenAI, Claude, Grok, DeepSeek, Mistral, Groq, or any service that works like OpenAI | The service may charge you. Gemini has a free plan |
-| **Ollama** or **LM Studio** | Open it on the same computer | Nothing, and it works without internet |
-| **Any chatbot** | Copy the request, paste the answer back | Nothing |
+| **Ollama** or **LM Studio** | Install [Ollama](https://ollama.com/download) or [LM Studio](https://lmstudio.ai), open it and choose a model. The app finds it by itself | Nothing, and it works without internet. It needs a strong computer |
+| **Any chatbot** | Copy the prompt, paste the answer back | Nothing |
 
 Your AI writes the plan, the lessons and the cards, corrects what you say, and plays the other person in a roleplay. Your plan's own limits and rules still apply ([Claude Code](https://code.claude.com/docs/en/legal-and-compliance), [Codex](https://developers.openai.com/codex/noninteractive)).
 
@@ -131,9 +151,9 @@ If you connect Claude with a key, the app starts with Claude Opus 5.6. Anthropic
 
 ## Status
 
-Version 0.3, December 2026. Built and used on Windows 11 with Chrome, Edge, Claude Code and Codex. The tests also run on macOS and Linux.
+Version 0.4, December 2026. Built and used on Windows 11 with Chrome, Edge, Claude Code and Codex. The tests also run on macOS and Linux. The prompt for your AI was tried on Windows too: Claude Code did all of it, from the download to the open app, and Codex set up an app that was already there.
 
-**Not tried by a person yet:** a Mac, a Linux desktop, the sign-in with ChatGPT and OpenRouter, the keys, Ollama and LM Studio, Tailscale and Cloudflare Tunnel. The tests use stand-ins for them. The Spanish, French, German and Arabic texts were written by an AI, and nobody who grew up with these languages has read them. If you try or read one, please [open an issue](https://github.com/Guilhermennf/learnwithyouragent/issues), also when it works.
+**Not tried by a person yet:** a Mac, a Linux desktop, the button that installs Claude Code, the sign-in with ChatGPT and OpenRouter, the keys, Ollama and LM Studio, Tailscale and Cloudflare Tunnel. The tests use stand-ins for them. The Spanish, French, German and Arabic texts were written by an AI, and nobody who grew up with these languages has read them. If you try or read one, please [open an issue](https://github.com/Guilhermennf/learnwithyouragent/issues), also when it works.
 
 **What comes next**
 

@@ -1,4 +1,5 @@
 // The teaching method lives here. Each function returns the request for one job; the shapes are in shared/schema.ts.
+import { LANGUAGES } from '../shared/languages.ts';
 import type { Drill, Profile, Purpose, Topic } from '../shared/schema.ts';
 
 const STRUGGLE: Record<Profile['struggles'][number], string> = {
@@ -39,7 +40,7 @@ The learner
 - Speaks in: ${p.target.name}, level ${p.level}. Native language: ${p.native.name}
 ${p.purposes.length ? `- Needs it for: ${p.purposes.map(x => PURPOSE[x]).join('; ')}\n` : ''}- Work: ${p.role || 'not given'}
 - Goal: ${p.goal || 'not given'}
-- Struggles: ${p.struggles.map(s => STRUGGLE[s]).join('; ') || 'not given'}
+- Struggles: ${[...p.struggles.map(s => STRUGGLE[s]), p.stuck && `in their own words: "${p.stuck}"`].filter(Boolean).join('; ') || 'not given'}
 
 House rules
 - The learner improves by speaking, so everything you write must be easy to say out loud.
@@ -79,7 +80,7 @@ talk: a speaking task about this topic. "prompt" sets a real situation in one or
 roleplay: "partner" is who you will play, "scenario" sets the scene for the learner, "opening" is the partner's first line, "goals" are 3 things the learner must achieve.
 followUps: 4 questions ${atWork(p) ? 'a colleague or an interviewer' : 'the other person'} would ask next, from easy to hard.`;
 
-export const planPrompt = (p: Profile, topics: Topic[], history: string) => `Choose the next 4 units for this learner, best order first. One unit is ${p.sessionsPerUnit} sessions of ${p.minutes} minutes on one topic.
+export const planPrompt = (p: Profile, topics: Pick<Topic, 'id' | 'title' | 'outcome'>[], history: string) => `Choose the next 4 units for this learner, best order first. One unit is ${p.sessionsPerUnit} sessions of ${p.minutes} minutes on one topic.
 
 Topics already available (use the id):
 ${topics.map(t => `- ${t.id}: ${t.title} (${t.outcome})`).join('\n') || 'none'}
@@ -150,3 +151,75 @@ ${data('search results', found.map(v => `${v.id} | ${Math.round(v.seconds / 60)}
 Prefer one clear speaker, natural pace, 2 to 12 minutes and channels known for good audio. Avoid music, slideshows without a person, and clickbait. Use only ids from the list.
 - why: one sentence on why this one suits the learner.
 - focus: one thing to copy from the speaker while shadowing, such as pauses, linking or sentence stress.`;
+
+/* ---------- the first questions, asked by the learner's own AI ---------- */
+
+const ANSWERS = `{
+  "native": { "code": "pt-BR", "name": "Portuguese" },
+  "target": { "code": "en-US", "name": "English" },
+  "level": "B1",
+  "purposes": ["work", "travel"],
+  "goal": "...",
+  "struggles": ["listening", "freeze"],
+  "stuck": "...",
+  "role": "...",
+  "topics": [],
+  "minutes": 20,
+  "explain": "native",
+  "agent": "auto",
+  "icon": true,
+  "plan": {
+    "summary": "...",
+    "focus": [{ "name": "...", "why": "..." }],
+    "units": [{ "topicId": "", "title": "...", "why": "...", "outcome": "..." }]
+  }
+}`;
+
+/**
+ * What `setup` prints: the form for the learner's own AI, what to ask for it, and how to hand it in. See src/server/setup.ts.
+ * It reads like the help text that it is. An AI is careful with orders that come out of a program, and that is good.
+ */
+export const setupGuide = (at: { /** where the form goes */ file: string; /** the ready-made lessons */ lessons: Pick<Topic, 'id' | 'title'>[]; /** somebody used the app here before */ again: boolean }) => `Learn With Your Agent: the settings for a new learner
+
+This app helps people learn a language by speaking it. It is installed on this computer. This page is for the AI that a person asked to set it up. It shows the form with the settings, what to ask the person for it, and how to save it. The form stays on this computer.
+The app uses the browser and the microphone of that person. So it has to run on their own computer, and not in the cloud or in a container.
+${at.again ? '\nThe app was used on this computer before. A new form replaces the old answers and the old plan. Cards, recordings and finished sessions stay. Ask the person whether they want that before you go on.\n' : ''}
+1. WHAT TO ASK
+One question at a time, in the person's own language and in simple words. People answer the way they talk. What they said already needs no question. When an answer is too short to plan with, one more question helps.
+- Which language do you speak, and which one do you want to learn?
+- What can you already say in it, and what not yet?
+- What do you need it for? What do you want to be able to do?
+- Where do you get stuck? For example: following fast speech, freezing, missing words, mistakes, long and messy answers, people who ask you to repeat.
+- How many minutes a day do you have, and what do you want to talk about first?
+The form holds only what the person says in this chat, and nothing from other files or chats.
+
+2. THE FORM
+JSON in UTF-8, in this file (~ is the person's home folder). The person reads these texts in the app, so they need every accent and letter of their language:
+${at.file}
+When that folder is closed to you, any other one works. Then the path of the file goes to the end of the command in part 3.
+
+${ANSWERS}
+
+- native, target: the language code and the English name. Codes the app knows: ${LANGUAGES.map(l => `${l.code} ${l.name}`).join(', ')}. The native language can also be another one.
+- level: A1 starts from zero, A2 says short, simple sentences, B1 gets by with many pauses, B2 explains most things but not always clearly, C1 is fluent and wants to be precise.
+- purposes, all that fit: software (works as a developer), interview (job interviews), work (any other job), travel, daily (everyday life), exam (a language exam).
+- struggles, all that fit: freeze (knows it, but freezes), mistakes, structure (long or messy answers), pronunciation (people ask them to repeat), vocabulary (misses the right word), listening (gets lost when others speak fast).
+- goal, stuck: what they want and where they get stuck, close to their own words. At most 600 characters each.
+- role: their work, or "" when they did not say.
+- topics: what they want to talk about first, a few words each, or [].
+- minutes: 10 to 60.
+- explain: the language of tips and corrections. "native" for A1 and A2 and for everybody who likes that better, otherwise "target".
+- agent: which AI works inside the app. "claude" when you are Claude, "codex" when you are Codex, otherwise "auto".
+- icon: an icon on the desktop that opens the app with a double-click. false when the person does not want one.
+- plan: the AI that fills in this form writes it. "summary": 2 sentences to the person, plain and specific. "focus": 2 or 3 habits to work on every day, each with a reason. "units": 4 topics, best order first. Begin with a quick win, then take what the goal needs most. "why" links the topic to their goal or to where they get stuck. "outcome" is something they can do out loud at the end, and it starts with a verb. Write all this in the language of "explain". One sentence for each "why" and "outcome", at most 8 words for a "title" and 5 for a "name".
+- topicId: "" for a new topic. ${at.lessons.length ? `For people who learn English and work with software there are ready-made lessons. Use them when they fit, with the id and the title from this list:\n${at.lessons.map(l => `  ${l.id}: ${l.title}`).join('\n')}` : ''}
+
+3. HOW TO SAVE IT
+Run the same start file as before, now with two words: setup save
+With the form in another folder, there is a third one: setup save "the path of the file"
+This checks the form, saves it in the app, puts the icon on the desktop and opens the app in a window of its own, which can take half a minute. When something does not fit, it says what, and the corrected form can be saved again. It writes to the home folder and opens a window, so it has to run outside of a sandbox. The person gives permission for that.
+
+4. WHAT TO TELL THE PERSON
+How to go on, in their own language and in at most four short sentences. The command says what matters for that.
+
+The app never needs a password, a key or a code from you. For a sign-in it shows the person a button that opens the official page.`;

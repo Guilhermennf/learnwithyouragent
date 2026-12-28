@@ -77,8 +77,8 @@ const answerOnly = (text: string) => text.replace(/<think>[\s\S]*?<\/think>/g, '
 export async function askService(to: Reach, { system, prompt, schema, quick, signal }: AgentRequest, model: string, send: Send = fetch, models?: string[]): Promise<Answer> {
   const limit = AbortSignal.timeout(to.local ? 290_000 : 240_000), stop = AbortSignal.any([signal, limit]);
   try {
-    if (to.id === 'ollama') { // its own request, because only that one can ask for enough room. The usual 4,096 tokens would cut a lesson in half.
-      const r = await call({ ...to, url: new URL(to.url).origin }, '/api/chat', { model, stream: false, format: schema, options: { num_ctx: 12_288 }, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt + inWords(schema) }] }, stop, send, model);
+    if (to.id === 'ollama') { // its own request, because only that one can ask for enough room. The usual 4,096 tokens would cut a lesson in half. Thinking first would take a normal computer minutes.
+      const r = await call({ ...to, url: new URL(to.url).origin }, '/api/chat', { model, stream: false, think: false, format: schema, options: { num_ctx: 12_288 }, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt + inWords(schema) }] }, stop, send, model);
       if (r?.done_reason === 'length') throw cutOff(to.label);
       return { answer: answerOnly(r?.message?.content ?? ''), model, tokens: { in: r?.prompt_eval_count ?? 0, out: r?.eval_count ?? 0 } };
     }

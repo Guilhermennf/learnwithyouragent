@@ -17,7 +17,8 @@ const Language = z.object({ code: z.string().min(2).max(20), name: z.string().mi
 export const ProfileSchema = z.object({
   /** only older profiles have one. Today the language and the purposes say the same */
   subject: z.string().trim().max(120).default(''),
-  packId: z.string().max(80),
+  /** the ready-made lessons that fit. The app finds them itself, see packFor in core/topics.ts */
+  packId: z.string().max(80).default(''),
   target: Language,
   native: Language,
   level: z.enum(LEVELS),
@@ -25,7 +26,9 @@ export const ProfileSchema = z.object({
   /** the language of tips, corrections and instructions. What the learner says and hears is always in the target language */
   explain: z.enum(['native', 'target']).default('target'),
   struggles: z.array(z.enum(STRUGGLES)).max(6),
+  /** what the learner wants, and where they get stuck, in their own words */
   goal: z.string().trim().max(600),
+  stuck: z.string().trim().max(600).default(''),
   role: z.string().trim().max(200).default(''),
   topics: z.array(z.string().trim().min(1).max(120)).max(20),
   minutes: z.number().int().min(10).max(60),
@@ -120,6 +123,24 @@ export const PlanDraftSchema = z.object({
   })).min(1).max(8),
 });
 export type PlanDraft = z.infer<typeof PlanDraftSchema>;
+/** The first questions can be answered in one's own words. Then the AI that writes the plan also says what those words mean for the app. */
+export const PlanAnswerSchema = PlanDraftSchema.extend({
+  purposes: z.array(z.enum(PURPOSES)).max(6).default([]).describe('What the learner needs the language for, as far as they said it'),
+  struggles: z.array(z.enum(STRUGGLES)).max(6).default([]).describe('What makes speaking hard for the learner, as far as they said it'),
+});
+
+/** What an AI writes into a file after it asked the first questions for the app. The instructions for it are setupGuide in core/prompts.ts. */
+const { purposes, goal, struggles, stuck, role, topics, minutes } = ProfileSchema.shape, Spoken = Language.extend({ code: z.string().regex(/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i, 'Use a language code such as pt-BR') });
+export const AnswersSchema = z.strictObject({
+  native: Spoken, target: Spoken, level: z.enum(LEVELS), purposes, goal, struggles: struggles.default([]), stuck, role, topics: topics.default([]), minutes: minutes.default(20),
+  explain: z.enum(['native', 'target']).optional(),
+  /** which AI works inside the app */
+  agent: z.enum(['auto', 'claude', 'codex']).default('auto'),
+  /** whether an icon on the desktop opens the app */
+  icon: z.boolean().default(true),
+  plan: PlanDraftSchema.optional(),
+});
+export type Answers = z.infer<typeof AnswersSchema>;
 
 export const CardDraftsSchema = z.object({ cards: z.array(PhraseSchema).max(12) });
 export const TurnSchema = z.object({ say: z.string().min(1).max(500), done: z.boolean() });
@@ -191,6 +212,7 @@ export type Clip = {
 export type AgentStatus = {
   id: string; label: string; state: 'ready' | 'signed-out' | 'missing'; detail: string; /** where to get it, when it is missing */ help?: string;
   /** signing in opens a page of the service. Without this it opens a window of the program */ page?: boolean;
+  /** missing, but one button installs it */ install?: boolean;
   /** connected inside this app, so it can also be disconnected here */ connected?: boolean;
   /** where the learner sees how much of the plan is left */ usage?: string;
 };
