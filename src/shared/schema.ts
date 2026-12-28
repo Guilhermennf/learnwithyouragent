@@ -240,6 +240,13 @@ export type Count = { requests: number; tokens: number };
 export type Usage = { agent: string; label: string; limits: Limit[]; today: Count; week: Count; /** the page of the service that shows more */ page?: string; /** in how many milliseconds it is worth asking again */ again: number };
 export type VoiceStatus = { speech: boolean; transcribe: boolean; loading: boolean; /** while the natural voice installs; `part` goes from 0 to 1 */ install?: { step: string; part: number }; problem?: { message: string; hint: string } };
 
+/** The version that runs here, and the newer one that GitHub has. */
+export type UpdateStatus = {
+  version: string; /** whether the app may ask GitHub once a day */ daily: boolean; /** when it asked the last time */ asked: number | null;
+  next: { version: string; page: string; /** the app can do it by itself */ button: boolean; /** what somebody types where it cannot */ command?: string } | null;
+  going?: { step: string; part: number }; problem?: { message: string; hint: string };
+};
+
 export type AppState = {
   /** where the app runs: on the learner's computer, or as a demo inside the website */ on: 'computer' | 'demo';
   profile: Profile | null; plan: Plan | null; settings: Settings; voice: VoiceStatus;

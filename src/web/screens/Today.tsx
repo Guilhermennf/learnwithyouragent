@@ -5,6 +5,7 @@ import type { Session } from '../../shared/schema.ts';
 import { PageHead } from '../components/PageHead.tsx';
 import { SessionTape } from '../components/tape.tsx';
 import { Button, Icon, Problem, Rich } from '../components/ui.tsx';
+import { UpdateNotice } from '../components/Update.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp } from '../lib/app.tsx';
 import { Setup } from './Setup.tsx';
@@ -21,6 +22,7 @@ export function Today() {
   return (
     <>
       <PageHead title={t('Today')} over={date(now, { weekday: 'long', day: 'numeric', month: 'long' })} />
+      {state.on === 'computer' && <UpdateNotice />}
 
       {next && plan ? (
         <section className="card hero">

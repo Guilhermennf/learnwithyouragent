@@ -33,6 +33,8 @@ export function jobRunner() {
   return {
     start,
     get: (id: string) => { const j = jobs.get(id); return j ? view(j) : null; },
+    /** whether something would be lost if the app ended now */
+    busy: () => [...jobs.values()].some(j => j.status === 'running'),
     answer: (id: string, text: string) => { const j = jobs.get(id); if (!j?.answer) return false; j.answer(text); return true; },
     cancel: (id: string) => { const j = jobs.get(id); if (!j) return false; j.abort.abort(); return true; },
   };

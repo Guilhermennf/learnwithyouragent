@@ -15,13 +15,14 @@ import { access, secureHeaders } from './access.ts';
 import { connections } from './agent/connections.ts';
 import { install, programs, signIn } from './agent/programs.ts';
 import { findProfiles, readPackage, readProfile } from './anki-files.ts';
-import type { DesktopIcon } from './icon.ts';
+import { mcpCommand, type DesktopIcon } from './icon.ts';
 import { language } from './language.ts';
 import { phoneLink } from './links.ts';
-import { CLI, HOME, paths } from './paths.ts';
+import { HOME, paths } from './paths.ts';
 import { recordingFile, recordingsFolder } from './recordings.ts';
 import { setupCommand } from './setup.ts';
 import { folderSync } from './sync.ts';
+import type { Updates } from './update.ts';
 import { voiceEngine } from './voice.ts';
 import { renderVideo, videoFile, videoInfo, videoTools } from './video.ts';
 import { lookup, search } from './youtube.ts';
@@ -46,9 +47,9 @@ function sendFile(c: Context, file: string, cache = 'no-cache') {
   });
 }
 
-type Options = { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number; /** other ways to reach a phone and to open a window, for tests */ phone?: Pick<Parameters<typeof phoneLink>[0], 'programs' | 'works'>; openWindow?: Parameters<typeof signIn>[3]; /** stand-ins for the internet and for the agents, for tests */ send?: typeof fetch; adapters?: () => Adapter[]; icon?: DesktopIcon };
+type Options = { db: DB; packs: Pack[]; lan?: boolean; hosts?: string[]; port?: number; /** other ways to reach a phone and to open a window, for tests */ phone?: Pick<Parameters<typeof phoneLink>[0], 'programs' | 'works'>; openWindow?: Parameters<typeof signIn>[3]; /** stand-ins for the internet and for the agents, for tests */ send?: typeof fetch; adapters?: () => Adapter[]; icon?: DesktopIcon; update?: Updates };
 
-export function createApp({ db, packs, lan = false, hosts = [], port = 4747, phone: ways, openWindow, send, adapters, icon }: Options) {
+export function createApp({ db, packs, lan = false, hosts = [], port = 4747, phone: ways, openWindow, send, adapters, icon, update }: Options) {
   const services = connections(port, { send }), agent = agents(db, adapters ?? (() => [...programs, ...services.adapters()])), voice = voiceEngine(), sync = folderSync(db), gate = access(db, { lan, hosts }), links = phoneLink({ db, port, gate, ...ways });
   for (const p of packs) voice.addPackAudio(p.id);
   const speech = async (text: string, name: string, fallback: string, urgent: boolean) => { const s = await voice.speak(text, name, fallback, urgent); return s && { ...s, url: `/api/voice/audio/${s.key}` }; };
@@ -57,7 +58,7 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
     on: 'computer', agents: agent, voice: { status: voice.status, speak: speech }, youtube: { lookup, search },
     recordings: { ...recordingsFolder, send: (c, name) => sendFile(c, recordingFile(name)) },
     anki: { profiles: () => findProfiles().map(p => p.name), readProfile: name => readProfile(findProfiles().find(p => p.name === name)!.file), readPackage },
-    setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, icon: icon?.there() ?? null, mcp: `"${process.execPath}" --disable-warning=ExperimentalWarning "${CLI}" mcp` }),
+    setup: c => ({ here: gate.here(c), video: videoTools(), lastSync: db.local.get<number>('lastSync'), home: HOME, icon: icon?.there() ?? null, mcp: mcpCommand() }),
     check: (changes, c) => (!changes.syncDir ? null : gate.here(c) ? sync.check(changes.syncDir) : t('Choose the sync folder on the computer.')),
     changed: () => { setTimeout(() => sync.run(), 200); },
   });
@@ -72,6 +73,15 @@ export function createApp({ db, packs, lan = false, hosts = [], port = 4747, pho
   const atHome: MiddlewareHandler = async (c, next) => (gate.here(c) ? next() : c.json({ error: t('Do this on the computer where the app runs.') }, 403));
 
   app.post('/api/icon', atHome, async c => (await icon?.make() ? c.json({ ok: true }) : missing(c)));
+
+  /* ---------- a newer version of the app ---------- */
+
+  app.use('/api/update', atHome);
+  app.use('/api/update/*', atHome);
+  app.get('/api/update', async c => { await update?.check(); return update ? c.json(update.status()) : missing(c); });
+  app.put('/api/update', async c => { update?.daily((await body(c, z.object({ daily: z.boolean() }))).daily); return update ? c.json(update.status()) : missing(c); });
+  app.post('/api/update', c => { void update?.start(() => jobs.busy() || !!voice.status().install); return update ? c.json(update.status()) : missing(c); });
+  app.post('/api/update/check', async c => { await update?.check(true); return update ? c.json(update.status()) : missing(c); });
 
   /* ---------- installing a program and signing in to it ---------- */
 

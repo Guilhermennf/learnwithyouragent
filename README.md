@@ -28,6 +28,8 @@ The app itself speaks English, Portuguese, Spanish, French, German and Arabic. I
 
 **Next time,** double-click the icon **Learn With Your Agent** on your desktop. You never need a terminal. Is there no icon? Open `start` again, and create one under **Settings, Open the app**.
 
+**A new version?** The app says so on its first page. Press **Update**, and a minute later the new version is open, with all your data. This works since version 0.5. If yours is older, download the file once more. Your data stays there too.
+
 **Your computer shows a warning?** That is normal for small free apps, because a certificate for the file costs money every year. On Windows, press **More info**, then **Run anyway**. On a Mac, open **System Settings, Privacy & Security** and press **Open Anyway**.
 
 ### Or let your AI do it
@@ -53,7 +55,7 @@ You have the app already? Its first page has a shorter prompt, under **I would r
 Both need [Node.js 24](https://nodejs.org) or newer.
 
 ```powershell
-npx --yes https://github.com/Guilhermennf/learnwithyouragent/releases/download/v0.4.0/learnwithyouragent-0.4.0.tgz
+npx --yes https://github.com/Guilhermennf/learnwithyouragent/releases/download/v0.5.0/learnwithyouragent-0.5.0.tgz
 ```
 
 ```powershell
@@ -77,6 +79,8 @@ npm start
 | **Any chatbot** | Copy the prompt, paste the answer back | Nothing |
 
 Your AI writes the plan, the lessons and the cards, corrects what you say, and plays the other person in a roleplay. Your plan's own limits and rules still apply ([Claude Code](https://code.claude.com/docs/en/legal-and-compliance), [Codex](https://developers.openai.com/codex/noninteractive)).
+
+**How much is left?** The app shows it on every screen. Claude Code and Codex tell how much of your plan is used up, and when it starts again. OpenRouter tells it for the free answers of the day. For every other AI, the app counts the tokens that it used itself. Asking costs no tokens.
 
 **Is that safe?**
 
@@ -142,6 +146,8 @@ This is one run of a small test, only for English, and we wrote the talks oursel
 | The text of your talks and answers | The company behind the AI you chose. With Ollama or LM Studio: nowhere | When you ask for a plan, a lesson, a correction, cards or a roleplay |
 | Your voice | Google (Chrome), Microsoft (Edge) or Apple (Safari) | Only while the *browser* writes down what you say. With the natural voice installed, or when you type, your voice stays with you |
 | Video searches | YouTube | When you look for or play videos of real people |
+| The question how much of your AI is used up | The company behind it, for Claude Code, Codex and OpenRouter | While a page of the app is open, after a request and every ten minutes |
+| The question which version is the newest | GitHub | Once a day. You can turn it off in the settings |
 | Your plan, your cards and the text of your talks | The folder you chose | Only if you turn on sync. Recordings are never included |
 | What your phone and your computer say to each other | Through Cloudflare or ngrok, who could read it. With Tailscale, only your own devices can | Only while the phone link is on |
 
@@ -151,9 +157,9 @@ If you connect Claude with a key, the app starts with Claude Opus 5.6. Anthropic
 
 ## Status
 
-Version 0.4, December 2026. Built and used on Windows 11 with Chrome, Edge, Claude Code and Codex. The tests also run on macOS and Linux. The prompt for your AI was tried on Windows too: Claude Code did all of it, from the download to the open app, and Codex set up an app that was already there.
+Version 0.5, December 2026. Built and used on Windows 11 with Chrome, Edge, Claude Code and Codex. The tests also run on macOS and Linux. The prompt for your AI was tried on Windows too: Claude Code did all of it, from the download to the open app, and Codex set up an app that was already there.
 
-**Not tried by a person yet:** a Mac, a Linux desktop, the button that installs Claude Code, the sign-in with ChatGPT and OpenRouter, the keys, Ollama and LM Studio, Tailscale and Cloudflare Tunnel. The tests use stand-ins for them. The Spanish, French, German and Arabic texts were written by an AI, and nobody who grew up with these languages has read them. If you try or read one, please [open an issue](https://github.com/Guilhermennf/learnwithyouragent/issues), also when it works.
+**Not tried by a person yet:** a Mac, a Linux desktop, the button that installs Claude Code, the sign-in with ChatGPT and OpenRouter, the keys, Ollama and LM Studio, Tailscale and Cloudflare Tunnel, and the update button outside of Windows. The tests use stand-ins for them. The Spanish, French, German and Arabic texts were written by an AI, and nobody who grew up with these languages has read them. If you try or read one, please [open an issue](https://github.com/Guilhermennf/learnwithyouragent/issues), also when it works.
 
 **What comes next**
 

@@ -52,6 +52,8 @@ The app has no AI of its own. Every way to reach one is a small adapter in [`src
 - **A local model.** Ollama and LM Studio appear while they are open.
 - **Copy and paste**, with any chatbot.
 
+An adapter can also say how much of the plan is used up, because nobody wants to find out in the middle of a talk. Claude Code and Codex answer that through their own commands, without using a token, and OpenRouter through its API. For every other AI the app shows the tokens that it counted itself. It never guesses a percentage.
+
 What it gives: it is free for the learner, there is no bill for us, and nobody has to change their AI. **What we gave up:** answers cannot appear word by word, a weak model gives weak corrections, and the app now holds keys. So they live in one file that only the server reads. They are never in the database, a backup, the sync folder, a log, an address or an answer to a page, and only the computer itself can add or remove one.
 
 ### 2. The website shows the app, and the computer runs it
@@ -85,7 +87,13 @@ The ZIP holds one file to open, and a folder with the app and Node.js itself. Be
 
 The same is true for the second day, when nobody remembers the folder. So the first screen, or the AI that installs the app, puts an icon on the desktop ([`icon.ts`](../src/server/icon.ts)). It opens the same start file, and when somebody starts a newer version, the icon moves along.
 
-**What we gave up:** the file is about 45 MB. It has no paid certificate, so Windows and macOS show a warning once. And the app does not update itself: you download the new one, and your data stays where it is.
+**A newer version** comes with one button ([`update.ts`](../src/server/update.ts)). Once a day the app asks GitHub for the number of the newest release. The button gets the file, compares it with the SHA-256 that GitHub counted, and unpacks it next to the data. Then the new version has to open a *copy* of the data. Only when that works does it become the one that starts. Nothing that runs is ever overwritten, so an update that stops halfway changes nothing.
+
+The window stays open the whole time. [`start.js`](../scripts/start.js) holds it and runs the app inside it as a second program. When the app ends with the number 75, the newest version starts in the same window, and the page loads itself again. A copy of the code has the same button, and there git does the work.
+
+An update that breaks cannot be repaired by another update. So before a release is published, it updates itself on Windows, Mac and Linux ([`update.test.ts`](../e2e/update.test.ts)).
+
+**What we gave up:** the file is about 45 MB, for every update again. It has no paid certificate, so Windows and macOS show a warning once. The SHA-256 proves that the file arrived whole, but not that nobody took over our GitHub account. And there is no button to go back. The copy of the data from before the update is there, but somebody has to put it back by hand.
 
 ### 6. The English sentence is the key
 

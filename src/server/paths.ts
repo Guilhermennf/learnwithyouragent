@@ -30,6 +30,8 @@ export const paths = {
   voice: join(HOME, 'voice'),
   voiceCache: join(HOME, 'voice-cache'),
   videos: join(HOME, 'videos'),
+  /** newer versions of the app that the update button got, see update.ts */
+  versions: join(HOME, 'versions'),
   // Agents start in this empty folder, so they never see a project or its instructions.
   agent: join(HOME, 'agent'),
   packs: join(ROOT, 'packs'),

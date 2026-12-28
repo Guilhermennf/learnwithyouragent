@@ -27,11 +27,11 @@ jobs:
       - run: npm run build
       - run: npm run test:e2e
       - run: npm run release
-      - name: Unpack the file and start it, on a PATH without Node.js
+      - name: Unpack the file, start it on a PATH without Node.js, and let it update itself
         run: |
           mkdir unpacked
           if [ "$RUNNER_OS" = Windows ]; then 7z x -ounpacked release/*.zip; else unzip -q release/*.zip -d unpacked; fi
-          RELEASE=unpacked node --disable-warning=ExperimentalWarning --test e2e/start.test.ts
+          RELEASE=unpacked node --disable-warning=ExperimentalWarning --test e2e/start.test.ts e2e/update.test.ts
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.os }}

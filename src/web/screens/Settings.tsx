@@ -7,6 +7,7 @@ import { PageHead } from '../components/PageHead.tsx';
 import { PhoneSection, ThisDevice } from '../components/Phone.tsx';
 import { VoiceInstall } from '../components/VoiceInstall.tsx';
 import { Button, Choice, Field, Icon, Problem, Rich } from '../components/ui.tsx';
+import { VersionSection } from '../components/Update.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useApp, useData } from '../lib/app.tsx';
 import { saveFile } from '../lib/files.ts';
@@ -129,6 +130,8 @@ export function Settings() {
         </div>
         <p className="hint"><Rich>{t('Everything is in one folder on this computer: <code>{folder}</code>. There is no account and no server.', { folder: info?.home ?? '' })}</Rich></p>
       </section>}
+
+      {info?.here && !demo && <VersionSection />}
 
       {!demo && info && (!info.here ? <ThisDevice /> : <details className="more">
         <summary>{t('More: phone, second computer, other programs')}</summary>

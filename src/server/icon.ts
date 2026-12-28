@@ -9,16 +9,25 @@ import type { DB } from '../core/db.ts';
 import { HintError } from '../core/jobs.ts';
 import { t } from '../shared/i18n.ts';
 import { quote } from './agent/terminal.ts';
-import { paths, ROOT } from './paths.ts';
+import { CLI, paths, ROOT } from './paths.ts';
 
 const NAME = 'Learn With Your Agent', run = promisify(execFile);
 /** The built app has its pictures next to the page. Before the first build they are only in their own folder. */
 const picture = (file: string) => [join(paths.web, file), join(ROOT, 'public', file)].find(f => existsSync(f)) ?? '';
 
+/** The update button puts versions next to each other. Their folders come and go, and only the start file beside them stays. */
+const beside = join(ROOT, '..', '..'), updated = basename(ROOT) === 'app' && existsSync(join(beside, 'newest.txt'));
+
 /** What people double-click in the folder of the app. In a download it is one folder higher, and a package from npm has none. */
 export function startFile() {
   const name = process.platform === 'win32' ? 'start.cmd' : 'start.command';
-  return [...(basename(ROOT) === 'app' ? [join(ROOT, '..', name)] : []), join(ROOT, name)].find(f => existsSync(f));
+  return [...(updated ? [join(beside, name)] : []), ...(basename(ROOT) === 'app' ? [join(ROOT, '..', name)] : []), join(ROOT, name)].find(f => existsSync(f));
+}
+
+/** What another program runs to talk to the app. It still has to work after an update. */
+export function mcpCommand() {
+  if (updated) return `${process.platform === 'win32' ? 'cmd /c ' : ''}"${startFile()}" mcp`;
+  return existsSync(join(ROOT, 'node')) ? `"${process.execPath}" "${join(ROOT, 'scripts', 'start.js')}" mcp` : `"${process.execPath}" --disable-warning=ExperimentalWarning "${CLI}" mcp`;
 }
 
 /** Only Windows itself can write a shortcut. The usual way breaks when a folder has letters of another alphabet, so its shell gets an empty shortcut and fills it in. */

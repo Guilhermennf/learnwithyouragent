@@ -7,10 +7,9 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { zipSync, type Zippable } from 'fflate';
 import { findNpm } from '../src/server/bin.ts';
+import { ZIPS } from '../src/shared/text.ts';
 
-/** The website links to these names. */
-const SYSTEMS: Record<string, string> = { 'win32-x64': 'windows', 'darwin-arm64': 'mac', 'darwin-x64': 'mac-intel', 'linux-x64': 'linux' };
-const system = SYSTEMS[`${process.platform}-${process.arch}`], npm = findNpm()!, { name, version } = JSON.parse(readFileSync('package.json', 'utf8')) as { name: string; version: string };
+const system = ZIPS[`${process.platform}-${process.arch}`], npm = findNpm()!, { name, version } = JSON.parse(readFileSync('package.json', 'utf8')) as { name: string; version: string };
 if (!system) throw new Error(`No release for ${process.platform} ${process.arch}.`);
 if (!readFileSync('README.md', 'utf8').includes(`/v${version}/${name}-${version}.tgz`)) throw new Error(`The npx command in README.md is not the one of version ${version}.`);
 /** Every file of a folder, ready for a .zip. A Mac only starts a file that carries the mark of a program. */

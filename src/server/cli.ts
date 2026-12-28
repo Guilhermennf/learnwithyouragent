@@ -21,7 +21,7 @@ const data = async () => ({ db: (await import('./sqlite.ts')).openFile(paths.db)
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { port: { type: 'string', default: process.env.PORT ?? '4747' }, lan: { type: 'boolean', default: false }, host: { type: 'string', multiple: true, default: [] }, 'no-open': { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
+  options: { port: { type: 'string', default: process.env.PORT ?? '4747' }, lan: { type: 'boolean', default: false }, host: { type: 'string', multiple: true, default: [] }, 'no-open': { type: 'boolean', default: false }, /** scripts/start.js holds the window, and can start the app again */ inside: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
 });
 const [command = 'start', ...words] = positionals, /** what a double-click opens */ usual = values.port === '4747' && !process.env.LEARNWITHYOURAGENT_HOME;
 const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string };
@@ -50,6 +50,7 @@ else if (command === 'setup') {
   if (!await setup(from, { file: words.at(-1), port: Number(values.port), usual, open: !values['no-open'], icon: usual && from.db ? desktopIcon(from.db) : undefined })) process.exitCode = 1;
 }
 else if (command === 'voice') await voice();
+else if (command === 'try') await tryOut();
 else if (command === 'mcp') { const { db, packs } = await data(); await (await import('./mcp.ts')).serveMcp(db, packs, version); }
 else { console.error(`Unknown command "${command}".\n\n${HELP}`); process.exitCode = 1; }
 
@@ -62,18 +63,28 @@ async function voice() {
   } catch (e) { console.error(`${live ? '\n' : ''}${(e as Error).message}\n${(e as { hint?: string }).hint ?? ''}`); process.exitCode = 1; }
 }
 
+/** The update button of an older version runs this with a copy of the data. Only when it ends well does this version get the real data. */
+async function tryOut() {
+  const { createApp } = await import('./http.ts'), { app } = createApp(await data());
+  const asked = await Promise.all(['', 'api/topics', 'api/cards'].map(path => app.request(`http://localhost/${path}`, { headers: { host: 'localhost' } }, { incoming: { socket: { remoteAddress: '127.0.0.1' } } })));
+  if (asked.every(a => a.ok)) console.log(version);
+  process.exit(asked.every(a => a.ok) ? 0 : 1);
+}
+
 async function start() {
-  const { createApp } = await import('./http.ts');
+  const { createApp } = await import('./http.ts'), { AGAIN, updates } = await import('./update.ts');
   const port = Number(values.port), ips = Object.values(networkInterfaces()).flat().filter(n => n?.family === 'IPv4' && !n.internal).map(n => n!.address);
   const names = values.host.map(h => h.toLowerCase().replace(/^https?:\/\//, '').replace(/[:/].*$/, '')), phones = [...(values.lan ? ips.map(ip => `http://${ip}:${port}`) : []), ...names.map(n => `https://${n}`)];
   const all = await data(), icon = usual ? desktopIcon(all.db) : undefined;
-  const { app, sync, phoneCode, voice, links } = createApp({ ...all, icon, lan: phones.length > 0, hosts: [...(values.lan ? ips : []), ...names], port });
+  const end = (code: number) => { voice.stop(); links.end(); process.exit(code); }, update = updates({ db: all.db, version, again: values.inside ? () => end(AGAIN) : undefined });
+  const { app, sync, phoneCode, voice, links } = createApp({ ...all, icon, update, lan: phones.length > 0, hosts: [...(values.lan ? ips : []), ...names], port });
   const url = address(port);
   const server = serve({ fetch: app.fetch, port, hostname: values.lan ? '0.0.0.0' : '127.0.0.1' }, () => {
     console.log(t('Learn With Your Agent is running at {address}', { address: url }));
     if (phones.length) console.log(`On your phone: ${phones.join('  or  ')}\nPhone code: ${phoneCode()}`);
     void links.resume();
     void icon?.follow().catch(() => {});
+    update.tidy();
     if (!values['no-open']) openBrowser(url);
     console.log(t('Keep this window open while you learn. Close it to stop the app.'));
   });
@@ -87,5 +98,5 @@ async function start() {
   const tick = () => { try { sync.run(); } catch (e) { console.error(`Sync: ${(e as Error).message}`); } };
   tick();
   setInterval(tick, 5 * 60_000).unref();
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => { voice.stop(); links.end(); process.exit(0); });
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => end(0));
 }

@@ -1,8 +1,10 @@
 // Text helpers shared by the server and the browser.
 
 export const REPOSITORY = 'https://github.com/Guilhermennf/learnwithyouragent', SITE = 'https://learnwithyouragent.vercel.app';
-/** The newest version. The name of a system and .zip follow, see scripts/release.ts. */
+/** The newest version. The name of a system and .zip follow. */
 export const DOWNLOAD = `${REPOSITORY}/releases/latest/download/learnwithyouragent`;
+/** The names of the systems that have a download, by the names that Node.js gives them. */
+export const ZIPS: Record<string, string> = { 'win32-x64': 'windows', 'darwin-arm64': 'mac', 'darwin-x64': 'mac-intel', 'linux-x64': 'linux' };
 
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const STOP = new Set('a an the and or but so to of in on at for from with by as is are was were be been am do does did has have had it its this that these those i you we they he she my your our their me us them not no if then than there here when what which who how why can could would should will may might just also very more most some any all into over about up out'.split(' '));
