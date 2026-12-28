@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { preview } from 'vite';
 import { readLocale } from '../scripts/texts.ts';
 import { findBrowser, openPage } from '../src/server/browser.ts';
+import { LOCALES } from '../src/shared/i18n.ts';
 import { installRequest } from '../src/shared/request.ts';
 
 const site = await preview({ mode: 'site', logLevel: 'warn', preview: { port: 0, host: '127.0.0.1' } }), base = site.resolvedUrls!.local[0].replace(/\/$/, '');
@@ -101,6 +102,22 @@ test('the page speaks the language of the device, and the person can change it',
     assert.deepEqual(await page(), ['ar', 'rtl', '/demo.en.mp4'], 'Arabic runs from right to left');
     await v.send('Page.reload'); await v.sees(ar['Learn a language by speaking it']);
     assert.deepEqual(v.problems, []);
+  } finally { await v.close(); }
+});
+
+test('the bar of a topic shows every word, in every language', { skip }, async () => {
+  const v = await visitor({ path: '/#/try' }), hidden: string[] = [], size = (width: number) => v.send('Emulation.setDeviceMetricsOverride', { width, height: 820, deviceScaleFactor: 1, mobile: false });
+  try {
+    await v.sees('This is a demo'); await v.evaluate(`location.hash = '#/topics/incidents'`);
+    for (const { code } of LOCALES) {
+      await size(1280); await v.evaluate(`localStorage.setItem('language', '${code}')`); await v.send('Page.reload');
+      await v.until(`the topic in ${code}`, `document.documentElement.lang === '${code}' && !!document.querySelector('.tabs')`);
+      for (const width of [1280, 834, 768, 375]) { // a computer, two tablets and a phone. A slow browser keeps the larger letters for a moment, so this goes from wide to narrow and waits
+        await size(width);
+        await v.until('the bar', `innerWidth === ${width} && (() => { const bar = document.querySelector('.tabs'); return bar.scrollWidth <= bar.clientWidth; })()`, 5000).catch(() => hidden.push(`${code} at ${width}px`));
+      }
+    }
+    assert.deepEqual(hidden, []); assert.deepEqual(v.problems, []);
   } finally { await v.close(); }
 });
 

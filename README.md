@@ -55,7 +55,7 @@ You have the app already? Its first page has a shorter prompt, under **I would r
 Both need [Node.js 24](https://nodejs.org) or newer.
 
 ```powershell
-npx --yes https://github.com/Guilhermennf/learnwithyouragent/releases/download/v0.5.0/learnwithyouragent-0.5.0.tgz
+npx --yes https://github.com/Guilhermennf/learnwithyouragent/releases/download/v0.5.1/learnwithyouragent-0.5.1.tgz
 ```
 
 ```powershell
