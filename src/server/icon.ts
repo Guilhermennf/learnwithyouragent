@@ -24,9 +24,9 @@ export function startFile() {
   return [...(updated ? [join(beside, name)] : []), ...(basename(ROOT) === 'app' ? [join(ROOT, '..', name)] : []), join(ROOT, name)].find(f => existsSync(f));
 }
 
-/** What another program runs to talk to the app. It still has to work after an update. */
+/** What another program runs to talk to the app. It still has to work after an update. Without "call", cmd would take the quotes away from a path with an & or a bracket. */
 export function mcpCommand() {
-  if (updated) return `${process.platform === 'win32' ? 'cmd /c ' : ''}"${startFile()}" mcp`;
+  if (updated) return `${process.platform === 'win32' ? 'cmd /c call ' : ''}"${startFile()}" mcp`;
   return existsSync(join(ROOT, 'node')) ? `"${process.execPath}" "${join(ROOT, 'scripts', 'start.js')}" mcp` : `"${process.execPath}" --disable-warning=ExperimentalWarning "${CLI}" mcp`;
 }
 
@@ -72,14 +72,14 @@ async function linux(start: string, desktop?: string) {
 async function program(file: string, text: string) { await writeFile(file, text); await chmod(file, 0o755); }
 
 /** Only for the app that people open with a double-click. An icon always opens the usual port and folder, so for any other app it would open the wrong one. */
-export function desktopIcon(db: DB, { start = startFile(), desktop }: { start?: string; /** another folder, for tests */ desktop?: string } = {}) {
-  const known = () => db.local.get<{ file: string; start: string }>('icon');
+export function desktopIcon(db: DB, { start = startFile(), desktop, root = ROOT }: { start?: string; /** other folders, for tests */ desktop?: string; root?: string } = {}) {
+  const known = () => db.local.get<{ file: string; start: string; /** the version whose picture it shows */ root?: string }>('icon');
   /** Resolves to the file on the desktop, or to nothing when there is no file that it could open. */
   async function make() {
     if (!start) return;
     try {
       const file = await (process.platform === 'win32' ? windows : process.platform === 'darwin' ? mac : linux)(start, desktop);
-      db.local.set('icon', { file, start });
+      db.local.set('icon', { file, start, root });
       return file;
     } catch { throw new HintError(t('The icon could not be created.'), t('You can always open the app with this file: {file}', { file: start })); }
   }
@@ -87,8 +87,8 @@ export function desktopIcon(db: DB, { start = startFile(), desktop }: { start?: 
     make,
     /** whether it is on the desktop, and null when there cannot be one */
     there: () => (start ? existsSync(known()?.file ?? '') : null),
-    /** People unpack a new version into a new folder. From then on, their icon has to open that one. An icon that somebody deleted stays deleted. */
-    follow: async () => { const icon = known(); if (start && icon && icon.start !== start && existsSync(icon.file)) await make(); },
+    /** A new version is in a new folder. From then on, the icon has to open that one, or at least to show its picture, because the old folder goes. An icon that somebody deleted stays deleted. */
+    follow: async () => { const icon = known(); if (start && icon && (icon.start !== start || icon.root !== root) && existsSync(icon.file)) await make(); },
   };
 }
 export type DesktopIcon = ReturnType<typeof desktopIcon>;

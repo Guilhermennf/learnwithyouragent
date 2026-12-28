@@ -89,7 +89,7 @@ export function updates({ db, version, again, send = fetch, root = ROOT, folder 
       wait();
       const answer = await send(url, { signal: stuck.signal });
       if (!answer.ok || !answer.body) throw new Error();
-      for await (const part of answer.body) { wait(); parts.push(part); hash.update(part); bytes += part.length; going = { step: STEPS.get, part: Math.min(1, bytes / size) * 0.85 }; }
+      for await (const part of answer.body) { wait(); parts.push(part); hash.update(part); if ((bytes += part.length) > size) throw new Error(); going = { step: STEPS.get, part: Math.min(1, bytes / size) * 0.85 }; }
     } catch { throw new HintError(t('The new version could not be downloaded.'), t('Check your internet connection, then try again.')); } finally { clearTimeout(clock); }
     if (hash.digest('hex') !== sha256) throw new HintError(t('The download is not the file that GitHub promised.'), t('The app did not use it. Try again.'));
     return Buffer.concat(parts, bytes);
@@ -123,7 +123,7 @@ export function updates({ db, version, again, send = fetch, root = ROOT, folder 
     try {
       copyFileSync(data, join(home, 'data.db'));
       const { stdout } = await run(join(place, 'app', 'node', windows ? 'node.exe' : 'node'), [join(place, 'app', 'scripts', 'start.js'), '--inside', 'try'], { env: { ...process.env, LEARNWITHYOURAGENT_HOME: home }, timeout: 120_000, windowsHide: true });
-      if (stdout.trim() !== name) throw new Error(stdout);
+      if (!stdout.trim().endsWith(name)) throw new Error(stdout);
     } catch (e) {
       console.error(e);
       rmSync(place, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cp } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
@@ -15,7 +16,7 @@ import type { UpdateStatus } from '../src/shared/schema.ts';
 import { REPOSITORY, ZIPS } from '../src/shared/text.ts';
 
 const windows = process.platform === 'win32', release = process.env.RELEASE, NEXT = '99.0.0';
-const place = mkdtempSync(join(tmpdir(), 'update test ')), home = join(place, 'home'), folder = join(place, 'the app'), port = 20_000 + Math.floor(Math.random() * 20_000);
+const place = mkdtempSync(join(tmpdir(), "it's an update & (test) ção ")), home = join(place, 'home'), folder = join(place, 'the app'), port = 20_000 + Math.floor(Math.random() * 20_000);
 const { PATH: _, Path: __, ...rest } = process.env, bare = windows ? join(process.env.SystemRoot!, 'System32') : '/usr/bin:/bin';
 const starts: { stop: () => Promise<void> }[] = [];
 after(async () => { for (const s of starts) await s.stop(); server.close(); rmSync(place, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }); });
@@ -38,7 +39,7 @@ const server = createServer((q, a) => {
 });
 
 function open(startFile: string, words: string[] = []) {
-  const env = { ...rest, PATH: bare, LEARNWITHYOURAGENT_HOME: home, NODE_OPTIONS: `--import=${pathToFileURL(join(place, 'internet.mjs'))}` }, args = [...words, '--no-open', '--port', String(port)];
+  const env = { ...rest, PATH: bare, LEARNWITHYOURAGENT_HOME: home, TEMP: place, TMP: place, TMPDIR: place, NODE_OPTIONS: `--import=${pathToFileURL(join(place, 'internet.mjs'))}` }, args = [...words, '--no-open', '--port', String(port)];
   const child = windows ? spawn('cmd.exe', ['/d', '/s', '/c', `""${startFile}" ${args.join(' ')}"`], { env, windowsHide: true, windowsVerbatimArguments: true }) : spawn(startFile, args, { env });
   let said = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', d => { said += d; });
@@ -49,13 +50,23 @@ function open(startFile: string, words: string[] = []) {
   return all;
 }
 const api = <T>(path: string, method = 'GET', json?: unknown) => fetch(`http://127.0.0.1:${port}/api${path}`, { method, headers: { 'x-app': '1', 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined }).then(r => r.json() as Promise<T>);
+/** Starts the line that the settings show, like Claude Code or Codex do, and says hello. */
+function speakMcp(line: string) {
+  const [command, ...args] = line.match(/"[^"]+"|\S+/g)!.map(part => part.replaceAll('"', '')), child = spawn(command, args, { env: { ...rest, PATH: bare, LEARNWITHYOURAGENT_HOME: home }, windowsHide: true });
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } })}\n`);
+  return new Promise<string>((ok, fail) => {
+    let said = '';
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', d => { said += d; if (said.includes('serverInfo')) child.stdin.end(); });
+    child.on('error', fail).on('close', () => ok(said));
+  });
+}
 async function until<T>(what: () => Promise<T | null | false | undefined>, why: () => string, seconds = 120): Promise<T> {
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(200)) { const it = await what().catch(() => null); if (it) return it; }
   throw new Error(why());
 }
 
 test('the button gets the new version, and the same window goes on with it', { skip: !release && 'needs an unpacked release', timeout: 300_000 }, async () => {
-  cpSync(resolve(release!), folder, { recursive: true }); // a folder with a space, like many people have
+  await cp(resolve(release!), folder, { recursive: true }); // cpSync of Node.js 24 loses the accents of a folder on Windows
   zip = nextZip();
   await new Promise<void>(ok => { server.listen(0, '127.0.0.1', ok); });
   const at = `http://127.0.0.1:${(server.address() as { port: number }).port}`, first = join(folder, windows ? 'start.cmd' : 'start.command');
@@ -75,6 +86,10 @@ test('the button gets the new version, and the same window goes on with it', { s
   assert.equal(app.said().match(/http:\/\/localhost:/g)?.length, 2, app.said());
   assert.ok(existsSync(join(home, 'versions', `data-of-${now}.db`)), 'and a copy of it from before');
   if (!windows) assert.ok(statSync(join(home, 'versions', NEXT, 'app', 'node', 'node')).mode & 0o100);
+
+  const { mcp } = await api<{ mcp: string }>('/setup');
+  assert.ok(!mcp.includes(NEXT), 'another program keeps its line when this version goes one day');
+  assert.match(await speakMcp(mcp), /"serverInfo":\{[^}]*"version":"99\.0\.0"/, mcp);
 
   const again = open(first);
   assert.equal(await again.ended, 0, again.said());

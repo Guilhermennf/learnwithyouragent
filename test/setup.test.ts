@@ -109,6 +109,12 @@ test('a double-click on the icon opens the app, and the icon moves along with a 
   assert.ok(leadsTo(file).includes(seen(start)), leadsTo(file));
   assert.equal(readdirSync(desktop).length, 2, 'it is still one icon');
 
+  writeFileSync(file, 'x');
+  await now.follow();
+  assert.equal(readFileSync(file, 'utf8'), 'x', 'the same version leaves it alone');
+  await desktopIcon(db, { desktop, root: 'the folder of a newer version' }).follow(); // the update button: the start file stays, but the picture moved
+  assert.ok(leadsTo(file).includes(seen(start)), leadsTo(file));
+
   rmSync(file);
   await before.follow();
   assert.deepEqual([now.there(), readdirSync(desktop).length], [false, 1], 'an icon that somebody deleted stays deleted');

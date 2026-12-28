@@ -30,14 +30,14 @@ const LATER = 'update-later', put = () => { try { return localStorage.getItem(LA
 export function UpdateNotice() {
   const { data, error, update } = useUpdate(), [later, setLater] = useState(put), next = data?.next;
   if (data?.going) return <section className="card"><Going {...data.going} /></section>;
-  if (error) return <Problem error={error} onRetry={() => void update()} />;
   if (!next || later === next.version) return null;
   const wait = () => { setLater(next.version); try { localStorage.setItem(LATER, next.version); } catch { /* it still holds until the page closes */ } };
-  return (
+  return <>
+    <Problem error={error} />
     <Notice action={<div className="row"><Button small onClick={() => (next.button ? void update() : go('/settings'))}>{t('Update')}</Button><Button small look="plain" onClick={wait}>{t('Later')}</Button></div>}>
       <strong>{t('Version {version} is here.', { version: next.version })}</strong> <News page={next.page} />
     </Notice>
-  );
+  </>;
 }
 
 export function VersionSection() {

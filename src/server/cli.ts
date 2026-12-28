@@ -63,7 +63,7 @@ async function voice() {
   } catch (e) { console.error(`${live ? '\n' : ''}${(e as Error).message}\n${(e as { hint?: string }).hint ?? ''}`); process.exitCode = 1; }
 }
 
-/** The update button of an older version runs this with a copy of the data. Only when it ends well does this version get the real data. */
+/** The update button of an older version runs this with a copy of the data. Only when it says the number of this version and ends well does this version get the real data. */
 async function tryOut() {
   const { createApp } = await import('./http.ts'), { app } = createApp(await data());
   const asked = await Promise.all(['', 'api/topics', 'api/cards'].map(path => app.request(`http://localhost/${path}`, { headers: { host: 'localhost' } }, { incoming: { socket: { remoteAddress: '127.0.0.1' } } })));
