@@ -6,7 +6,7 @@
   --ink: light-dark(#1c1c1e, #ffffff); --muted: light-dark(#5f5f64, #aeaeb2); --line: light-dark(#dcdce1, #38383a);
   --model: light-dark(#005bd3, #5cb8ff); --model-fill: #0a6cf5; --model-soft: light-dark(#e1edfd, #172f47);
   --voice: light-dark(#d10e25, #ff7276); --voice-fill: #e5182f; --voice-soft: light-dark(#fde7e9, #452226);
-  --good: light-dark(#007a2c, #4ad968); --on: light-dark(#34c759, #30d158); --gap: light-dark(#ffcc00, #ffd60a); --warn-soft: light-dark(#fff2c2, #3a3112);
+  --good: light-dark(#007a2c, #4ad968); --on: light-dark(#34c759, #30d158); --gap: light-dark(#ffcc00, #ffd60a); --low: light-dark(#c75f00, #ffb340); --warn-soft: light-dark(#fff2c2, #3a3112);
   --glass: light-dark(rgb(255 255 255 / 0.74), rgb(40 40 43 / 0.74)); --edge: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.12)); --shade: light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.55));
   --control: var(--surface); /* what a button or a field is made of. Inside a card it is grey, see .card */
   --radius: 12px; --card: 22px; --sans: -apple-system, 'Inter Variable', system-ui, sans-serif; --mono: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
@@ -46,7 +46,7 @@ p > .icon { display: inline; vertical-align: -0.2em; color: var(--good); }
 .logo-model { fill: var(--model-fill); } .logo-voice { fill: var(--voice-fill); }
 
 /* Surfaces. A card holds one thing, a group is a list of rows. */
-.card { --control: var(--fill); display: grid; gap: 1rem; align-content: start; padding: 1.375rem 1.5rem 1.5rem; border-radius: var(--card); background: var(--surface); }
+.card { --control: var(--fill); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; padding: 1.375rem 1.5rem 1.5rem; border-radius: var(--card); background: var(--surface); }
 .group { --control: var(--fill); border-radius: var(--card); background: var(--surface); overflow: hidden; }
 .group > li { position: relative; } .group > li + li::before { content: ''; position: absolute; inset-block: 0 auto; inset-inline: 1.25rem 0; height: 1px; background: var(--line); }
 @media (max-width: 760px) { .card { padding: 1.125rem 1.125rem 1.25rem; } .group > li + li::before { inset-inline-start: 1.125rem; } }
@@ -116,7 +116,7 @@ input[type='radio']:checked, input[type='checkbox']:checked { border-color: var(
 .sheet { --bg: light-dark(#f2f2f7, #1c1c1e); --surface: light-dark(#ffffff, #2c2c2e); --fill: light-dark(#e8e8ed, #3a3a3c); --line: light-dark(#dcdce1, #48484a); --control: var(--surface); width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; border-radius: 28px; background: var(--bg); color: var(--ink); overflow: auto; box-shadow: 0 24px 80px rgb(0 0 0 / 0.3); } .sheet-wide { width: min(44rem, calc(100vw - 2rem)); }
 .sheet::backdrop { background: rgb(0 0 0 / 0.4); }
 .sheet[open] { animation: sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); } .sheet[open]::backdrop { animation: fade-in 0.2s; } @keyframes sheet-in { from { opacity: 0; transform: scale(0.96); } } @keyframes fade-in { from { opacity: 0; } }
-.sheet-body { display: grid; gap: 1.25rem; padding: 1.25rem 1.5rem 1.75rem; } .sheet-body > header { display: flex; justify-content: space-between; align-items: center; } .sheet form { display: grid; gap: 1.25rem; }
+.sheet-body { display: grid; gap: 1.25rem; padding: 1.25rem 1.5rem 1.75rem; } .sheet-body > header { display: flex; justify-content: space-between; align-items: center; } .sheet form { display: grid; gap: 1.25rem; } .sheet section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.65rem; }
 @media (max-width: 760px) {
   .sheet, .sheet-wide { width: 100%; max-width: none; max-height: calc(100dvh - 3rem - env(safe-area-inset-top)); margin: auto 0 0; border-radius: 28px 28px 0 0; } .sheet-body { padding: 1.25rem 1.125rem calc(1.75rem + env(safe-area-inset-bottom)); } .sheet-body::before { content: ''; width: 36px; height: 5px; margin: -0.65rem auto -0.6rem; border-radius: 3px; background: light-dark(#c4c4c9, #5a5a5e); }
   @keyframes sheet-in { from { transform: translateY(100%); } }

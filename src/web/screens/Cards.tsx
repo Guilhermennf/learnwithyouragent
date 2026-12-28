@@ -4,13 +4,15 @@ import type { Card, Job, Phrase } from '../../shared/schema.ts';
 import { AnkiImport } from '../components/AnkiImport.tsx';
 import { CardSheet } from '../components/CardSheet.tsx';
 import { JobPanel } from '../components/JobPanel.tsx';
+import { PageHead } from '../components/PageHead.tsx';
 import { Reviewer } from '../components/Reviewer.tsx';
-import { Button, day, Empty, Field, Icon, PageHead, Problem, Sheet } from '../components/ui.tsx';
+import { Button, day, Empty, Field, Icon, Problem, Sheet } from '../components/ui.tsx';
+import { UsageMeter } from '../components/Usage.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp, useData, useJob, useSaid } from '../lib/app.tsx';
 import { saveFile } from '../lib/files.ts';
 
-export const ReviewScreen = () => <div className="review-page"><Reviewer limit={60} onDone={() => go('/')} doneLabel={t('Back to today')} /></div>;
+export const ReviewScreen = () => <div className="review-page"><div className="page-tools"><UsageMeter small /></div><Reviewer limit={60} onDone={() => go('/')} doneLabel={t('Back to today')} /></div>;
 
 /** Also the name for the colour in app.css. */
 const strength = (c: Card) => (c.suspended ? later('Paused') : c.state === 0 ? later('New') : c.state !== 2 ? later('Learning') : c.stability >= 21 ? later('Solid') : later('Growing'));

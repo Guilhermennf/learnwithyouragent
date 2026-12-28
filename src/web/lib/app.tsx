@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { direction } from '../../shared/i18n.ts';
 import type { AgentStatus, AppState, Job } from '../../shared/schema.ts';
 import { api, ApiError, follow } from './api.ts';
+import { checkUsage } from './usage.ts';
 
 type App = { state: AppState; refresh: () => Promise<void>; toast: (text: string) => void };
 const AppContext = createContext<App | null>(null);
@@ -40,7 +41,7 @@ export function useJob<T>() {
     setError(null);
     try { return await follow<T>(await start(), j => { if (alive.current) setJob(j); }); }
     catch (e) { if (alive.current && (e as Error).message !== 'Cancelled') setError(e as ApiError); return null; }
-    finally { if (alive.current) setJob(null); }
+    finally { if (alive.current) setJob(null); void checkUsage(); }
   }, []);
   return { run, job, error, busy: !!job, clear: () => setError(null) };
 }

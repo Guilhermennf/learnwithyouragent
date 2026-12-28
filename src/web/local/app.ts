@@ -14,6 +14,8 @@ const TYPES: Record<string, string> = { webm: 'audio/webm', m4a: 'audio/mp4', og
 
 const nobody: Adapter = {
   id: 'demo', label: 'Demo', status: async () => ({ id: 'demo', label: t('Your AI'), state: 'ready', detail: '' }),
+  /** Invented, so that visitors see what the app would tell them about their own AI. */
+  limits: async () => [{ used: 34, minutes: 300, resets: Date.now() + 2.5 * 3_600_000 }, { used: 21, minutes: 7 * 24 * 60, resets: Date.now() + 4 * 86_400_000 }],
   ask: async () => { throw new HintError(t('This demo has no AI behind it.'), t('In the app, your own AI answers here. To see what it says, open Progress and look at a talk.')); },
 };
 

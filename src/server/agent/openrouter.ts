@@ -2,6 +2,7 @@
 // key of its own with a limit. https://openrouter.ai/docs/guides/overview/auth/oauth
 import { HintError } from '../../core/jobs.ts';
 import { t } from '../../shared/i18n.ts';
+import type { Limit } from '../../shared/schema.ts';
 import { challenge, secret } from './chatgpt.ts';
 import { silent, type Send } from './service.ts';
 
@@ -9,6 +10,13 @@ const SITE = 'https://openrouter.ai';
 export const OPENROUTER = { id: 'openrouter', label: 'OpenRouter', url: `${SITE}/api/v1`, keys: `${SITE}/settings/keys` };
 /** Free models that keep to a shape. When the first one is busy, OpenRouter tries the next, and the last entry is any free one that can. */
 export const FREE_MODELS = ['z-ai/glm-5.3:free', 'prime-intellect/intellect-4:free', 'openrouter/free'];
+
+/** What OpenRouter says about a key. Free models have a number of answers a day, and a key that can pay may have a limit in dollars. https://openrouter.ai/docs/api/reference/limits */
+export function openRouterLimits(reply: unknown, free: boolean): Limit[] {
+  const { limit, limit_remaining: left, limit_reset: every, free_model_daily_requests: day } = (reply as { data?: { limit?: number | null; limit_remaining?: number | null; limit_reset?: string | null; free_model_daily_requests?: { used: number; limit: number } } })?.data ?? {}, DAY = 24 * 60;
+  if (free) return day?.limit ? [{ used: Math.min(100, (100 * day.used) / day.limit), minutes: DAY, resets: new Date().setUTCHours(24, 0, 0, 0) }] : [];
+  return limit ? [{ used: 100 - (100 * (left ?? limit)) / limit, minutes: { daily: DAY, weekly: 7 * DAY, monthly: 30 * DAY }[every ?? ''] ?? null, resets: null }] : [];
+}
 
 export function openRouterSignIn(port: number, send: Send = fetch) {
   let ticket: { verifier: string; state: string; until: number } | null = null;

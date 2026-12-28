@@ -8,11 +8,13 @@ import { later, locale, t } from '../shared/i18n.ts';
 import type { Look } from '../shared/schema.ts';
 import { Pair } from './components/Phone.tsx';
 import { Button, Empty, Icon, Logo, Notice, Problem, Rich, type IconName } from './components/ui.tsx';
+import { UsageMeter } from './components/Usage.tsx';
 import type { ApiError } from './lib/api.ts';
 import { AppProvider, go, useApp, useRoute } from './lib/app.tsx';
 import { onLanguage, speak } from './lib/language.ts';
 import { place } from './lib/place.ts';
 import { setVoiceKey } from './lib/say.ts';
+import { useFreshUsage } from './lib/usage.ts';
 import { Cards, ReviewScreen } from './screens/Cards.tsx';
 import { Progress } from './screens/Progress.tsx';
 import { RenderScreen } from './screens/RenderScreen.tsx';
@@ -30,6 +32,7 @@ const OTHERS: Record<string, string> = { session: later('Session'), review: late
 function Shell() {
   const { state } = useApp(), [screen = '', id] = useRoute();
   setVoiceKey(`${state.settings.voice}-${state.voice.speech}`);
+  useFreshUsage([state.agent?.id, state.agent?.state, state.settings.model].join(' '));
   useEffect(() => { const name = NAV.find(n => n[0] === screen)?.[1] ?? OTHERS[screen]; document.title = name ? `${t(name)} · Learn With Your Agent` : 'Learn With Your Agent'; }, [screen]);
   useEffect(() => { if (screen === 'join') location.replace('#/'); }, [screen]); // a phone that is connected already scanned a new code
   if (!state.profile || !state.plan) return <Setup />;
@@ -40,6 +43,7 @@ function Shell() {
       <nav className="rail" aria-label={t('Main')}>
         <a className="brand" href="#/"><Logo size={32} /><span dir="ltr">Learn With<br />Your Agent</span></a>
         <ul>{NAV.map(([path, label, icon]) => <li key={path}><a href={`#/${path}`} aria-current={current === path ? 'page' : undefined}><Icon name={icon} size={22} /><span>{t(label)}</span>{path === 'cards' && due > 0 && <b className="mono" aria-label={t('{n} due', { n: due })}>{due}</b>}</a></li>)}</ul>
+        <UsageMeter />
       </nav>
       <main className="page">
         {state.on === 'demo' && <Notice short action={<Button small onClick={() => place.leaveDemo?.()}>{t('Get the app')}</Button>}><Rich>{t('<b>This is a demo</b> with an invented learner. Nothing you do here is saved.')}</Rich></Notice>}

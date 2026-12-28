@@ -6,7 +6,7 @@ import type { Adapter, AgentRequest, Answer } from '../../core/agents.ts';
 import { HintError } from '../../core/jobs.ts';
 import { t } from '../../shared/i18n.ts';
 import { pickModel, SERVICES } from '../../shared/services.ts';
-import { cutOff, down, noModel, odd, silent, slow, tooMuch, type Model, type Send } from './service.ts';
+import { cutOff, down, noModel, odd, planLimit, silent, slow, tooMuch, type Model, type Send } from './service.ts';
 import type { Vault } from './vault.ts';
 
 const AUTH = 'https://auth.openai.com', API = 'https://api.openai.com/v1', NAME = 'ChatGPT', USE = 'chatgpt.tokens.use.direct';
@@ -87,7 +87,7 @@ export function chatGpt(vault: Vault, port: number, send: Send = fetch) {
 
   const problem = (status: number, error: { code?: string; message?: string } | undefined, model: string) => {
     const code = String(error?.code ?? ''), said = error?.message ?? `HTTP ${status}`;
-    if (/usage_limit_exceeded/.test(code)) return new HintError(t('You reached the limit of your ChatGPT plan.'), t('Wait until it starts again, or choose another AI in Settings.'));
+    if (/usage_limit_exceeded/.test(code)) return planLimit(NAME);
     if (/not_eligible/.test(code) || status === 403) return new HintError(t('ChatGPT does not let this app use your plan.'), t('This needs ChatGPT Plus or Pro. With another plan, use a key instead.'));
     if (status === 401) return ended();
     if (status === 404 || code === 'model_not_found') return noModel(NAME, model);

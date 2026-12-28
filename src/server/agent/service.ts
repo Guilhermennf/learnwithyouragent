@@ -18,6 +18,7 @@ export class ServiceProblem extends HintError {
 export const noKey = (service: string) => new ServiceProblem('key', t('{service} did not accept the key.', { service }), t('In Settings, disconnect it and connect it again with a new key.'));
 export const noCredit = (service: string) => new ServiceProblem('credit', t('Your account at {service} has no credit left.', { service }), t('Add credit there, or choose another AI in Settings.'));
 export const tooMuch = (service: string, free = false) => new ServiceProblem('limit', t('{service} is busy, or you reached its limit.', { service }), free ? t('Free models answer about 50 times a day. Wait a minute and try again, or choose another AI in Settings.') : t('Wait a minute and try again, or choose another AI in Settings.'));
+export const planLimit = (service: string) => new HintError(t('You reached the limit of your {service} plan.', { service }), t('Wait until it starts again, or choose another AI in Settings.'));
 export const noModel = (service: string, model: string) => new ServiceProblem('model', t('{service} does not offer the model "{model}".', { service, model }), t('Choose another model in Settings.'));
 export const down = (service: string) => new ServiceProblem('down', t('{service} has a problem right now.', { service }), t('Try again in a moment, or choose another AI in Settings.'));
 export const silent = (service: string, local = false) => (local

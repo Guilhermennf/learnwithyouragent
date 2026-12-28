@@ -2,11 +2,13 @@
 // says what was wrong and asks again. How an agent is reached is somebody else's job, see Adapter.
 import { z } from 'zod';
 import { locale, t } from '../shared/i18n.ts';
-import type { AgentJob, AgentStatus, AgentUse } from '../shared/schema.ts';
+import type { AgentJob, AgentStatus, AgentUse, Count, Limit, Usage } from '../shared/schema.ts';
 import type { DB } from './db.ts';
 import { HintError, type JobContext } from './jobs.ts';
 
 const DAY = 86_400_000;
+/** Asking for the limits costs no tokens, but it starts a program for a few seconds. */
+const SOON = 60_000, LATER = 10 * SOON;
 type Result = 'ok' | /** two answers that the app could not read */ 'unreadable' | 'failed' | 'cancelled';
 type LogRow = { at: number; job: AgentJob; agent: string; model: string; tries: number; seconds: number; tokens_in: number | null; tokens_out: number | null; result: Result };
 
@@ -17,10 +19,17 @@ export type AgentRequest = { /** a small job that needs little thinking */ quick
 /** Not every agent says which model answered, or how many tokens that took. */
 export type Answer = { answer: unknown; model?: string; tokens?: { in: number; out: number } };
 /** One way to reach an AI: a program on this computer, or a service that the learner connected. */
-export type Adapter = { id: string; label: string; status: () => Promise<AgentStatus>; ask: (request: AgentRequest) => Promise<Answer> };
+export type Adapter = {
+  id: string; label: string; status: () => Promise<AgentStatus>; ask: (request: AgentRequest) => Promise<Answer>;
+  /** What is gone of the learner's plan, for this model or, with '', for the usual one. Not every service tells it. */
+  limits?: (model: string) => Promise<Limit[]>;
+};
 
 /** Always there, and free: the learner carries the request to any chatbot and brings the answer back. */
 export const manual = (): AgentStatus => ({ id: 'manual', label: t('Any chatbot (copy and paste)'), state: 'ready', detail: t('Works with every free chatbot, but you copy each prompt and answer yourself.') });
+
+/** What a program or a service says can change with its next version. Only numbers that make sense get through. */
+const sound = (limits: Limit[]): Limit[] => limits.filter(l => Number.isFinite(l.used)).map(l => ({ ...l, used: Math.min(100, Math.max(0, l.used)), resets: l.resets || null }));
 
 /** Chatbots like to wrap JSON in prose or code fences. */
 export function parseAnswer(raw: unknown): unknown {
@@ -40,7 +49,9 @@ export function agentSchema(schema: z.ZodType) {
 
 /** `adapters` is asked every time, because the learner can connect and disconnect services while the app runs. */
 export function agents(db: DB, adapters: () => Adapter[]) {
-  let cache: { at: number; language: string; list: AgentStatus[] } | null = null, checking: Promise<AgentStatus[]> | null = null;
+  let cache: { at: number; language: string; list: AgentStatus[] } | null = null, checking: Promise<AgentStatus[]> | null = null, requested = 0;
+  /** what each agent said about its limits, and the questions that wait for an answer */
+  const told = new Map<string, { at: number; limits: Limit[] }>(), asking = new Map<string, Promise<void>>();
 
   const look = async () => {
     const language = locale();
@@ -50,7 +61,7 @@ export function agents(db: DB, adapters: () => Adapter[]) {
   const check = () => (checking ??= look().finally(() => { checking = null; }));
   /** Asking every agent whether it is signed in takes about a second. Screens get the last answer at once while a new one is on its way. */
   const list = async (fresh = false): Promise<AgentStatus[]> => {
-    if (fresh) await checking?.catch(() => {}); // a check that already runs may have started before the change we want to see
+    if (fresh) { told.clear(); await checking?.catch(() => {}); } // maybe another account now. A check that already runs may have started before the change we want to see
     if (fresh || cache?.language !== locale()) return check();
     if (Date.now() - cache.at > 60_000) void check().catch(() => {});
     return cache.list;
@@ -78,6 +89,7 @@ export function agents(db: DB, adapters: () => Adapter[]) {
     };
     const note = (result: Result) => {
       if (!adapter) return; // with copy and paste, the time is the learner's own
+      requested = Date.now();
       db.run('INSERT INTO agent_log (at, job, agent, model, tries, seconds, tokens_in, tokens_out, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', started, job, chosen.label, model, tries, (Date.now() - started) / 1000, tokens?.in ?? null, tokens?.out ?? null, result);
       db.run('DELETE FROM agent_log WHERE at < ?', started - 90 * DAY);
     };
@@ -109,6 +121,24 @@ export function agents(db: DB, adapters: () => Adapter[]) {
     });
   };
 
-  return { list, current, ask, used };
+  /** The numbers may be old a minute after a request of this app, when a limit starts again, and now and then because of what the learner does elsewhere. */
+  const due = (of: string) => { const last = told.get(of); return last ? Math.max(last.at + SOON, Math.min(last.at + (requested > last.at ? SOON : LATER), ...last.limits.flatMap(l => l.resets ?? []))) : 0; };
+  const usage = async (): Promise<Usage | null> => {
+    const now = await current(), adapter = adapters().find(a => a.id === now.id), { model } = db.settings.get(), of = `${now.id} ${model}`;
+    if (!adapter || now.state !== 'ready') return null;
+    if (adapter.limits && Date.now() >= due(of)) {
+      const at = Date.now(), before = told.get(of)?.limits ?? [];
+      if (!asking.has(of)) asking.set(of, adapter.limits(model).then(sound).catch(() => before).then(limits => { told.set(of, { at, limits }); }).finally(() => { asking.delete(of); }));
+      await asking.get(of);
+    }
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    const count = (since: number) => db.get<Count>("SELECT COUNT(*) AS requests, COALESCE(SUM(tokens_in + tokens_out), 0) AS tokens FROM agent_log WHERE agent = ? AND result != 'cancelled' AND at >= ?", now.label, since)!;
+    return {
+      agent: now.id, label: now.label, page: now.usage, today: count(midnight), week: count(midnight - 6 * DAY),
+      limits: (told.get(of)?.limits ?? []).filter(l => !l.resets || l.resets > Date.now()), again: adapter.limits ? Math.max(1000, due(of) - Date.now()) : LATER,
+    };
+  };
+
+  return { list, current, ask, used, usage };
 }
 export type Agents = ReturnType<typeof agents>;

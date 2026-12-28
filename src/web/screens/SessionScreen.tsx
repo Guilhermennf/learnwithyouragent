@@ -12,6 +12,7 @@ import { Reviewer } from '../components/Reviewer.tsx';
 import { HeadphoneNote, Shadower } from '../components/Shadower.tsx';
 import { SessionTape } from '../components/tape.tsx';
 import { Button, Choice, clock, Problem, Rich } from '../components/ui.tsx';
+import { UsageMeter } from '../components/Usage.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp, useData, useJob } from '../lib/app.tsx';
 
@@ -48,6 +49,7 @@ export function SessionScreen() {
         <Button small look="line" icon="close" aria-label={t('Leave the session')} onClick={() => { void refresh(); go('/'); }} />
         <SessionTape minutes={session.minutes} done={session.done} at={block} />
         <span className="mono session-clock" data-over={over}>{clock(elapsed)}<small> / {clock(target)}</small></span>
+        <UsageMeter small />
       </header>
       <main className="session-main" key={block}>
         <p className="over" dir="auto">{unit.title}</p>

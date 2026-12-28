@@ -67,3 +67,5 @@ export const languageName = (code: string, inSentence = false) => { const name =
 const region = () => (now === 'en' ? 'en-GB' : `${now}-u-nu-latn`);
 export const date = (at: number | Date, style: Intl.DateTimeFormatOptions) => new Date(at).toLocaleString(region(), style);
 export const number = (n: number, digits = 0) => n.toLocaleString(region(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/** 12400 is "12.4K", or "12,4 mil" for a Portuguese speaker. */
+export const short = (n: number) => n.toLocaleString(region(), { notation: 'compact', maximumFractionDigits: 1 });

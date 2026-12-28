@@ -147,17 +147,6 @@ export const Problem = ({ error, onRetry, action = t('Try again') }: { error: Pi
 /** Something worth knowing, with at most one thing to do about it. */
 export const Notice = ({ children, action, short }: { children: ReactNode; action?: ReactNode; short?: boolean }) => <div className="notice" data-short={short}><p>{children}</p>{action}</div>;
 
-/** The top of a page. On a phone it also carries the way to Settings, which the tab bar has no room for. */
-export const PageHead = ({ title, over, lead, back, children }: { title: ReactNode; over?: ReactNode; lead?: ReactNode; back?: [href: string, label: string]; children?: ReactNode }) => (
-  <header className="page-head">
-    {back && <a className="back" href={back[0]}><Icon name="back" size={20} />{back[1]}</a>}
-    <div>{over && <p className="over">{over}</p>}<h1>{title}</h1></div>
-    {!back && <a className="page-gear" href="#/settings" aria-label={t('Settings')}><Icon name="settings" size={24} /></a>}
-    {lead && <p className="lead">{lead}</p>}
-    {children && <div className="page-actions">{children}</div>}
-  </header>
-);
-
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><h3>{title}</h3>{children}</div>;
 
 export const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;

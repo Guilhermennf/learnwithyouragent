@@ -90,6 +90,7 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
     return c.json(saved);
   });
   app.get('/api/agents/used', c => c.json(agent.used()));
+  app.get('/api/usage', async c => c.json(await agent.usage()));
   app.get('/api/setup', async c => c.json({ agents: await agent.list(c.req.query('fresh') === '1'), voices: VOICES.map(v => ({ id: v.id, label: `${v.name} (${t(v.from)})` })), ...host.setup(c) }));
 
   /* ---------- plan and sessions ---------- */

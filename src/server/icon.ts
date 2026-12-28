@@ -11,7 +11,9 @@ import { t } from '../shared/i18n.ts';
 import { quote } from './agent/terminal.ts';
 import { paths, ROOT } from './paths.ts';
 
-const NAME = 'Learn With Your Agent', run = promisify(execFile), picture = (file: string) => join(paths.web, file);
+const NAME = 'Learn With Your Agent', run = promisify(execFile);
+/** The built app has its pictures next to the page. Before the first build they are only in their own folder. */
+const picture = (file: string) => [join(paths.web, file), join(ROOT, 'public', file)].find(f => existsSync(f)) ?? '';
 
 /** What people double-click in the folder of the app. In a download it is one folder higher, and a package from npm has none. */
 export function startFile() {

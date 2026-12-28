@@ -5,7 +5,7 @@ import { t } from '../../shared/i18n.ts';
 import { OTHER, pickModel, SERVICES, type Service } from '../../shared/services.ts';
 import { askClaude, claudeModels } from './anthropic.ts';
 import { chatGpt } from './chatgpt.ts';
-import { FREE_MODELS, OPENROUTER, openRouterSignIn } from './openrouter.ts';
+import { FREE_MODELS, OPENROUTER, openRouterLimits, openRouterSignIn } from './openrouter.ts';
 import { askService, modelsOf, proveKey, ServiceProblem, type Model, type Reach, type Send } from './service.ts';
 import { openVault, type Vault } from './vault.ts';
 
@@ -35,6 +35,7 @@ export function connections(port: number, { vault = openVault(), send = fetch }:
       id, label: to.label,
       status: async () => ({ id, label: to.label, state: 'ready', detail: free ? t('Connected. Uses free models.') : t('Connected. Model: {model}', { model }), connected: true }),
       ask: r => (id === 'anthropic' ? askClaude(to, r, r.model || model, send) : askService(to, r, r.model || model, send, free && !r.model ? FREE_MODELS : undefined)),
+      ...(id === OPENROUTER.id ? { limits: async (now: string) => openRouterLimits(await proveKey(to, send), !(now || model) || /free$/.test(now || model)) } : {}),
     };
   };
   /** Programs that run a model on this computer need no connecting: when they are open, they are in the list. */

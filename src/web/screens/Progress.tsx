@@ -1,6 +1,7 @@
 import { number, t } from '../../shared/i18n.ts';
 import type { Talk } from '../../shared/schema.ts';
-import { day, Empty, PageHead, Problem } from '../components/ui.tsx';
+import { PageHead } from '../components/PageHead.tsx';
+import { day, Empty, Problem } from '../components/ui.tsx';
 import { useApp, useData } from '../lib/app.tsx';
 import { TalkList } from './Topics.tsx';
 

@@ -214,7 +214,7 @@ export type AgentStatus = {
   /** signing in opens a page of the service. Without this it opens a window of the program */ page?: boolean;
   /** missing, but one button installs it */ install?: boolean;
   /** connected inside this app, so it can also be disconnected here */ connected?: boolean;
-  /** where the learner sees how much of the plan is left */ usage?: string;
+  /** the page on which the learner sees how much of the plan is left */ usage?: string;
 };
 /** The app on a phone: an address for this computer, and the devices that may use it. */
 export type LinkProgram = { id: string; label: string; about: string; /** what the learner does on the phone */ phone: string; /** where to get it */ site: string; found: boolean; /** strangers can open the address, but not the app behind it */ public: boolean };
@@ -233,6 +233,11 @@ export type Job = {
 };
 /** What one kind of request took in the last weeks, per agent. Numbers only: the log never holds what was said. */
 export type AgentUse = { job: AgentJob; agent: string; model: string; requests: number; /** ended with an answer the app could use */ good: number; /** and needed no second try */ first: number; /** a typical request */ seconds: number; tokens: number | null };
+/** One limit of the learner's plan, in the numbers of the service itself. */
+export type Limit = { /** how much of it is gone, 0 to 100 */ used: number; /** how long it counts, which is also its name. Null: until somebody changes it */ minutes: number | null; /** when it starts again */ resets: number | null; /** it counts one model and no other */ only?: string };
+export type Count = { requests: number; tokens: number };
+/** What the AI in use has used up. The app counts the tokens of its own requests. The limits also hold what the learner did elsewhere, and not every service tells them. */
+export type Usage = { agent: string; label: string; limits: Limit[]; today: Count; week: Count; /** the page of the service that shows more */ page?: string; /** in how many milliseconds it is worth asking again */ again: number };
 export type VoiceStatus = { speech: boolean; transcribe: boolean; loading: boolean; /** while the natural voice installs; `part` goes from 0 to 1 */ install?: { step: string; part: number }; problem?: { message: string; hint: string } };
 
 export type AppState = {
