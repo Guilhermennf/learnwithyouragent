@@ -19,7 +19,7 @@ const strength = (c: Card) => (c.suspended ? later('Paused') : c.state === 0 ? l
 
 export function Cards() {
   const { state, refresh } = useApp(), [search, setSearch] = useState(''), query = useDeferredValue(search.trim());
-  const { data, error, reload } = useData<Card[]>(`/cards?search=${encodeURIComponent(query)}`), [editing, setEditing] = useState<Card | 'new' | null>(null), [sheet, setSheet] = useState<'common' | 'notes' | 'anki' | null>(null), said = useSaid(), demo = state.on === 'demo';
+  const { data, error, reload } = useData<Card[]>(`/cards?search=${encodeURIComponent(query)}`, true), [editing, setEditing] = useState<Card | 'new' | null>(null), [sheet, setSheet] = useState<'common' | 'notes' | 'anki' | null>(null), said = useSaid(), demo = state.on === 'demo';
   const changed = async () => { await reload(); await refresh(); };
   const total = state.due + state.fresh;
   return (

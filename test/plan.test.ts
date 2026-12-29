@@ -100,6 +100,70 @@ test('after the last unit there is nothing left, and a new plan skips finished t
   assert.ok(fresh.units.every(u => !old.has(u.topicId)));
 });
 
+/** Topics by their id, the way an AI sends them. */
+const list = (...ids: string[]) => ids.map(topicId => ({ topicId, title: '', why: '', outcome: '', notes: '' }));
+const at = (plans: ReturnType<typeof setup>['plans']) => { const n = plans.next(); return n && [n.topicId, n.drill]; };
+
+test('new topics come where the AI puts them, and nothing that was planned or finished gets lost', () => {
+  const { plans, topics } = setup({ topics: ['stand-ups', 'rag', 'meetings'], purposes: ['software'] }), id = plans.current()!.id;
+  for (let i = 0; i < 2; i++) plans.finish(plans.start(false, none)!.id);
+  const r = plans.change([...list('stand-ups'), { topicId: '', title: 'My presentation', why: 'It is in May.', outcome: 'Open the talk', notes: 'The team asks questions at the end.' }, ...list('meetings', 'meetings')])!;
+  const plan = plans.current()!, [, mine] = plan.units;
+  assert.equal(plan.id, id, 'still the same plan');
+  assert.deepEqual(plan.units.slice(0, 4).map(u => u.title), ['Stand-ups and quick updates', 'My presentation', topics.get('meetings')!.title, topics.get('rag')!.title], 'no topic twice, and what nobody named comes behind');
+  assert.deepEqual([topics.get(mine.topicId)!.notes, r.made], ['The team asks questions at the end.', [mine.topicId]], 'the lesson is written from what the learner told');
+  assert.deepEqual(at(plans), ['stand-ups', 'roleplay']);
+  assert.equal(plan.units[0].why, 'You asked for this one.', 'what the AI leaves empty stays');
+  for (let i = 0; i < 3; i++) plans.finish(plans.start(false, none)!.id);
+  assert.deepEqual(at(plans), [mine.topicId, 'talk']);
+  assert.equal(plans.change(list('nobody-knows-this')), null, 'an id that the AI made up changes nothing');
+  assert.equal(plans.change(list(mine.topicId)), null, 'the order that is there already is no change');
+});
+
+test('a topic that is put aside comes back and goes on where it stopped', () => {
+  const { db, plans } = setup({ topics: ['stand-ups', 'rag', 'meetings'], purposes: ['software'] }), titles = () => plans.current()!.units.filter(u => !u.left).map(u => u.topicId), one = () => plans.finish(plans.start(false, none)!.id);
+  one(); one(); one();
+  const running = plans.start(false, none)!;
+  plans.change(list('rag'), plans.current()!.units.slice(2).map(u => u.topicId));
+  assert.equal(plans.open(), null, 'the open session was about the other topic');
+  assert.deepEqual([titles(), at(plans)], [['rag', 'stand-ups'], ['rag', 'talk']]);
+  assert.ok(db.get<{ deleted_at: number }>('SELECT deleted_at FROM sessions WHERE id = ?', running.id)!.deleted_at);
+  assert.match(plans.history(), /Units finished: none\. Sessions finished: 3\.\nIn progress: .*RAG.*, 0 of 5 sessions done\. Planned before, but not started: Stand-ups/);
+  one();
+  plans.change(list('meetings'));
+  assert.deepEqual([titles(), at(plans)], [['meetings', 'rag', 'stand-ups'], ['meetings', 'talk']]);
+  for (let i = 0; i < 5; i++) one();
+  assert.deepEqual(at(plans), ['rag', 'respond']);
+  for (let i = 0; i < 4; i++) one();
+  assert.deepEqual(at(plans), ['stand-ups', '432']);
+  one(); one();
+  assert.equal(plans.next(), null);
+  plans.change(list('stand-ups', 'ai-agents'));
+  assert.deepEqual(at(plans), ['stand-ups', 'talk'], 'a topic that was finished starts again from the beginning');
+  assert.equal(plans.week().sessions, 15, 'every session still counts');
+});
+
+test('a topic that was removed can return later', () => {
+  const { plans } = setup({ topics: ['stand-ups', 'rag'], purposes: ['software'] });
+  plans.finish(plans.start(false, none)!.id);
+  plans.change([], ['stand-ups']);
+  assert.ok(plans.current()!.units[0].left, 'out of sight, but its session still points to it');
+  assert.deepEqual(at(plans), ['rag', 'talk']);
+  plans.change(list('rag', 'stand-ups'));
+  const back = plans.current()!.units[2];
+  assert.deepEqual([back.topicId, back.left, back.before], ['stand-ups', undefined, ['talk']]);
+  const fresh = setup({ topics: ['stand-ups', 'rag'], purposes: ['software'] }).plans;
+  fresh.change(list('meetings'), fresh.current()!.units.map(u => u.topicId));
+  assert.deepEqual(fresh.current()!.units.map(u => u.topicId), ['meetings'], 'without a session there is nothing to keep');
+  const inside = fresh.start(false, none)!;
+  fresh.change(list('rag'), ['meetings']);
+  assert.deepEqual([fresh.open(), at(fresh)], [null, ['rag', 'talk']]);
+  fresh.finish(inside.id);
+  assert.deepEqual([fresh.week().sessions, at(fresh)], [1, ['rag', 'talk']], 'who was in the middle of it can still finish, and the day counts');
+  fresh.change([], ['rag']);
+  assert.equal(fresh.next(), null, 'with no topic left it is time for a new plan');
+});
+
 test('the week counts minutes of the learner speaking', () => {
   const { db, plans } = setup(), talks = talkStore(db, NO_RECORDINGS);
   const talk = { topicId: null, sessionId: null, mode: 'talk' as const, prompt: 'x', round: 1, pauses: 0, transcript: 'one two three' };

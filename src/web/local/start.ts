@@ -2,7 +2,7 @@
 import { mergeAll } from '../../core/backup.ts';
 import type { Mark } from '../../shared/cues.ts';
 import type { Pack } from '../../shared/schema.ts';
-import { sampleBackup } from '../../shared/sample.ts';
+import { sampleBackup, sampleChat } from '../../shared/sample.ts';
 import { place } from '../lib/place.ts';
 import { demoApp, type Spoken } from './app.ts';
 
@@ -22,5 +22,6 @@ async function recordedLines() {
 export async function startDemo() {
   const packs = await Promise.all(Object.values(LESSONS).map(load => load())), app = await demoApp({ packs, audio: recordedLines() });
   mergeAll(app.db, sampleBackup());
+  app.db.local.set('chat', { messages: sampleChat(), undo: [] });
   Object.assign(place, { inPage: true, send: app.request } satisfies Partial<typeof place>);
 }

@@ -3,7 +3,7 @@
 import { blockMinutes } from '../shared/drills.ts';
 import { t } from '../shared/i18n.ts';
 import { PURPOSE_INFO } from '../shared/purposes.ts';
-import type { AppState, Block, Drill, Plan, PlanDraft, Profile, Purpose, Session } from '../shared/schema.ts';
+import type { AppState, Block, Drill, Plan, PlanDraft, PlanUnit, Profile, Purpose, Session, Topic } from '../shared/schema.ts';
 import { dayStart } from './cards.ts';
 import { uid, type DB } from './db.ts';
 import type { TopicStore } from './topics.ts';
@@ -33,13 +33,12 @@ export function planStore(db: DB, topics: TopicStore) {
     return r ? { ...JSON.parse(r.body), id: r.id, createdAt: r.created_at } : null;
   };
 
+  /** The topic with this id or this name, or a new one. */
+  const topicFor = (u: { topicId: string; title: string; outcome: string; notes?: string }, known: Topic[]) =>
+    known.find(x => x.id === u.topicId) ?? known.find(x => x.title.toLowerCase() === u.title.trim().toLowerCase()) ?? topics.create({ title: u.title, outcome: u.outcome, notes: u.notes, source: 'plan' });
+
   const save = (draft: PlanDraft, madeBy: string): Plan => {
-    const known = topics.list();
-    const units = draft.units.map(u => {
-      const match = known.find(x => x.id === u.topicId) ?? known.find(x => x.title.toLowerCase() === u.title.toLowerCase());
-      return { ...u, title: match?.title ?? u.title, topicId: match?.id ?? topics.create({ title: u.title, outcome: u.outcome, source: 'plan' }).id };
-    });
-    const now = Date.now();
+    const known = topics.list(), units = draft.units.map(u => { const topic = topicFor(u, known); return { ...u, title: topic.title, topicId: topic.id }; }), now = Date.now();
     db.put('plans', { id: uid(), body: JSON.stringify({ ...draft, units, madeBy }), created_at: now, updated_at: now, deleted_at: null });
     return current()!;
   };
@@ -82,17 +81,19 @@ export function planStore(db: DB, topics: TopicStore) {
    * The first way of speaking that is still missing in the newest topic. It looks at what was done instead of counting
    * sessions, so nothing shifts when the learner changes how many they want, or finishes the same one on two computers.
    */
-  const place = (planId: string, pattern: Drill[]) => {
-    const done = db.all<{ unit: number; drill: Drill }>('SELECT unit, drill FROM sessions WHERE plan_id = ? AND finished_at IS NOT NULL AND deleted_at IS NULL', planId);
-    const unit = Math.max(0, ...done.map(s => s.unit)), drills = done.filter(s => s.unit === unit).map(s => s.drill);
-    const step = drills.includes('anchor') ? -1 : pattern.findIndex(d => !drills.includes(d)); // "before and after" always closes a topic
-    return step < 0 ? { unit: unit + 1, step: 0 } : { unit, step };
+  const place = (plan: Plan, pattern: Drill[]) => {
+    const sessions = db.all<{ unit: number; drill: Drill }>('SELECT unit, drill FROM sessions WHERE plan_id = ? AND finished_at IS NOT NULL AND deleted_at IS NULL', plan.id);
+    const done = (i: number) => [...plan.units[i]?.before ?? [], ...sessions.filter(s => s.unit === i).map(s => s.drill)];
+    const open = (i: number) => (plan.units[i].left || done(i).includes('anchor') ? -1 : pattern.findIndex(d => !done(i).includes(d))); // "before and after" always closes a topic
+    let unit = Math.max(0, ...sessions.map(s => s.unit));
+    while (unit < plan.units.length && open(unit) < 0) unit++;
+    return { unit, step: unit < plan.units.length ? open(unit) : 0, done };
   };
 
   const next = (): AppState['next'] => {
     const plan = current(), p = profile();
     if (!plan || !p) return null;
-    const pattern = PATTERNS[p.sessionsPerUnit], { unit, step } = place(plan.id, pattern);
+    const pattern = PATTERNS[p.sessionsPerUnit], { unit, step } = place(plan, pattern);
     if (unit >= plan.units.length) return null; // every unit finished: time for a new plan
     return { unit, step, steps: pattern.length, drill: pattern[step], topicId: plan.units[unit].topicId, title: plan.units[unit].title };
   };
@@ -102,6 +103,35 @@ export function planStore(db: DB, topics: TopicStore) {
     const r = db.get<Row>('SELECT * FROM sessions WHERE finished_at IS NULL AND deleted_at IS NULL AND started_at >= ? ORDER BY started_at DESC LIMIT 1', dayStart());
     return r && r.plan_id === current()?.id ? toSession(r) : null;
   };
+
+  /**
+   * Other topics from the next session on, in the same plan, so everything that is finished keeps counting. `first` is what comes
+   * next, in this order. What was planned stays behind it, so nobody loses a topic because an AI forgot to name it. Only `without`
+   * takes one out. When the topic in progress is not the first one any more, it is put aside: its sessions point to it by its place
+   * in the list, so it stays there. When it comes again, now or in a month, it goes on where it stopped.
+   */
+  const change = (first: { topicId: string; title: string; why: string; outcome: string; notes: string }[], without: string[] = []) => {
+    const plan = current()!, { unit: at, done } = place(plan, PATTERNS[profile()!.sessionsPerUnit]), { id, createdAt: _, ...body } = plan;
+    const before = plan.units.slice(at), here = before[0] as PlanUnit | undefined, known = topics.list(), made: Topic[] = [], planned = (topicId: string) => before.find(x => x.topicId === topicId);
+    const next = first.flatMap((u): PlanUnit[] => {
+      const was = planned(u.topicId);
+      if (was) return [was];
+      if (!u.title.trim() && !known.some(x => x.id === u.topicId)) return []; // an id that the AI made up
+      const topic = topicFor(u, [...known, ...made]);
+      if (!known.includes(topic) && !made.includes(topic)) made.push(topic);
+      return [planned(topic.id) ?? { topicId: topic.id, title: topic.title, why: u.why, outcome: u.outcome || topic.outcome }];
+    });
+    const wanted = [...next, ...before.filter(u => !without.includes(u.topicId))].filter((u, i, all) => all.findIndex(x => x.topicId === u.topicId) === i);
+    if (wanted.map(u => u.topicId).join() === before.map(u => u.topicId).join()) return null;
+    const leaves = !!here && wanted[0]?.topicId !== here.topicId, running = leaves ? open() : null;
+    const aside = (topicId: string) => { const i = plan.units.findLastIndex((x, k) => k <= at && x.topicId === topicId); return i >= 0 && (plan.units[i].left || (i === at && leaves)) ? done(i) : []; };
+    const after = wanted.map((u, i): PlanUnit => { const drills = aside(u.topicId); return drills.length ? { ...u, before: drills } : u; });
+    if (running) db.patch('sessions', running.id, { deleted_at: Date.now() }); // it was about the topic that now has to wait
+    const used = leaves && (!!running || done(at).length > (here.before?.length ?? 0)); // a session points to this place in the list
+    db.patch('plans', id, { body: JSON.stringify({ ...body, units: [...plan.units.slice(0, at), ...(used ? [{ ...here, left: true }] : []), ...after] }) });
+    return { before, after, made: made.map(x => x.id), running: running?.id ?? null };
+  };
+
   const start = (short: boolean, cards: { due: number; fresh: number }): Session | null => {
     const already = open(), n = next(), p = profile(), plan = current(), recall = cards.due + cards.fresh > 0;
     if (already && already.short === short) return already;
@@ -117,7 +147,8 @@ export function planStore(db: DB, topics: TopicStore) {
     db.patch('sessions', id, { done: JSON.stringify({ ...JSON.parse(r.done), [block]: Math.round(minutes * 10) / 10 }) });
     return toSession(db.get<Row>('SELECT * FROM sessions WHERE id = ?', id)!);
   };
-  const finish = (id: string) => { db.patch('sessions', id, { finished_at: Date.now() }); };
+  /** Somebody who changes the plan in the middle of a session can still finish it, and then it counts. */
+  const finish = (id: string) => { db.patch('sessions', id, { finished_at: Date.now(), deleted_at: null }); };
 
   /** Monday to Sunday: minutes of the learner's own voice, the number this app is about. */
   const week = () => {
@@ -130,15 +161,17 @@ export function planStore(db: DB, topics: TopicStore) {
     return { minutes: Math.round(spoken / 6) / 10, sessions: finished.length, days };
   };
 
+  /** What the learner got wrong lately, for the agent. */
+  const corrections = () => db.all<{ feedback: string }>('SELECT feedback FROM talks WHERE feedback IS NOT NULL AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 8')
+    .flatMap(x => (JSON.parse(x.feedback).fixes as { said: string; better: string; kind: string }[]).slice(0, 2)).map(f => `- (${f.kind}) "${f.said}" -> "${f.better}"`).join('\n');
   /** Short text for the agent when it plans the next units. */
   const history = () => {
-    const plan = current();
+    const plan = current(), n = next(), fixes = corrections();
     if (!plan) return '';
-    const fixes = db.all<{ feedback: string }>('SELECT feedback FROM talks WHERE feedback IS NOT NULL AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 8')
-      .flatMap(x => (JSON.parse(x.feedback).fixes as { said: string; better: string; kind: string }[]).slice(0, 2)).map(f => `- (${f.kind}) "${f.said}" -> "${f.better}"`);
-    return [`Units so far: ${plan.units.map(u => u.title).join(', ')}. Sessions finished: ${finishedIn(plan.id)}.`, fixes.length ? `Recent corrections:\n${fixes.join('\n')}` : ''].filter(Boolean).join('\n');
+    const names = (from: number, to?: number) => plan.units.slice(from, to).filter(u => !u.left).map(u => u.title).join(', ') || 'none', at = n?.unit ?? plan.units.length;
+    return [`Units finished: ${names(0, at)}. Sessions finished: ${finishedIn(plan.id)}.`, n && `In progress: ${n.title}, ${n.step} of ${n.steps} sessions done. Planned before, but not started: ${names(at + 1)}.`, fixes && `Recent corrections:\n${fixes}`].filter(Boolean).join('\n');
   };
 
-  return { profile, current, save, starter, next, open, start, finishBlock, finish, week, history };
+  return { profile, current, save, change, starter, next, open, start, finishBlock, finish, week, corrections, history };
 }
 export type PlanStore = ReturnType<typeof planStore>;

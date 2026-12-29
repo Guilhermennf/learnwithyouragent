@@ -17,7 +17,7 @@ import { useTheme } from '../lib/theme.ts';
 import { Setup } from './Setup.tsx';
 
 /** These go through t() where they are shown. */
-const JOBS: Record<AgentJob, string> = { plan: later('Learning plan'), lesson: later('Lesson'), cards: later('Cards'), feedback: later('Feedback on a talk'), roleplay: later('Roleplay'), videos: later('Finding videos') };
+const JOBS: Record<AgentJob, string> = { plan: later('Learning plan'), lesson: later('Lesson'), cards: later('Cards'), feedback: later('Feedback on a talk'), roleplay: later('Roleplay'), videos: later('Finding videos'), chat: later('Chat') };
 
 /** What the AI did, in numbers: which jobs, how fast, and how often the first answer was good. */
 function AgentLog() {
@@ -118,7 +118,7 @@ export function Settings() {
       <section>
         <h2>{t('Cards')}</h2>
         <div className="card">
-          <div className="setting"><label htmlFor="new">{t('New cards a day')}</label><input id="new" type="number" min={0} max={50} defaultValue={s.newPerDay} onBlur={e => void save({ newPerDay: Math.max(0, Math.min(50, Math.round(Number(e.target.value) || 0))) })} /></div>
+          <div className="setting"><label htmlFor="new">{t('New cards a day')}</label><input id="new" type="number" min={0} max={50} key={s.newPerDay} defaultValue={s.newPerDay} onBlur={e => void save({ newPerDay: Math.max(0, Math.min(50, Math.round(Number(e.target.value) || 0))) })} /></div>
           <div className="setting"><label htmlFor="remember">{t('How sure you want to be')}<small>{t('Higher means more cards every day.')}</small></label><select id="remember" value={s.retention} onChange={e => void save({ retention: Number(e.target.value) })}>{[0.8, 0.85, 0.9, 0.95].map(v => <option key={v} value={v}>{v * 100}%</option>)}</select></div>
         </div>
       </section>

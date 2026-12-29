@@ -142,6 +142,27 @@ export const AnswersSchema = z.strictObject({
 });
 export type Answers = z.infer<typeof AnswersSchema>;
 
+/** What the learner can change in the chat, next to the topics and the cards. The first eight are answers to the first questions, the last one is a setting. */
+export const CHAT_ANSWERS = { goal, stuck, role, level: z.enum(LEVELS), explain: z.enum(['native', 'target']), minutes: z.coerce.number().pipe(minutes), sessionsPerUnit: z.coerce.number().pipe(ProfileSchema.shape.sessionsPerUnit), newPerDay: z.coerce.number().int().min(0).max(50) };
+export type ChatAnswerName = keyof typeof CHAT_ANSWERS;
+/** What the AI says in the chat. It changes something only by filling a list, and an empty list leaves things as they are. A topic that it forgets to name stays. */
+export const ChatAnswerSchema = z.object({
+  say: z.string().min(1).max(2400),
+  units: z.array(z.object({
+    topicId: z.string().max(80).describe('Id of a topic that the app has, or empty for a new one'),
+    title: z.string().max(120), why: z.string().max(240), outcome: z.string().max(200),
+    notes: z.string().max(3000).describe('For a new topic: what the learner told about it. The lesson is written from this'),
+  })).max(24).describe('What comes next, in this order. A planned topic that is not here stays after these'),
+  remove: z.array(z.string().min(1).max(80)).max(24).describe('Ids of planned topics that leave the plan'),
+  focus: z.array(z.object({ name: z.string().min(1).max(60), why: z.string().max(240) })).max(3),
+  cards: z.array(PhraseSchema).max(10),
+  answers: z.array(z.object({ name: z.enum(Object.keys(CHAT_ANSWERS) as [ChatAnswerName, ...ChatAnswerName[]]), value: z.string().max(600) })).max(8),
+}).superRefine((a, ctx) => {
+  a.answers.forEach(({ name, value }, i) => { const r = CHAT_ANSWERS[name].safeParse(value); if (!r.success) ctx.addIssue({ code: 'custom', path: ['answers', i, 'value'], message: `This does not fit "${name}": ${r.error.issues[0].message}` }); });
+  a.units.forEach((u, i) => { if (!u.topicId.trim() && !u.title.trim()) ctx.addIssue({ code: 'custom', path: ['units', i], message: 'A new topic needs a title.' }); });
+});
+export type ChatAnswer = z.infer<typeof ChatAnswerSchema>;
+
 export const CardDraftsSchema = z.object({ cards: z.array(PhraseSchema).max(12) });
 export const TurnSchema = z.object({ say: z.string().min(1).max(500), done: z.boolean() });
 export const QueriesSchema = z.object({ queries: z.array(z.string().min(2).max(120)).min(1).max(4) });
@@ -178,7 +199,16 @@ export type Topic = {
   id: string; title: string; group: string; outcome: string; notes: string;
   source: 'pack' | 'plan' | 'you' | 'agent'; lesson: Lesson | null; lessonBy: string | null;
 };
-export type Plan = PlanDraft & { id: string; createdAt: number; madeBy: string; units: (PlanDraft['units'][number] & { topicId: string })[] };
+export type PlanUnit = PlanDraft['units'][number] & {
+  /** The learner put it aside before its end. It stays in the list, because its sessions point to it by its place, but no screen shows it. */ left?: boolean;
+  /** what was already done of a topic that comes back later */ before?: Drill[];
+};
+export type Plan = Omit<PlanDraft, 'units'> & { id: string; createdAt: number; madeBy: string; units: PlanUnit[] };
+
+/** One line of "what changed" under an answer: a topic, a sentence, a habit, or one of the answers. */
+export type ChatChange = { what: 'added' | 'removed' | 'order' | 'focus' | 'card' | ChatAnswerName; from?: string; to?: string };
+export type ChatMessage = { id: string; who: 'you' | 'coach'; text: string; at: number; changes?: ChatChange[]; /** the learner took the changes back */ undone?: boolean };
+export type Chat = { messages: ChatMessage[]; /** the message whose changes can still be taken back */ undo: string | null };
 
 export type Card = {
   id: string; kind: 'say' | 'basic' | 'cloze'; front: string; hint: string; back: string; note: string; said: string;
@@ -226,7 +256,7 @@ export type Look = (typeof LOOKS)[number];
 export type Settings = {
   look: Look; agent: string; model: string; voice: string; rate: number; newPerDay: number; retention: number; transcriber: 'auto' | 'browser' | 'local' | 'type'; syncDir: string;
 };
-export type AgentJob = 'plan' | 'lesson' | 'cards' | 'feedback' | 'roleplay' | 'videos';
+export type AgentJob = 'plan' | 'lesson' | 'cards' | 'feedback' | 'roleplay' | 'videos' | 'chat';
 export type Job = {
   id: string; label: string; status: 'running' | 'paste' | 'done' | 'error'; agent: string; startedAt: number;
   prompt?: string; note?: string; result?: unknown; error?: string; hint?: string; /** the agent whose sign-in would solve the error */ signIn?: string;

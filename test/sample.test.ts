@@ -1,7 +1,7 @@
 import './home.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SAMPLE_PROFILE, sampleBackup } from '../src/shared/sample.ts';
+import { SAMPLE_PROFILE, sampleBackup, sampleChat } from '../src/shared/sample.ts';
 import { FeedbackSchema, ProfileSchema } from '../src/shared/schema.ts';
 import { cardStore } from '../src/core/cards.ts';
 import { openFile } from '../src/server/sqlite.ts';
@@ -29,6 +29,13 @@ test('the invented learner opens on every day of the week, at the start of a top
   const weeks = talks.weekly(8).map(w => w.minutes);
   assert.ok(weeks.filter(m => m > 0).length >= 5, `the chart has something to show: ${weeks}`);
   assert.equal(mergeAll(db, sampleBackup(now)), 0, 'opening it twice changes nothing');
+});
+
+test('what the AI changed in the example chat is really in the plan and in the cards', () => {
+  const { plans, cards } = sampleBackup().tables, [asked, answered] = sampleChat(), [topic, card] = answered.changes!;
+  assert.deepEqual([asked.who, answered.who, topic.what, card.what], ['you', 'coach', 'added', 'card']);
+  assert.equal(JSON.parse(plans[0].body).units.at(-1).title, topic.to, 'after the next topic, as the answer says');
+  assert.ok(cards.some(c => c.back === card.to));
 });
 
 test('its last talk was today, on every day and at every hour', () => {

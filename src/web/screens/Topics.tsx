@@ -9,6 +9,7 @@ import { JobPanel } from '../components/JobPanel.tsx';
 import { KeepList } from '../components/KeepList.tsx';
 import { LessonPlayer, LOOK_NAMES } from '../components/LessonPlayer.tsx';
 import { PageHead } from '../components/PageHead.tsx';
+import { Remove } from '../components/Remove.tsx';
 import { Gapped } from '../components/Reviewer.tsx';
 import { Shadower } from '../components/Shadower.tsx';
 import { Recording } from '../components/tape.tsx';
@@ -23,7 +24,7 @@ const AUTHORS: Record<string, string> = { claude: 'Claude Code', codex: 'Codex',
 const groupOf = (topic: Topic) => topic.group || later('Topics');
 
 export function Topics() {
-  const { data, error, reload } = useData<Topic[]>('/topics'), [adding, setAdding] = useState(false), { state } = useApp();
+  const { data, error, reload } = useData<Topic[]>('/topics', true), [adding, setAdding] = useState(false), { state } = useApp();
   const groups = [...new Set(data?.map(groupOf))], planned = new Set(state.plan?.units.map(u => u.topicId));
   return (
     <>
@@ -62,7 +63,7 @@ function NewTopic({ onClose }: { onClose: () => void }) {
 const TABS = [['watch', later('Watch')], ['shadow', later('Shadowing')], ['talk', later('Explain it')], ['roleplay', later('Roleplay')], ['keep', later('Keep')]] as const;
 
 export function TopicPage({ id }: { id: string }) {
-  const { state } = useApp(), { data: topics, error, reload } = useData<Topic[]>('/topics'), { data: talks } = useData<Talk[]>('/talks'), { data: clips, reload: reloadClips } = useData<Clip[]>('/clips');
+  const { state } = useApp(), { data: topics, error, reload } = useData<Topic[]>('/topics', true), { data: talks } = useData<Talk[]>('/talks'), { data: clips, reload: reloadClips } = useData<Clip[]>('/clips');
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('watch'), topic = topics?.find(x => x.id === id), lesson = topic?.lesson ?? null, mine = talks?.filter(x => x.topicId === id) ?? [];
   if (!topics) return <Problem error={error} onRetry={reload} />;
   if (!topic) return <Empty title={t('This topic does not exist any more.')}><Button onClick={() => go('/topics')}>{t('All topics')}</Button></Empty>;
@@ -91,11 +92,6 @@ export function TopicPage({ id }: { id: string }) {
       </section>
     </>
   );
-}
-
-export function Remove({ label, onConfirm }: { label: string; onConfirm: () => Promise<void> | void }) {
-  const [sure, setSure] = useState(false);
-  return sure ? <div className="row"><Button small look="ink" onClick={() => void onConfirm()}>{t('Yes, remove it')}</Button><Button small look="plain" onClick={() => setSure(false)}>{t('Keep it')}</Button></div> : <Button small look="plain" icon="trash" onClick={() => setSure(true)}>{label}</Button>;
 }
 
 function VideoExport({ topic, look }: { topic: Topic; look: Look }) {

@@ -1,7 +1,8 @@
 // An invented learner, six weeks in. Nobody real said any of this. The demo on the website shows it, and the pictures
 // and videos of this project are made with it, so no person's data is ever on screen.
 import { blockMinutes } from './drills.ts';
-import type { Drill, Feedback, Profile } from './schema.ts';
+import { t } from './i18n.ts';
+import type { ChatMessage, Drill, Feedback, Profile } from './schema.ts';
 import { makeGap } from './text.ts';
 
 const DAY = 86_400_000, HOUR = 3_600_000;
@@ -88,6 +89,15 @@ const CARDS: Kept[] = [
   ['You say how long a problem lasted.', 'The payment service was down from nine to ten yesterday.', 0, 0, 0, 'The payment service was down since nine until ten yesterday.'],
   ['You start to describe the fix.', 'Let me explain what we changed.', 0, 0, 0, 'I will explain you what we changed.'],
 ];
+
+/** What they asked their AI for, and what it changed. The chat stays on one computer, so it is not in the backup below. */
+export function sampleChat(now = Date.now()): ChatMessage[] {
+  const topic = PLAN.units[3].title, at = now - 24 * DAY;
+  return [
+    { id: 'sample-chat-1', who: 'you', at, text: t('In meetings I know what to say, but somebody else is always faster. Can we train that?') },
+    { id: 'sample-chat-2', who: 'coach', at, text: t('Yes. After your next topic you train “{topic}”. I also made a card with a sentence that gets you into the conversation.', { topic }), changes: [{ what: 'added', to: topic }, { what: 'card', to: CARDS[6][1] }] },
+  ];
+}
 
 /** The same shape as a backup file, with every date counted back from now. */
 export function sampleBackup(now = Date.now()) {

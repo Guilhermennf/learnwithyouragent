@@ -13,11 +13,12 @@ import { Setup } from './Setup.tsx';
 /** 0 is Monday. */
 const weekday = (i: number, style: 'narrow' | 'long') => date(new Date(2024, 0, 1 + i), { weekday: style });
 
-export function Today() {
+export function Today({ onChat }: { /** opens the chat, where people say what should change */ onChat: () => void }) {
   const { state, refresh } = useApp(), { next, plan, session, week } = state, [error, setError] = useState<ApiError | null>(null), [replan, setReplan] = useState(false);
   const start = async (short: boolean) => { try { await api<Session>('/sessions', { json: { short } }); await refresh(); go('/session'); } catch (e) { setError(e as ApiError); } };
   if (replan) return <Setup onClose={() => setReplan(false)} />;
   const now = new Date(Date.now() - 4 * 3_600_000), today = (now.getDay() + 6) % 7, doneToday = week.days[today], cards = state.due + state.fresh; // the day ends at four in the morning
+  const topics = (plan?.units ?? []).map((u, i) => ({ ...u, i })).filter(u => !u.left);
 
   return (
     <>
@@ -26,7 +27,7 @@ export function Today() {
 
       {next && plan ? (
         <section className="card hero">
-          <p className="over">{t('Topic {n} of {all}', { n: next.unit + 1, all: plan.units.length })} · {t('Session {n} of {all}', { n: next.step + 1, all: next.steps })}</p>
+          <p className="over">{t('Topic {n} of {all}', { n: topics.findIndex(u => u.i === next.unit) + 1, all: topics.length })} · {t('Session {n} of {all}', { n: next.step + 1, all: next.steps })}</p>
           <h2 dir="auto">{next.title}</h2>
           <p className="lead"><strong>{t(DRILL_INFO[next.drill].name)}.</strong> {t(DRILL_INFO[next.drill].how)}</p>
           <SessionTape minutes={session?.minutes ?? blockMinutes(state.profile!.minutes, false, cards > 0)} done={session?.done} />
@@ -58,12 +59,12 @@ export function Today() {
 
       {plan && <>
         <section>
-          <header className="section-head"><h2>{t('Your plan')}</h2><Button small look="plain" onClick={() => setReplan(true)}>{t('Change')}</Button></header>
+          <header className="section-head"><h2>{t('Your plan')}</h2><Button small look="plain" icon="chat" onClick={onChat}>{t('Change')}</Button></header>
           <ol className="group plan-list">
-            {plan.units.map((u, i) => {
+            {topics.map(({ i, ...u }) => {
               const at = next ? next.unit : plan.units.length, done = i < at, here = i === at;
               return (
-                <li key={u.topicId}>
+                <li key={i}>
                   <a href={`#/topics/${encodeURIComponent(u.topicId)}`}>
                     <span><strong dir="auto">{u.title}</strong><small dir="auto">{u.outcome}</small></span>
                     <span className="plan-steps" role="img" aria-label={done ? t('Done') : here ? t('{n} of {all} sessions', { n: next!.step, all: next!.steps }) : t('Not started')}>{Array.from({ length: next?.steps ?? state.profile!.sessionsPerUnit }, (_, k) => <i key={k} data-on={done || (here && k < next!.step)} />)}</span>

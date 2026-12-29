@@ -40,7 +40,7 @@ flowchart TB
 
 While you work on the code, Node.js runs the TypeScript files directly. For a release, Vite puts the server and every package it needs into a few files, so nothing is installed on the learner's computer.
 
-## Eight decisions, and what each one costs
+## Nine decisions, and what each one costs
 
 ### 1. Your AI, in the way you already pay for it
 
@@ -125,6 +125,18 @@ People who already talk to Claude Code or Codex should not have to fill in a for
 
 **What we gave up:** this needs an AI that can run programs on the computer. A chatbot in the browser cannot do it, so the page has to stay just as easy.
 
+### 9. The chat changes the plan with a form, not with tools
+
+People say what they need in a chat: a presentation next week, shorter sessions, another topic first. Most chats like this give the AI tools that change the database. Ours gets none. It fills in one more form ([`ChatAnswerSchema`](../src/shared/schema.ts)): what it says, and five lists: the topics that come next, the topics that leave, habits, cards and settings. An empty list changes nothing.
+
+- **It works with every AI**, also with copy and paste, and one message is one request.
+- **Code makes the change** ([`chat.ts`](../src/core/chat.ts), [`plan.ts`](../src/core/plan.ts)). Finished sessions keep counting. A topic that moves down goes on later from the session it reached. An id that does not exist is sent back to the AI, and when the plan moved while the AI was thinking, its answer is not used.
+- **A topic leaves the plan only when the AI names it.** In a first draft, the AI sent the whole plan again, and what it left out was gone. Claude did that right. Codex added one topic, forgot the other two, and said nothing about it. Now a forgotten topic stays.
+- **Nobody has to confirm anything**, because one button takes a change back. It never undoes something newer: after the next session, the button for the plan is gone.
+- **The list of changes comes from the data**, not from the words of the AI. So nobody has to believe an AI that only says it did something.
+
+**What we gave up:** the AI can change what the form has, and nothing else in the app. For the rest, it says where the button is.
+
 ## Does the AI part work?
 
 `npm run eval` sends 20 invented talks to a real AI. We planted 38 mistakes, so we know the right answer, and plain code counts. The [results](../evals/results.md) are from version 0.2 and list every miss.
@@ -143,9 +155,9 @@ What this test cannot say: if people learn faster. The talks are invented, one r
 
 ## How we know it still works
 
-- About 180 tests with Node's own test runner. No test needs a real AI or the internet: small stand-in programs play Claude, Codex, npm, the tunnels, and the services with a sign-in or a key.
+- About 220 tests with Node's own test runner. No test needs a real AI or the internet: small stand-in programs play Claude, Codex, npm, the tunnels, and the services with a sign-in or a key.
 - For version 0.2 the tests were tested too. We broke 27 lines on purpose, one at a time, most of them behind a promise on this page or in the README. Eleven broke without a failing test, for example the one that switches off the AI's tools. All eleven got a test.
-- Seven tests use the finished app like a person: the website in a real browser at phone size, in Portuguese and Arabic too, the downloaded file on a computer with and without Node.js, and the way an AI sets it up.
+- Ten tests use the finished app like a person: the website in a real browser at phone size, in Portuguese and Arabic too, the downloaded file on a computer with and without Node.js, the way an AI sets it up, and the update button.
 - A test calculates the contrast of every text colour, in light and dark.
 - GitHub runs all of it on Windows, macOS and Linux. A release is built there too, and each file has to start on a computer without Node.js before it goes online.
 

@@ -6,6 +6,7 @@ import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { later, locale, t } from '../shared/i18n.ts';
 import type { Look } from '../shared/schema.ts';
+import { ChatButton, ChatPanel, useChat } from './components/Chat.tsx';
 import { Pair } from './components/Phone.tsx';
 import { Button, Empty, Icon, Logo, Notice, Problem, Rich, type IconName } from './components/ui.tsx';
 import { UsageMeter } from './components/Usage.tsx';
@@ -30,7 +31,7 @@ const NAV: [string, string, IconName][] = [['', later('Today'), 'today'], ['topi
 const OTHERS: Record<string, string> = { session: later('Session'), review: later('Review') };
 
 function Shell() {
-  const { state } = useApp(), [screen = '', id] = useRoute();
+  const { state } = useApp(), [screen = '', id] = useRoute(), chat = useChat(screen);
   setVoiceKey(`${state.settings.voice}-${state.voice.speech}`);
   useFreshUsage([state.agent?.id, state.agent?.state, state.settings.model].join(' '));
   useEffect(() => { const name = NAV.find(n => n[0] === screen)?.[1] ?? OTHERS[screen]; document.title = name ? `${t(name)} · Learn With Your Agent` : 'Learn With Your Agent'; }, [screen]);
@@ -39,18 +40,21 @@ function Shell() {
   if (screen === 'session') return <SessionScreen />;
   const due = state.due + state.fresh, current = screen === 'review' ? 'cards' : screen;
   return (
-    <div className="shell">
+    <div className="shell" data-chat={chat.open}>
       <nav className="rail" aria-label={t('Main')}>
         <a className="brand" href="#/"><Logo size={32} /><span dir="ltr">Learn With<br />Your Agent</span></a>
         <ul>{NAV.map(([path, label, icon]) => <li key={path}><a href={`#/${path}`} aria-current={current === path ? 'page' : undefined}><Icon name={icon} size={22} /><span>{t(label)}</span>{path === 'cards' && due > 0 && <b className="mono" aria-label={t('{n} due', { n: due })}>{due}</b>}</a></li>)}</ul>
+        <ChatButton chat={chat} />
         <UsageMeter />
       </nav>
+      <ChatButton chat={chat} round />
       <main className="page">
         {state.on === 'demo' && <Notice short action={<Button small onClick={() => place.leaveDemo?.()}>{t('Get the app')}</Button>}><Rich>{t('<b>This is a demo</b> with an invented learner. Nothing you do here is saved.')}</Rich></Notice>}
-        {screen === '' ? <Today /> : screen === 'review' ? <ReviewScreen /> : screen === 'cards' ? <Cards /> : screen === 'topics' ? (id ? <TopicPage key={id} id={id} /> : <Topics />)
+        {screen === '' ? <Today onChat={chat.show} /> : screen === 'review' ? <ReviewScreen /> : screen === 'cards' ? <Cards /> : screen === 'topics' ? (id ? <TopicPage key={id} id={id} /> : <Topics />)
           : screen === 'shadow' ? (id ? <ClipPage key={id} id={id} /> : <ShadowScreen />) : screen === 'progress' ? <Progress /> : screen === 'settings' ? <Settings />
           : <Empty title={t('There is nothing here.')}><Button onClick={() => go('/')}>{t('Back to today')}</Button></Empty>}
       </main>
+      {chat.open && <ChatPanel chat={chat} screen={screen} />}
     </div>
   );
 }

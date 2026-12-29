@@ -20,7 +20,8 @@ export function SessionScreen() {
   const { state, refresh } = useApp(), [session, setSession] = useState<Session | null>(state.session), [finished, setFinished] = useState<number | null>(null), [error, setError] = useState<ApiError | null>(null);
   const [block, setBlock] = useState<Block>(() => BLOCKS.find(b => state.session?.done[b] === undefined) ?? 'keep');
   const began = useRef(Date.now()), [elapsed, setElapsed] = useState(0), save = useRef<(() => Promise<void>) | null>(null), [keeping, setKeeping] = useState(0);
-  const unit = state.plan?.units[session?.unit ?? 0], { data: topics, reload } = useData<Topic[]>('/topics'), topic = topics?.find(x => x.id === unit?.topicId) ?? null;
+  const [unit] = useState(state.plan?.units[session?.unit ?? 0]); // the plan can change in the chat while a session runs, and this session stays what it is
+  const { data: topics, reload } = useData<Topic[]>('/topics'), topic = topics?.find(x => x.id === unit?.topicId) ?? null;
   const { data: talks, reload: reloadTalks } = useData<Talk[]>('/talks'), mine = useMemo(() => talks?.filter(x => x.sessionId === session?.id) ?? [], [talks, session?.id]);
 
   useEffect(() => { began.current = Date.now(); setElapsed(0); const tick = setInterval(() => setElapsed((Date.now() - began.current) / 1000), 1000); return () => clearInterval(tick); }, [block]);

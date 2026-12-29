@@ -29,6 +29,8 @@ const ICONS = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   headphones: 'M4 15v-2a8 8 0 0 1 16 0v2M4 15h3v5H4zM17 15h3v5h-3z',
   more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
+  chat: 'M12 4c-5 0-9 3.2-9 7.4 0 2.2 1.1 4.1 2.9 5.5L5 20.5l4.4-1.8c.8.2 1.7.2 2.6.2 5 0 9-3.2 9-7.5S17 4 12 4zM8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01',
+  send: 'M12 19V5M6 11l6-6 6 6',
 } as const;
 export type IconName = keyof typeof ICONS;
 

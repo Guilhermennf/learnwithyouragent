@@ -78,7 +78,7 @@ npm start
 | **Ollama** or **LM Studio** | Install [Ollama](https://ollama.com/download) or [LM Studio](https://lmstudio.ai), open it and choose a model. The app finds it by itself | Nothing, and it works without internet. It needs a strong computer |
 | **Any chatbot** | Copy the prompt, paste the answer back | Nothing |
 
-Your AI writes the plan, the lessons and the cards, corrects what you say, and plays the other person in a roleplay. Your plan's own limits and rules still apply ([Claude Code](https://code.claude.com/docs/en/legal-and-compliance), [Codex](https://developers.openai.com/codex/noninteractive)).
+Your AI writes the plan, the lessons and the cards, corrects what you say, plays the other person in a roleplay, and answers in the chat. Your plan's own limits and rules still apply ([Claude Code](https://code.claude.com/docs/en/legal-and-compliance), [Codex](https://developers.openai.com/codex/noninteractive)).
 
 **How much is left?** The app shows it on every screen. Claude Code and Codex tell how much of your plan is used up, and when it starts again. OpenRouter tells it for the free answers of the day. For every other AI, the app counts the tokens that it used itself. Asking costs no tokens.
 
@@ -99,6 +99,10 @@ Your AI writes the plan, the lessons and the cards, corrects what you say, and p
 There is also a 10-minute version for busy days. You stay with one topic for 3 to 7 sessions and use it in a new way each time: explain it, react to it, roleplay, tell it three times and faster each time, write it and then say it, talk to a real person, and record it one last time to compare.
 
 The plan moves when you finish a session, not when the calendar says so. Miss a week, and you continue where you stopped.
+
+**Something changed?** Press **Chat with your AI** and say it in your own words and your own language: a presentation next week, shorter sessions, another topic first. Your AI changes the plan at once. What you finished still counts, and one button takes the change back. You can also ask how to say something, or for sentences to practise every day.
+
+![The chat next to the plan: the learner has to present a project next week, and the answer of the AI lists two new topics, two new cards and a button that takes it back](docs/images/chat.jpg)
 
 | You repeat the voice | You get your own message back, fixed |
 |---|---|
@@ -143,12 +147,12 @@ This is one run of a small test, only for English, and we wrote the talks oursel
 
 | What | Where it goes | When |
 |---|---|---|
-| The text of your talks and answers | The company behind the AI you chose. With Ollama or LM Studio: nowhere | When you ask for a plan, a lesson, a correction, cards or a roleplay |
-| Your voice | Google (Chrome), Microsoft (Edge) or Apple (Safari) | Only while the *browser* writes down what you say. With the natural voice installed, or when you type, your voice stays with you |
+| The text of your talks, answers and chat messages | The company behind the AI you chose. With Ollama or LM Studio: nowhere | When you ask for a plan, a lesson, a correction, cards or a roleplay, or write in the chat |
+| Your voice | Google (Chrome), Microsoft (Edge) or Apple (Safari) | Only while the *browser* writes down what you say. With the natural voice installed, or when you type, your sessions stay with you. The microphone of the chat always uses the browser, and then it asks you first |
 | Video searches | YouTube | When you look for or play videos of real people |
 | The question how much of your AI is used up | The company behind it, for Claude Code, Codex and OpenRouter | While a page of the app is open, after a request and every ten minutes |
 | The question which version is the newest | GitHub | Once a day. You can turn it off in the settings |
-| Your plan, your cards and the text of your talks | The folder you chose | Only if you turn on sync. Recordings are never included |
+| Your plan, your cards and the text of your talks | The folder you chose | Only if you turn on sync. Recordings and the chat are never included |
 | What your phone and your computer say to each other | Through Cloudflare or ngrok, who could read it. With Tailscale, only your own devices can | Only while the phone link is on |
 
 There is no account, no tracking and no server of ours. Everything is in one folder, `~/.learnwithyouragent`. Copy it to move, delete it to start again.

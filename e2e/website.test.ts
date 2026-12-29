@@ -81,6 +81,11 @@ test('on a phone the demo shows a whole session, and saves nothing', { skip }, a
     await v.sees('This demo has no AI behind it.'); await v.fits('The answer of the demo');
     await v.press('See an example'); await v.press('Feedback'); await v.sees('Let me explain what we changed.');
 
+    // The chat has an example of a changed plan, and says that the demo has no AI. It covers the page, so nothing behind it moves.
+    await v.press('Chat with your AI'); await v.sees('New topic'); await v.sees('Could I step in for a moment?');
+    await v.write('.chat textarea', 'Fifteen minutes a day, please.'); await v.press('Send'); await v.sees('In the app, your own AI answers here.'); await v.fits('The chat');
+    assert.ok(await v.evaluate(`document.querySelector('.chat').matches(':modal')`)); await v.press('Close');
+
     for (const [screen, words] of [['topics', 'Interviews'], ['topics/incidents', 'Your recordings'], ['shadow', 'Real speakers'], ['cards', 'New card'], ['progress', 'Minutes you spoke'], ['settings', 'Look']]) { await v.evaluate(`location.hash = '#/${screen}'`); await v.sees(words); await v.fits(screen); }
     assert.equal(await v.evaluate(`indexedDB.databases().then(d => d.length)`), 0);
     await v.send('Page.reload'); await v.evaluate(`location.hash = '#/cards'`); await v.sees('Review 8 cards'); // everything is new again
@@ -118,6 +123,27 @@ test('the bar of a topic shows every word, in every language', { skip }, async (
       }
     }
     assert.deepEqual(hidden, []); assert.deepEqual(v.problems, []);
+  } finally { await v.close(); }
+});
+
+test('the bar of a phone and the button of the chat stand next to each other, in every language', { skip }, async () => {
+  const v = await visitor({ phone: true, path: '/#/try' }), wrong: string[] = [];
+  try {
+    await v.sees('This is a demo');
+    for (const { code } of LOCALES) for (const width of [390, 360, 320]) {
+      await v.send('Emulation.setDeviceMetricsOverride', { width, height: 700, deviceScaleFactor: 2, mobile: true });
+      await v.evaluate(`localStorage.setItem('language', '${code}')`); await v.send('Page.reload');
+      await v.until(`the bar in ${code}`, `document.documentElement.lang === '${code}' && innerWidth === ${width} && !!document.querySelector('.chat-round')`);
+      // Every word inside the bar and apart from the next one, the button apart from the bar, and both on the screen.
+      await v.until('the bar', `(() => {
+        const box = e => e.getBoundingClientRect(), apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, bar = box(document.querySelector('.rail')), chat = box(document.querySelector('.chat-round'));
+        const words = [...document.querySelectorAll('.rail li a > span')].filter(e => e.getClientRects().length).map(e => { const r = document.createRange(); r.selectNodeContents(e); return box(r); });
+        return words.length === 5 && words.every(w => w.left >= bar.left && w.right <= bar.right) && words.every((w, i) => words.slice(i + 1).every(x => apart(w, x))) && apart(bar, chat) && [bar, chat].every(r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight);
+      })()`, 5000).catch(() => wrong.push(`${code} at ${width}px`));
+      await v.evaluate(`document.querySelector('.chat-round').click()`); await v.until('the chat', `!!document.querySelector('.chat[open] .chat-changes')`); await sleep(400);
+      if (!await v.evaluate(`(() => { const chat = document.querySelector('.chat'), log = document.querySelector('.chat-log'); return log.scrollWidth <= log.clientWidth && chat.getBoundingClientRect().width === innerWidth && document.querySelector('.chat header').scrollWidth <= innerWidth; })()`)) wrong.push(`the chat in ${code} at ${width}px`);
+    }
+    assert.deepEqual(wrong, []); assert.deepEqual(v.problems, []);
   } finally { await v.close(); }
 });
 

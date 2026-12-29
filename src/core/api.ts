@@ -14,6 +14,7 @@ import type { Agents } from './agents.ts';
 import { importCards, type AnkiPreview } from './anki.ts';
 import { exportAll, exportForAnki, mergeAll } from './backup.ts';
 import { cardStore } from './cards.ts';
+import { chatStore } from './chat.ts';
 import { clipStore, parseTranscript, videoId, type Found } from './clips.ts';
 import { uid, type DB } from './db.ts';
 import { HintError, jobRunner } from './jobs.ts';
@@ -119,11 +120,33 @@ export function appRoutes(db: DB, packs: Pack[], host: Host) {
   });
   app.post('/api/sessions/:id/finish', c => { plans.finish(c.req.param('id')!); host.changed?.(); return c.json({ ok: true, week: plans.week() }); });
 
+  /* ---------- the chat ---------- */
+
+  const chat = chatStore(db, { topics, plans, cards, remember });
+  let chatting = '';
+  app.get('/api/chat', c => c.json(chat.read()));
+  app.post('/api/chat', async c => {
+    const { text } = await body(c, z.object({ text: z.string().trim().min(1).max(4000) })), p = me(), place = chat.place();
+    if (!place) throw new HintError(t('Answer the first questions before this.'), t('Open the app and finish the setup.'));
+    jobs.cancel(chatting); // one question at a time
+    const job = jobs.start(t('{name} is thinking', { name: t('Your AI') }), async ctx => {
+      const { data } = await agent.ask(ctx, 'chat', chat.schema(), coach(p), chat.prompt(text));
+      ctx.signal.throwIfAborted();
+      if ((data.units.length || data.remove.length) && chat.place() !== place) throw new HintError(t('Your plan changed while your AI was thinking.'), t('Send your message again.'));
+      return chat.answer(text, data);
+    });
+    chatting = job.id;
+    return c.json(job);
+  });
+  app.post('/api/chat/undo', c => c.json(chat.undo()));
+  app.delete('/api/chat', c => { jobs.cancel(chatting); chat.clear(); return c.json(chat.read()); });
+
   /* ---------- topics and lessons ---------- */
 
   app.get('/api/topics', c => c.json(topics.list()));
   app.post('/api/topics', async c => c.json(topics.create({ ...await body(c, z.object({ title: z.string().trim().min(2).max(120), notes: z.string().max(4000).default('') })), source: 'you' })));
-  app.delete('/api/topics/:id', c => { topics.remove(c.req.param('id')!); return c.json({ ok: true }); });
+  /** A topic that is gone leaves the plan too, so no session waits for a lesson that nobody can write. */
+  app.delete('/api/topics/:id', c => { const id = c.req.param('id')!; db.tx(() => { topics.remove(id); if (!topics.get(id) && plans.current() && plans.profile()) plans.change([], [id]); }); return c.json({ ok: true }); });
   app.post('/api/topics/:id/lesson', c => {
     const topic = topics.get(c.req.param('id')!), p = me();
     if (!topic) return missing(c);

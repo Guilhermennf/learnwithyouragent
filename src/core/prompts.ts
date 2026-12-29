@@ -1,6 +1,7 @@
 // The teaching method lives here. Each function returns the request for one job; the shapes are in shared/schema.ts.
+import { t } from '../shared/i18n.ts';
 import { LANGUAGES } from '../shared/languages.ts';
-import type { Drill, Profile, Purpose, Topic } from '../shared/schema.ts';
+import type { ChatChange, ChatMessage, Drill, PlanUnit, Profile, Purpose, Topic } from '../shared/schema.ts';
 
 const STRUGGLE: Record<Profile['struggles'][number], string> = {
   freeze: 'understands well but freezes when it is time to speak',
@@ -140,6 +141,46 @@ ${data('sentences the learner already has', known.join('\n') || 'none')}
 - Take half of the sentences from everyday life${p.purposes.some(x => x !== 'daily') ? ' and half from what this learner needs the language for' : ', the others from meeting people and getting things done'}.
 - Every card teaches something else, and nothing that is in the sentences above.
 ${phraseRules(p)}`;
+
+/** Where the learner is, for the chat. `coming` begins with the topic of the next session. */
+export type ChatState = { done: string[]; coming: PlanUnit[]; step: number; steps: number; others: Pick<Topic, 'id' | 'title' | 'outcome'>[]; focus: string[]; newPerDay: number; corrections: string };
+const changed = ({ what, from, to }: ChatChange) => (what === 'added' ? `new topic: ${to}` : what === 'removed' ? `removed: ${from}` : what === 'order' ? 'new order of the topics' : what === 'card' ? `new card: ${to}` : `${what}: ${from ? `${from} -> ` : ''}${to}`);
+const line = (u: Pick<Topic, 'title' | 'outcome'> & { id: string }) => `- ${u.id}: ${u.title}${u.outcome ? ` (${u.outcome})` : ''}`;
+
+export const chatPrompt = (p: Profile, s: ChatState, turns: ChatMessage[], text: string) => `The learner writes to you in the chat of the app. They ask you something, or they want their training to change. You change it by filling in the lists below. The app does that at once, and shows them what is different and a button that takes it back.
+
+Where they are. One topic takes ${s.steps} sessions of ${p.minutes} minutes.
+Finished: ${s.done.join('; ') || 'nothing yet'}
+${s.coming.length ? `The next session is number ${s.step + 1} of the first topic here. The others follow in this order:\n${s.coming.map(u => line({ ...u, id: u.topicId })).join('\n')}` : 'Every topic of the plan is finished. The next session needs a new one.'}
+
+Other topics that the app has. Most have a ready-made lesson:
+${s.others.map(line).join('\n') || 'none'}
+
+Habits to work on in every session: ${s.focus.join('; ')}
+Answers and settings: ${Object.entries({ minutes: p.minutes, sessionsPerUnit: p.sessionsPerUnit, newPerDay: s.newPerDay, level: p.level, explain: p.explain, goal: p.goal, stuck: p.stuck, role: p.role }).map(([k, v]) => `${k} = ${v === '' ? 'empty' : v}`).join('; ')}
+${s.corrections ? data('recent corrections', s.corrections) : ''}
+${turns.length ? data('the chat so far', turns.map(m => `${m.who === 'you' ? 'Learner' : 'You'}: ${m.text.slice(0, 1500)}${m.changes ? `\n[Changed: ${m.changes.map(changed).join('; ')}${m.undone ? '. The learner took this back' : ''}]` : ''}`).join('\n\n')) : ''}
+
+The learner writes now:
+<message>
+${text.replaceAll('</message', '< /message')}
+</message>
+
+Do what they ask, and nothing more. They do not have to confirm it. When they only ask something, answer it and leave every list empty. When you cannot tell what they want, ask one short question and leave every list empty.
+
+- say: your answer, in the language of their message, also when that is ${p.native.name}. This wins over the rule about languages above. 1 to 4 short sentences, warm and plain, like a friend who knows the subject. When you change something, say what and why in one or two sentences. The app shows the details, so do not repeat titles, cards or numbers one by one, and never write an id. Never say that something changed when it is not in a list below. When they ask how to say something in ${p.target.name}, give the sentence and one short remark on when people say it, without grammar terms.
+- units: empty when the topics stay as they are. Otherwise what comes next, from the next session on, the first one first. Planned topics that you do not name stay in the plan, behind these.
+  A topic that the app has needs only its topicId, and "" everywhere else. A new one has topicId "", a title of at most 8 words, "why" in one sentence to them, with "you", that links it to what they said, and "outcome": what they can do out loud at the end, starting with a verb.
+  "notes" of a new topic is for the AI that writes the lesson, which sees nothing of this chat. Write down everything they told you about it: the questions somebody asks, names, facts, what went wrong last time. Only what they said, nothing invented.
+  When they are in the middle of a topic, name that one first and what is new right after it. When they did not begin it yet, or want something else first, begin with what is new. A topic further down goes on later from the session it reached.
+  Use a topic that the app has when it fits. When they told you details, such as the questions somebody asks or what went wrong last time, make a new one, because a ready-made lesson does not know them. When they get ready for something, such as an interview, a trip or a presentation, 1 to 4 topics about it are enough, each about one moment or one kind of question.
+- remove: empty, or the topicId of each planned topic that they do not want any more. Only when they say so. A topic that can wait is not one of them.
+- cards: empty, or up to 6 sentences to say from memory in the daily review, when they want to practise something every day, or ask you to keep a sentence. They say each one as their own, so it must be true for them. No number, name, cause or result that they did not tell you: "It took us two days" is invented, "Let me tell you about a bug that was hard to find" is true for everybody.
+${phraseRules(p).replaceAll(/^/gm, '  ')}
+- focus: empty, unless they want to work on another habit. Then all the habits from now on, 1 to 3, each with a one-sentence reason.
+- answers: empty, or one entry for each answer that changes. "name" and what "value" can be: minutes (a day, 10 to 60), sessionsPerUnit (sessions for each topic, 3 to 7), newPerDay (new cards a day, 0 to 50), level (A1 to C1, when lessons are too easy or too hard), explain (native or target, the language of tips and corrections), goal, stuck, role (the whole new text, close to their words, at most 600 characters).
+
+You cannot do anything else in the app. Say where they find it, with the name that stands on their screen. "${t('Today')}" shows the plan. "${t('Settings')}" has the AI, the voice, the style of the lessons, light and dark, the backup, the phone, and at the top a whole new plan. "${t('Cards')}" has the import from Anki. "${t('Topics')}" has every lesson, and a button that writes it again.`;
 
 export const queriesPrompt = (p: Profile, topic: string, outcome: string) => `The learner wants short YouTube videos to imitate out loud (shadowing) about "${topic}". ${outcome} The speakers must speak ${p.target.name}.
 Write 3 search queries that would find clear, natural speakers: one with someone explaining the topic to the camera, one with a real conversation or interview, one from ${atWork(p) ? 'a conference or a company channel' : 'a channel that people watch for its subject, not to learn a language'}. Plain words, 3 to 7 per query, no operators.`;

@@ -23,7 +23,7 @@ export function Welcome({ onDemo }: { onDemo: () => void }) {
   const [theme, setTheme] = useTheme(), [copied, setCopied] = useState(false), film = FILMS.includes(locale()) ? locale() : 'en';
   const share = () => navigator.share ? void navigator.share({ title: 'Learn With Your Agent', url: SITE }).catch(() => {}) : void navigator.clipboard.writeText(SITE).then(() => setCopied(true));
   const steps = [
-    [t('Say what you need'), t('Which language, and what for: your job, an interview, a trip. Your AI makes a plan for you.')],
+    [t('Say what you need'), t('Which language, and what for: your job, an interview, a trip. Your AI makes a plan for you, and changes it when you ask in the chat.')],
     [t('Watch and repeat'), t('A short lesson about one topic. You listen, then you say it together with the voice.')],
     [t('Now you speak'), t('You explain it in your own words. Your AI corrects what you said.')],
     [t('Remember it'), t('Each correction becomes a card. It comes back shortly before you would forget it.')],

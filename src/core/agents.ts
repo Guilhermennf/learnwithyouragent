@@ -13,7 +13,7 @@ type Result = 'ok' | /** two answers that the app could not read */ 'unreadable'
 type LogRow = { at: number; job: AgentJob; agent: string; model: string; tries: number; seconds: number; tokens_in: number | null; tokens_out: number | null; result: Result };
 
 /** The learner waits for these. With less thinking, feedback took 12 seconds and not 54, and found the same mistakes. See evals/. */
-const QUICK: AgentJob[] = ['feedback', 'roleplay', 'cards', 'videos'];
+const QUICK: AgentJob[] = ['feedback', 'roleplay', 'cards', 'videos', 'chat'];
 
 export type AgentRequest = { /** a small job that needs little thinking */ quick: boolean; system: string; prompt: string; schema: object; model: string; signal: AbortSignal };
 /** Not every agent says which model answered, or how many tokens that took. */

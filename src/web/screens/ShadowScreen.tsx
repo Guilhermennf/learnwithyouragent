@@ -5,11 +5,11 @@ import { sentences } from '../../shared/text.ts';
 import { ClipPlayer } from '../components/ClipPlayer.tsx';
 import { JobPanel } from '../components/JobPanel.tsx';
 import { PageHead } from '../components/PageHead.tsx';
+import { Remove } from '../components/Remove.tsx';
 import { HeadphoneNote, Shadower } from '../components/Shadower.tsx';
 import { Button, clock, Empty, Field, Problem, Rich } from '../components/ui.tsx';
 import { api, type ApiError } from '../lib/api.ts';
 import { go, useApp, useData, useJob } from '../lib/app.tsx';
-import { Remove } from './Topics.tsx';
 
 export function ShadowScreen() {
   const { state } = useApp(), { data: clips, error, reload } = useData<Clip[]>('/clips'), { data: topics } = useData<Topic[]>('/topics'), current = state.next?.topicId ?? topics?.[0]?.id ?? null;

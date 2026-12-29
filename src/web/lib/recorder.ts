@@ -24,21 +24,23 @@ async function pcm16k(blob: Blob): Promise<Int16Array<ArrayBuffer>> {
 }
 export const transcribeLocally = async (blob: Blob) => (await api<{ text: string }>('/voice/transcribe', { body: (await pcm16k(blob)).buffer, type: 'application/octet-stream' })).text;
 
-function listen(lang: string) {
+function listen(lang: string, told: { /** everything so far, after each new word */ words?: (text: string) => void; failed?: (why: string) => void } = {}) {
   let text = '', live = true, partial = '', failed = false, ended = () => {}, heardAt = -Infinity, began = 0, short = 0;
+  const first = performance.now();
   const r = new Recognizer!(), begin = () => { began = performance.now(); r.start(); };
   r.lang = lang; r.continuous = true; r.interimResults = true;
-  r.onresult = (e: any) => { heardAt = performance.now(); partial = ''; for (let i = e.resultIndex; i < e.results.length; i++) e.results[i].isFinal ? (text += `${e.results[i][0].transcript.trim()} `) : (partial += e.results[i][0].transcript); };
-  r.onerror = (e: any) => { if (/not-allowed|service-not-allowed|network|audio-capture|language/.test(e.error)) { failed = true; live = false; } };
+  r.onresult = (e: any) => { heardAt = performance.now(); partial = ''; for (let i = e.resultIndex; i < e.results.length; i++) e.results[i].isFinal ? (text += `${e.results[i][0].transcript.trim()} `) : (partial += e.results[i][0].transcript); told.words?.(`${text}${partial}`.trim()); };
+  r.onerror = (e: any) => { if (/not-allowed|service-not-allowed|network|audio-capture|language/.test(e.error)) { failed = true; live = false; told.failed?.(e.error); } };
   // Browsers stop listening after a silence. While the learner is still thinking, start again.
   r.onend = () => {
     short = performance.now() - began < 400 ? short + 1 : 0;
-    if (short > 4) { failed = true; live = false; } // it ends as soon as it starts: this device does not want to. The learner types instead.
+    if (short > 4 && live) { failed = true; live = false; told.failed?.(''); } // it ends as soon as it starts: this device does not want to. The learner types instead.
     if (live) try { begin(); } catch { /* already running */ } else ended();
   };
   try { begin(); } catch { failed = true; }
   return {
     /** Words arrived just now. */ busy: () => performance.now() - heardAt < 900,
+    /** seconds without a new word */ quiet: () => (performance.now() - Math.max(heardAt, first)) / 1000,
     cancel: () => { live = false; r.abort(); },
     finish: async () => {
       live = false;
@@ -121,6 +123,27 @@ export function useRecorder(o: { lang: string; settings: Settings; voice: VoiceS
   }, []);
   const cancel = useCallback(() => { live.current?.cancel(); live.current = null; setStatus('idle'); }, []);
   return { status, error, elapsed, /** seconds of silence after the first word */ silent, /** seconds without a first word */ waiting, level, start, stop, cancel, transcribes: useBrowser || useLocal };
+}
+
+/** Writes what somebody says into a text field, word by word. The browser listens, because our own transcriber only knows English. */
+export function useDictation(lang: string, onText: (text: string) => void) {
+  const [on, setOn] = useState(false), [error, setError] = useState(''), live = useRef<{ stop: () => Promise<string>; cancel: () => void } | null>(null), write = useRef(onText);
+  write.current = onText;
+  useEffect(() => () => { live.current?.cancel(); live.current = null; }, []);
+  /** Everything that is in the field now. */
+  const stop = useCallback(async () => { const current = live.current; live.current = null; const text = await current?.stop() ?? ''; setOn(false); return text; }, []);
+  const start = useCallback((before: string) => {
+    if (live.current) return;
+    stopSaying(); setError(''); setOn(true);
+    const field = (said: string) => { const text = `${before.trim()} ${said}`.trim(); write.current(text); return text; };
+    const words = listen(lang, { words: said => { if (live.current) field(said); }, failed: why => {
+      clearInterval(watch); live.current = null; setOn(false);
+      setError(/allowed/.test(why) ? t('The browser blocked the microphone. Allow it in the address bar, then try again.') : why === 'audio-capture' ? t('No microphone found. Plug one in, then try again.') : t('This browser could not write down what you say. Type it instead.'));
+    } });
+    const watch = setInterval(() => { if (words.quiet() > 12) void stop(); }, 1000); // nobody should find out later that it was still listening
+    live.current = { cancel: () => { clearInterval(watch); words.cancel(); }, stop: async () => { clearInterval(watch); return field(await words.finish()); } };
+  }, [lang, stop]);
+  return { on, error, start, stop };
 }
 
 /** Bars for drawing a recording. */

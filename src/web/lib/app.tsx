@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { direction } from '../../shared/i18n.ts';
 import type { AgentStatus, AppState, Job } from '../../shared/schema.ts';
 import { api, ApiError, follow } from './api.ts';
@@ -26,10 +26,15 @@ export function AppProvider({ children, pair, loading }: { children: ReactNode; 
   return <AppContext.Provider value={value}>{children}<div className="toast" role="status" data-open={!!note}>{note}</div></AppContext.Provider>;
 }
 
-export function useData<T>(path: string | null) {
+/** The chat added topics or cards: every list that is open right now loads them. */
+export const reloadLists = () => { dispatchEvent(new Event('lists')); };
+
+/** `live` is for lists that the chat can change while they are on the screen. */
+export function useData<T>(path: string | null, live = false) {
   const [data, setData] = useState<T | null>(null), [error, setError] = useState<ApiError | null>(null), asked = useRef(0);
   const load = useCallback(async () => { const id = ++asked.current; if (path) try { const d = await api<T>(path); if (id === asked.current) { setData(d); setError(null); } } catch (e) { if (id === asked.current) setError(e as ApiError); } }, [path]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (!live) return; const again = () => void load(); addEventListener('lists', again); return () => removeEventListener('lists', again); }, [live, load]);
   return { data, error, reload: load, set: setData };
 }
 
@@ -37,10 +42,10 @@ export function useData<T>(path: string | null) {
 export function useJob<T>() {
   const [job, setJob] = useState<Job | null>(null), [error, setError] = useState<ApiError | null>(null), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const run = useCallback(async (start: () => Promise<Job>): Promise<T | null> => {
+  const run = useCallback(async (start: () => Promise<Job>, onCancel?: () => void): Promise<T | null> => {
     setError(null);
     try { return await follow<T>(await start(), j => { if (alive.current) setJob(j); }); }
-    catch (e) { if (alive.current && (e as Error).message !== 'Cancelled') setError(e as ApiError); return null; }
+    catch (e) { if ((e as Error).message === 'Cancelled') onCancel?.(); else if (alive.current) setError(e as ApiError); return null; }
     finally { if (alive.current) setJob(null); void checkUsage(); }
   }, []);
   return { run, job, error, busy: !!job, clear: () => setError(null) };
@@ -53,6 +58,11 @@ export const useSaid = () => { const lang = useApp().state.profile?.target.code;
 export function useSignIn() {
   const { run, ...rest } = useJob<AgentStatus>();
   return { ...rest, signIn: (agent: string) => run(() => api<Job>(`/agents/${agent}/sign-in`, { method: 'POST' })) };
+}
+
+export function useMedia(query: string) {
+  const watch = useCallback((tell: () => void) => { const m = matchMedia(query); m.addEventListener('change', tell); return () => m.removeEventListener('change', tell); }, [query]);
+  return useSyncExternalStore(watch, () => matchMedia(query).matches);
 }
 
 /* ---------- routes ---------- */
