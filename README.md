@@ -55,7 +55,7 @@ You have the app already? Its first page has a shorter prompt, under **I would r
 Both need [Node.js 24](https://nodejs.org) or newer.
 
 ```powershell
-npx --yes https://github.com/Guilhermennf/learnwithyouragent/releases/download/v0.5.1/learnwithyouragent-0.5.1.tgz
+npx --yes https://github.com/Guilhermennf/learnwithyouragent/releases/download/v0.6.0/learnwithyouragent-0.6.0.tgz
 ```
 
 ```powershell
@@ -161,7 +161,7 @@ If you connect Claude with a key, the app starts with Claude Opus 5.6. Anthropic
 
 ## Status
 
-Version 0.5, December 2026. Built and used on Windows 11 with Chrome, Edge, Claude Code and Codex. The tests also run on macOS and Linux. The prompt for your AI was tried on Windows too: Claude Code did all of it, from the download to the open app, and Codex set up an app that was already there.
+Version 0.6, December 2026. Built and used on Windows 11 with Chrome, Edge, Claude Code and Codex. The tests also run on macOS and Linux. The prompt for your AI was tried on Windows too: Claude Code did all of it, from the download to the open app, and Codex set up an app that was already there.
 
 **Not tried by a person yet:** a Mac, a Linux desktop, the button that installs Claude Code, the sign-in with ChatGPT and OpenRouter, the keys, Ollama and LM Studio, Tailscale and Cloudflare Tunnel, and the update button outside of Windows. The tests use stand-ins for them. The Spanish, French, German and Arabic texts were written by an AI, and nobody who grew up with these languages has read them. If you try or read one, please [open an issue](https://github.com/Guilhermennf/learnwithyouragent/issues), also when it works.
 

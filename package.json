@@ -1,6 +1,6 @@
 {
   "name": "learnwithyouragent",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Learn a language by speaking it, with the AI you already use. Free, open source, and it runs on your computer.",
   "license": "MIT",
   "type": "module",
